@@ -50,15 +50,16 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!supabase) return
-    supabase.auth.getSession().then(({ data }) => {
+    const client = supabase
+    if (!client) return
+    client.auth.getSession().then(({ data }) => {
       const sessionUser = data.session?.user ?? null
       setUser(sessionUser)
       if (sessionUser) { setMode('account'); localStorage.setItem(modeKey, 'account'); setView('home'); setSyncInfo(true); void syncProgress(sessionUser.id) }
     })
-    const handleOnline = () => { void supabase.auth.getSession().then(({ data }) => { if (data.session?.user) void syncProgress(data.session.user.id, readProgress()) }) }
+    const handleOnline = () => { void client.auth.getSession().then(({ data }) => { if (data.session?.user) void syncProgress(data.session.user.id, readProgress()) }) }
     window.addEventListener('online', handleOnline)
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
       if (session?.user) setTimeout(() => void syncProgress(session.user.id), 0)
     })
