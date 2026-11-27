@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, supabaseConfigured } from './lib/supabase'
@@ -8,6 +8,24 @@ import type { CachedLesson } from './lib/lessonCache'
 
 type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'credits'
 type AuthMode = 'login' | 'signup'
+type GlossaryTerm = { term: string; definition: string }
+type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items?: string[]; term?: string; definition?: string }
+function getLessonBlocks(content: unknown): LessonBlock[] {
+  if (Array.isArray(content)) return content as LessonBlock[]
+  if (content && typeof content === 'object' && 'blocks' in content) {
+    const blocks = (content as { blocks?: unknown }).blocks
+    if (Array.isArray(blocks)) return blocks as LessonBlock[]
+  }
+  return []
+}
+function renderGlossaryText(text: string, terms: GlossaryTerm[], open: (term: GlossaryTerm) => void): ReactNode {
+  if (!terms.length) return text
+  const pattern = new RegExp('\\b(' + terms.map(term => term.term.split(' ').join('\\s+')).join('|') + ')\\b', 'gi')
+  return text.split(pattern).map((part, index) => {
+    const found = terms.find(term => term.term.toLowerCase() === part.toLowerCase())
+    return found ? <button type="button" key={index} className="glossary-word" onClick={() => open(found)}>{part}</button> : part
+  })
+}
 const progressKey = 'shift180:completed'
 const modeKey = 'shift180:mode'
 const pendingKey = 'shift180:pending'
@@ -25,6 +43,7 @@ export default function App() {
   const [day, setDay] = useState(1)
   const [courseMode, setCourseMode] = useState<'reading' | 'ide'>('reading')
   const [graphOpen, setGraphOpen] = useState(false)
+  const [glossaryTerm, setGlossaryTerm] = useState<GlossaryTerm | null>(null)
   const [offlineInfo, setOfflineInfo] = useState(false)
   const [githubChoice, setGithubChoice] = useState(false)
   const [syncInfo, setSyncInfo] = useState(false)
@@ -170,6 +189,7 @@ export default function App() {
   for (let n = Math.max(0, ...done); n > 0 && doneSet.has(n); n--) consecutive++
   const miniPath = progressPath(done, 260, 42)
   const detailPath = progressPath(done, 520, 145)
+  const lessonBlocks = getLessonBlocks(lessonData?.lesson_content)
   const weekStart = Math.floor((currentDay - 1) / 7) * 7 + 1
   const visibleDays = monthView ? Array.from({ length: 30 }, (_, i) => (month - 1) * 30 + i + 1) : Array.from({ length: 7 }, (_, i) => Math.min(180, weekStart + i)).filter(n => n <= 180)
 
