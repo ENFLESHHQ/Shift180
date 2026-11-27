@@ -21,7 +21,7 @@ Projet `Shift180` — région `eu-west-1` — référence `yivntxzdlnsakbxwbzta`
 Prototype de fondation. L’authentification email/mot de passe et la synchronisation de progression Supabase sont en place dans le prototype. Le contenu réel des 180 leçons, la synchronisation offline avancée, l’IDE et les tests restent à implémenter.
 
 ## Application foundation
-React + TypeScript + Vite + PWA. The current prototype includes the six-month/180-day progress grid, lesson view, settings, local progress storage, Supabase email/password auth and progress sync.
+React + TypeScript + Vite + PWA. Prototype includes the public landing, Offline/account entry, email sign-in, four-step email registration, Google/GitHub OAuth entry points, profile view/edit, credits, settings, course Reading/IDE switch, six-month/180-day progress grid, week/month view, graph details, local progress storage and Supabase progress sync.
 
 ### Local development
 ```bash
@@ -30,6 +30,6 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The `.env.example` includes the project's Supabase URL and public publishable key. The key is intended for browser use; never add a `service_role` secret to client code.
+The `.env.example` includes the project's Supabase URL and public publishable key. The key is intended for browser use; never add a `service_role` secret to client code. OAuth providers must be enabled and configured in Supabase Auth before their buttons can complete sign-in.
 
-The Supabase database has a private day-index table used for syncing progress without exposing unpublished lesson content. Placeholder lesson records are unpublished until real curriculum content is added.
+The Supabase database has a private day-index table used for syncing progress without exposing unpublished lesson content. Placeholder lesson records are unpublished until real curriculum content is added. The PWA service worker caches the application shell; local progress is kept in browser storage and is retried when connectivity returns.
