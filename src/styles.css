@@ -149,3 +149,5 @@
 .report-file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px!important}
 .report-file .text-button{padding:0}
 
+
+.report-honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
