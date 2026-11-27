@@ -19,3 +19,17 @@ Projet `Shift180` — région `eu-west-1` — référence `yivntxzdlnsakbxwbzta`
 
 ## État
 Prototype de fondation. Authentification, synchronisation offline/account, contenu des 180 leçons, IDE et tests restent à implémenter.
+
+## Application foundation
+React + TypeScript + Vite + PWA. The current prototype includes the six-month/180-day progress grid, lesson view, settings, local progress storage, Supabase email/password auth and progress sync.
+
+### Local development
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+The `.env.example` includes the project's Supabase URL and public publishable key. The key is intended for browser use; never add a `service_role` secret to client code.
+
+The Supabase database has a private day-index table used for syncing progress without exposing unpublished lesson content. Placeholder lesson records are unpublished until real curriculum content is added.
