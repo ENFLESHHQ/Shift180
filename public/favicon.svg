@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#E8E8E2"/><rect x="26" y="26" width="460" height="460" fill="none" stroke="#171717" stroke-width="4"/><circle cx="356" cy="138" r="206" fill="none" stroke="#171717" stroke-width="2" opacity=".48"/><text x="65" y="273" font-family="Space Grotesk,Arial,sans-serif" font-size="210" font-weight="700" letter-spacing="-16" fill="#171717">S</text><text x="65" y="382" font-family="Space Grotesk,Arial,sans-serif" font-size="126" font-weight="400" letter-spacing="-10" fill="none" stroke="#171717" stroke-width="2.5">180</text><g stroke="#171717" stroke-width="4"><circle cx="90" cy="430" r="13" fill="#171717"/><circle cx="132" cy="430" r="13" fill="#171717"/><circle cx="174" cy="430" r="13" fill="#171717"/><circle cx="216" cy="430" r="13" fill="none"/><circle cx="258" cy="430" r="13" fill="none"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Shift180 — monogram officiel</title>
+  <defs>
+    <clipPath id="frame"><rect x="28" y="28" width="456" height="456"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="#E8E8E2"/>
+  <g fill="none" stroke="#171717" stroke-linecap="square">
+    <rect x="28" y="28" width="456" height="456" stroke-width="5"/>
+    <g clip-path="url(#frame)" stroke-width="2.5">
+      <circle cx="414" cy="74" r="203"/>
+      <circle cx="92" cy="430" r="177"/>
+    </g>
+  </g>
+  <text x="43" y="254" font-family="Space Grotesk,Arial,sans-serif" font-size="190" font-weight="700" letter-spacing="-12" fill="#171717">S</text>
+  <text x="91" y="415" font-family="Space Grotesk,Arial,sans-serif" font-size="166" font-weight="400" letter-spacing="-11" fill="none" stroke="#171717" stroke-width="2.7" paint-order="stroke">180</text>
+  <g stroke="#171717" stroke-width="2.5">
+    <circle cx="317" cy="83" r="15" fill="#171717"/>
+    <circle cx="357" cy="83" r="15" fill="#171717"/>
+    <circle cx="397" cy="83" r="15" fill="#171717"/>
+    <circle cx="437" cy="83" r="15" fill="none"/>
+    <circle cx="477" cy="83" r="15" fill="none"/>
+  </g>
+</svg>
