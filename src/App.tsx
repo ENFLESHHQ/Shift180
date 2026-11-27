@@ -80,7 +80,7 @@ function isValidEmail(value: string): boolean {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>('landing')
+  const [view, setView] = useState<View>(() => { const saved = sessionStorage.getItem('shift180:view'); return saved && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(saved) ? saved as View : 'landing' })
   const [creditsFrom, setCreditsFrom] = useState<View>('landing')
   const [authFrom, setAuthFrom] = useState<View>('landing')
   const [reportName, setReportName] = useState('')
@@ -93,8 +93,8 @@ export default function App() {
   const [mode, setMode] = useState<'offline' | 'account'>(readMode)
   const [month, setMonth] = useState(1)
   const [monthView, setMonthView] = useState(false)
-  const [day, setDay] = useState(1)
-  const [courseMode, setCourseMode] = useState<'reading' | 'ide'>('reading')
+  const [day, setDay] = useState(() => Number(sessionStorage.getItem('shift180:day')) || 1)
+  const [courseMode, setCourseMode] = useState<'reading' | 'ide'>(() => sessionStorage.getItem('shift180:course-mode') === 'ide' ? 'ide' : 'reading')
   const [graphOpen, setGraphOpen] = useState(false)
   const [glossaryTerm, setGlossaryTerm] = useState<GlossaryTerm | null>(null)
   const [offlineInfo, setOfflineInfo] = useState(false)
@@ -149,6 +149,17 @@ export default function App() {
     if (incompleteIds.length) { const { error } = await supabase.from('user_day_progress').update({ completed_at: null, updated_at: new Date().toISOString() }).eq('user_id', userId).in('learning_day_id', incompleteIds); if (error) syncFailed = true }
     if (!syncFailed) { localStorage.removeItem(pendingKey); localStorage.removeItem(checklistPendingKey) }
   }
+
+  useEffect(() => { sessionStorage.setItem('shift180:view', view) }, [view])
+  useEffect(() => { sessionStorage.setItem('shift180:day', String(day)) }, [day])
+  useEffect(() => { sessionStorage.setItem('shift180:course-mode', courseMode) }, [courseMode])
+
+  // Keep the last in-app screen when iOS suspends and restores the standalone PWA.
+  useEffect(() => {
+    const onPageShow = () => { const saved = sessionStorage.getItem('shift180:view'); if (saved && ['home','lesson','settings','profile','auth','credits','report'].includes(saved)) setView(saved as View) }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
 
   useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
 
@@ -417,8 +428,8 @@ export default function App() {
       <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
     </section>}
     {view === 'home' && <>
-      <header className="top"><div className="brand" aria-label="Shift180"><img src="/shift180-app-icon.svg" alt="" /> ENFLESH <span>/</span> SHIFT180</div><button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
-      <section className="hero"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p></div><aside className="stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
+      <header className="top"><div className="brand" aria-label="Shift180"><img src="/shift180-app-icon.svg" alt="" /> SHIFT180</div><button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
+      <section className="hero"><div></div><aside className="stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
       <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} onClick={() => { setDay(n); setView('lesson') }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : 'JOUR'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
