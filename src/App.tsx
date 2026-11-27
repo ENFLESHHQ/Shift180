@@ -151,12 +151,17 @@ export default function App() {
       const sessionUser = data.session?.user ?? null
       setUser(sessionUser)
       const pendingLink = localStorage.getItem('shift180:pending-link')
+      if (pendingLink === 'google' || pendingLink === 'github') {
+        localStorage.setItem('shift180:oauth-link-return', pendingLink)
+        localStorage.removeItem('shift180:pending-link')
+      }
+      const linkReturn = localStorage.getItem('shift180:oauth-link-return')
       if (sessionUser) {
         setMode('account'); localStorage.setItem(modeKey, 'account')
-        if (pendingLink === 'google' || pendingLink === 'github') {
-          localStorage.removeItem('shift180:pending-link')
+        if (linkReturn === 'google' || linkReturn === 'github') {
           setView('profile')
-          setAuthMessage(language === 'fr' ? (pendingLink === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (pendingLink === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
+          setAuthMessage(language === 'fr' ? (linkReturn === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (linkReturn === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
+          window.setTimeout(() => localStorage.removeItem('shift180:oauth-link-return'), 1800)
         } else { setView('home') }
         void syncProgress(sessionUser.id)
       }
@@ -165,7 +170,19 @@ export default function App() {
     window.addEventListener('online', handleOnline)
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)
-      if (event === 'SIGNED_IN') { setView('home'); setSyncInfo(true) }
+      if (event === 'SIGNED_IN') {
+        const pendingLink = localStorage.getItem('shift180:pending-link')
+        if (pendingLink === 'google' || pendingLink === 'github') {
+          localStorage.setItem('shift180:oauth-link-return', pendingLink)
+          localStorage.removeItem('shift180:pending-link')
+        }
+        const linkReturn = localStorage.getItem('shift180:oauth-link-return')
+        if (linkReturn === 'google' || linkReturn === 'github') {
+          setView('profile')
+          setAuthMessage(language === 'fr' ? (linkReturn === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (linkReturn === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
+          window.setTimeout(() => localStorage.removeItem('shift180:oauth-link-return'), 1800)
+        } else { setView('home'); setSyncInfo(true) }
+      }
       if (session?.user) setTimeout(() => void syncProgress(session.user.id), 0)
     })
     return () => { listener.subscription.unsubscribe(); window.removeEventListener('online', handleOnline) }
