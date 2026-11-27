@@ -8,6 +8,8 @@ type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'c
 type AuthMode = 'login' | 'signup'
 const progressKey = 'shift180:completed'
 const modeKey = 'shift180:mode'
+const pendingKey = 'shift180:pending'
+function readPending(): Record<string, boolean> { try { return JSON.parse(localStorage.getItem(pendingKey) || '{}') as Record<string, boolean> } catch { return {} } }
 function readProgress(): number[] { try { return JSON.parse(localStorage.getItem(progressKey) || '[]') as number[] } catch { return [] } }
 function readMode(): 'offline' | 'account' { return localStorage.getItem(modeKey) === 'account' ? 'account' : 'offline' }
 function progressPath(days: number[], width: number, height: number) { const set = new Set(days); let count = 0; const points: string[] = []; for (let n = 1; n <= 180; n++) { if (set.has(n)) count++; points.push((n === 1 ? 'M' : 'L') + (n / 180 * width).toFixed(1) + ' ' + (height - count / 180 * height).toFixed(1)) } return points.join(' ') }
@@ -46,10 +48,14 @@ export default function App() {
     const dayById = new Map(dayRows.map(row => [row.id, row.day_number]))
     const serverRows = ((await supabase.from('user_day_progress').select('learning_day_id, completed_at').eq('user_id', userId)).data ?? []) as unknown as { learning_day_id: string; completed_at: string | null }[]
     const serverDays = serverRows.flatMap(row => { const n = row.completed_at ? dayById.get(row.learning_day_id) : undefined; return n ? [n] : [] })
-    const merged = [...new Set([...localDays, ...serverDays])].sort((a, b) => a - b)
+    const pending = readPending()
+    const mergedSet = new Set([...localDays, ...serverDays])
+    for (const [dayNumber, completed] of Object.entries(pending)) { const n = Number(dayNumber); if (completed) mergedSet.add(n); else mergedSet.delete(n) }
+    const merged = [...mergedSet].sort((a, b) => a - b)
     setDone(merged); localStorage.setItem(progressKey, JSON.stringify(merged))
     const payload = merged.flatMap(n => { const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : [] })
-    if (payload.length) await supabase.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' })
+    for (const [dayNumber, completed] of Object.entries(pending)) { if (completed) continue; const id = idByDay.get(Number(dayNumber)); if (id) payload.push({ user_id: userId, learning_day_id: id, completed_at: null, updated_at: new Date().toISOString() }) }
+    if (payload.length) { const { error } = await supabase.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' }); if (!error) localStorage.removeItem(pendingKey) }
   }
 
   useEffect(() => {
@@ -81,9 +87,8 @@ export default function App() {
   function mark(n: number) {
     const next = done.includes(n) ? done.filter(x => x !== n) : [...done, n].sort((a, b) => a - b)
     setDone(next); localStorage.setItem(progressKey, JSON.stringify(next))
-    if (user && supabase) void supabase.from('learning_day_index').select('id').eq('day_number', n).maybeSingle().then(({ data }) => {
-      if (data) return supabase!.from('user_day_progress').upsert({ user_id: user.id, learning_day_id: data.id, completed_at: next.includes(n) ? new Date().toISOString() : null, updated_at: new Date().toISOString() }, { onConflict: 'user_id,learning_day_id' })
-    })
+    const pending = readPending(); pending[String(n)] = next.includes(n); localStorage.setItem(pendingKey, JSON.stringify(pending))
+    if (user && supabase) void syncProgress(user.id, next)
   }
 
   function chooseOffline() { setMode('offline'); localStorage.setItem(modeKey, 'offline'); setOfflineInfo(false); setView('home') }
