@@ -87,3 +87,7 @@
 .lesson-check-item{display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--line);padding:10px 0;font-size:12px;line-height:1.5}
 .lesson-check-item input{flex:0 0 16px;margin-top:2px}
 .lesson-check-item span{flex:1}
+
+.glossary-word{display:inline;border:0;border-bottom:1px dashed var(--ink);background:transparent;color:inherit;padding:0;font-weight:600;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.lesson-content h3{font-size:22px;letter-spacing:-.04em;margin:24px 0 10px}
+.lesson-content ul{padding-left:20px;line-height:1.8;font-size:13px}
