@@ -25,7 +25,7 @@ Ce document sépare ce qui est déjà en place du travail nécessaire avant une 
 4. Enregistrer les dates de validation afin de calculer une série de jours calendaires fiable et les courbes historiques.
 5. Tester les conflits multi-appareils et les cas de perte de réseau, puis mettre en place une file de synchronisation robuste.
 6. Activer et vérifier les providers OAuth dans Supabase Auth, y compris les URLs de redirection de production.
-7. Ajouter le chargement/modification de photo de profil avec règles Storage privées.
+7. [x] Ajouter le chargement/modification de photo de profil avec règles Storage privées.
 8. Compléter les crédits avec les ressources pédagogiques et leurs licences.
 9. Ajouter tests unitaires, tests d’accessibilité et parcours de test mobile/desktop.
 
