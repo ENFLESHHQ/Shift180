@@ -42,11 +42,13 @@ export default function App() {
       setUser(data.session?.user ?? null)
       if (data.session?.user) void syncProgress(data.session.user.id)
     })
+    const handleOnline = () => { void supabase.auth.getSession().then(({ data }) => { if (data.session?.user) void syncProgress(data.session.user.id, readProgress()) }) }
+    window.addEventListener('online', handleOnline)
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
       if (session?.user) setTimeout(() => void syncProgress(session.user.id), 0)
     })
-    return () => listener.subscription.unsubscribe()
+    return () => { listener.subscription.unsubscribe(); window.removeEventListener('online', handleOnline) }
   }, [])
 
   function mark(n: number) {
