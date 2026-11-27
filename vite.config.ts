@@ -8,6 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'shift180-app-icon.svg'],
+      manifestFilename: 'site.webmanifest',
       manifest: {
         name: 'Shift180 — Enflesh',
         short_name: 'Shift180',
