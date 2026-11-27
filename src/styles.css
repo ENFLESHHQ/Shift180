@@ -148,4 +148,4 @@
 .report-page article>p{color:var(--muted)}
 .report-file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px!important}
 .report-file .text-button{padding:0}
-@media(prefers-reduced-motion:no-preference){.lesson{animation:shift180-page-in .22s ease both}@keyframes shift180-page-in{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
+
