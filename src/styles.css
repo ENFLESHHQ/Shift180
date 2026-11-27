@@ -284,3 +284,9 @@ button,a,label{user-select:none;-webkit-user-select:none}
  .dock.dock-settings:before{transform:translateX(178px);width:58px}
  .dock-switch button{width:86px}
 }
+
+.profile-signin{justify-content:center;margin:22px auto 0}
+.profile-signin:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.setting-row{padding:22px 0;border-bottom:1px solid var(--line)}
+.setting-row-action{border-bottom:1px solid var(--line)!important}
+.theme-setting{padding:24px 0}
