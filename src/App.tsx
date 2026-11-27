@@ -53,9 +53,12 @@ export default function App() {
     for (const [dayNumber, completed] of Object.entries(pending)) { const n = Number(dayNumber); if (completed) mergedSet.add(n); else mergedSet.delete(n) }
     const merged = [...mergedSet].sort((a, b) => a - b)
     setDone(merged); localStorage.setItem(progressKey, JSON.stringify(merged))
-    const payload: { user_id: string; learning_day_id: string; completed_at: string | null; updated_at: string }[] = merged.flatMap(n => { const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : [] })
-    for (const [dayNumber, completed] of Object.entries(pending)) { if (completed) continue; const id = idByDay.get(Number(dayNumber)); if (id) payload.push({ user_id: userId, learning_day_id: id, completed_at: null, updated_at: new Date().toISOString() }) }
-    if (payload.length) { const { error } = await supabase.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' }); if (!error) localStorage.removeItem(pendingKey) }
+    const payload = merged.flatMap(n => { const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : [] })
+    const incompleteIds = Object.entries(pending).flatMap(([dayNumber, completed]) => { if (completed) return []; const id = idByDay.get(Number(dayNumber)); return id ? [id] : [] })
+    let syncFailed = false
+    if (payload.length) { const { error } = await supabase.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' }); if (error) syncFailed = true }
+    if (incompleteIds.length) { const { error } = await supabase.from('user_day_progress').delete().eq('user_id', userId).in('learning_day_id', incompleteIds); if (error) syncFailed = true }
+    if (!syncFailed) localStorage.removeItem(pendingKey)
   }
 
   useEffect(() => {
