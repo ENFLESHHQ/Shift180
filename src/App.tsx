@@ -122,7 +122,7 @@ export default function App() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [authMessage, setAuthMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [code, setCode] = useState('// Ton espace de pratique\n')
+  const [code, setCode] = useState(() => sessionStorage.getItem('shift180:editor-code:' + day) || '// Ton espace de pratique\n')
   const [lessonData, setLessonData] = useState<CachedLesson | null>(null)
   const [lessonLoading, setLessonLoading] = useState(false)
   const [checkedChecklist, setCheckedChecklist] = useState<Record<number, boolean>>({})
@@ -179,13 +179,41 @@ export default function App() {
     return () => window.removeEventListener('popstate', handleBack)
   }, [])
   useEffect(() => { sessionStorage.setItem('shift180:day', String(day)); localStorage.setItem('shift180:last-day', String(day)) }, [day])
-  useEffect(() => { sessionStorage.setItem('shift180:course-mode', courseMode) }, [courseMode])
+  useEffect(() => { sessionStorage.setItem('shift180:course-mode', courseMode) }, [courseMode])\n  // Persist unfinished editor work so an automatic PWA update does not discard it.\n  useEffect(() => { sessionStorage.setItem('shift180:editor-code:' + day, code) }, [day, code])
 
-  // Keep the last in-app screen when iOS suspends and restores the standalone PWA.
+  // Preserve the current screen and reading/editor position across automatic PWA updates.
   useEffect(() => {
-    const onPageShow = () => { const saved = sessionStorage.getItem('shift180:view'); if (saved && ['home','lesson','settings','profile','auth','credits','report'].includes(saved)) setView(saved as View) }
+    const savePosition = () => {
+      sessionStorage.setItem('shift180:scroll-y', String(window.scrollY))
+      const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
+      if (editor) {
+        sessionStorage.setItem('shift180:editor-selection-start', String(editor.selectionStart))
+        sessionStorage.setItem('shift180:editor-selection-end', String(editor.selectionEnd))
+      }
+    }
+    const onVisibilityChange = () => { if (document.visibilityState === 'hidden') savePosition() }
+    const onPageShow = () => {
+      const saved = sessionStorage.getItem('shift180:view')
+      if (saved && ['home','lesson','settings','profile','auth','credits','report'].includes(saved)) setView(saved as View)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const y = Number(sessionStorage.getItem('shift180:scroll-y'))
+        if (Number.isFinite(y)) window.scrollTo(0, y)
+        const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
+        if (editor) {
+          const start = Number(sessionStorage.getItem('shift180:editor-selection-start'))
+          const end = Number(sessionStorage.getItem('shift180:editor-selection-end'))
+          if (Number.isFinite(start) && Number.isFinite(end)) editor.setSelectionRange(start, end)
+        }
+      }))
+    }
+    window.addEventListener('pagehide', savePosition)
+    document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('pageshow', onPageShow)
-    return () => window.removeEventListener('pageshow', onPageShow)
+    return () => {
+      window.removeEventListener('pagehide', savePosition)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pageshow', onPageShow)
+    }
   }, [])
 
   useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
@@ -258,7 +286,7 @@ export default function App() {
       setLessonData(null)
       try { setCheckedChecklist(JSON.parse(localStorage.getItem('shift180:checklist:' + day) || '{}') as Record<number, boolean>) } catch { setCheckedChecklist({}) }
       const cached = await getCachedLesson(day)
-      if (cached && !cancelled) { setLessonData(cached); setCode(cached.starter_code || '// Ton espace de pratique\n') }
+      if (cached && !cancelled) { setLessonData(cached); setCode(sessionStorage.getItem('shift180:editor-code:' + day) ?? cached.starter_code ?? '// Ton espace de pratique\n') }
       if (supabase && navigator.onLine) {
         try {
           const { data } = await supabase.from('learning_days').select('id, day_number, title, summary, lesson_content, video_url, code_language, starter_code, expected_output').eq('day_number', day).eq('published', true).maybeSingle()
@@ -266,7 +294,7 @@ export default function App() {
             const { data: checklist } = await supabase.from('learning_checklist_items').select('position, label, required').eq('learning_day_id', data.id).order('position')
             const lesson = { ...data, checklist: checklist ?? [] } as CachedLesson
             await cacheLesson(lesson)
-            if (!cancelled) { setLessonData(lesson); setCode(lesson.starter_code || '// Ton espace de pratique\n') }
+            if (!cancelled) { setLessonData(lesson); setCode(sessionStorage.getItem('shift180:editor-code:' + day) ?? lesson.starter_code ?? '// Ton espace de pratique\n') }
           }
         } catch { /* If the network is unavailable, keep the IndexedDB copy. */ }
       }
