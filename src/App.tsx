@@ -181,6 +181,7 @@ export default function App() {
         setUser(null); setMode('offline'); localStorage.setItem(modeKey, 'offline'); setAuthMode('login'); setAuthStep(1); setPassword(''); setConfirmPassword(''); setAuthMessage(language === 'fr' ? 'Tu es déconnecté. Le mode hors ligne est activé.' : 'You are signed out. Offline mode is now active.'); setView('settings')
       }
       if (event === 'SIGNED_IN') {
+        setMode('account'); localStorage.setItem(modeKey, 'account')
         const pendingLink = localStorage.getItem('shift180:pending-link')
         if (pendingLink === 'google' || pendingLink === 'github') {
           localStorage.setItem('shift180:oauth-link-return', pendingLink)
