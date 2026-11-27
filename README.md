@@ -18,7 +18,7 @@ Projet `Shift180` — région `eu-west-1` — référence `yivntxzdlnsakbxwbzta`
 - `public/shift180-app-icon.png` : icône raster 1024 × 1024
 
 ## État
-Prototype de fondation. Authentification, synchronisation offline/account, contenu des 180 leçons, IDE et tests restent à implémenter.
+Prototype de fondation. L’authentification email/mot de passe et la synchronisation de progression Supabase sont en place dans le prototype. Le contenu réel des 180 leçons, la synchronisation offline avancée, l’IDE et les tests restent à implémenter.
 
 ## Application foundation
 React + TypeScript + Vite + PWA. The current prototype includes the six-month/180-day progress grid, lesson view, settings, local progress storage, Supabase email/password auth and progress sync.
