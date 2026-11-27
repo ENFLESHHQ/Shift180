@@ -290,3 +290,6 @@ button,a,label{user-select:none;-webkit-user-select:none}
 .setting-row{padding:22px 0;border-bottom:1px solid var(--line)}
 .setting-row-action{border-bottom:1px solid var(--line)!important}
 .theme-setting{padding:24px 0}
+
+/* Match the browser/PWA safe-area canvas to the active dark palette. */
+html:has(.shell.dark),body:has(.shell.dark){background:#171717}
