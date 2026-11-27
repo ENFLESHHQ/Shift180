@@ -196,7 +196,7 @@ export default function App() {
           setView('profile')
           setAuthMessage(language === 'fr' ? (linkReturn === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (linkReturn === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
           window.setTimeout(() => localStorage.removeItem('shift180:oauth-link-return'), 1800)
-        } else { setView('home') }
+        } else { const restored = sessionStorage.getItem('shift180:view'); if (!restored || restored === 'landing') setView('home') }
         void syncProgress(sessionUser.id)
       }
     })
@@ -219,7 +219,7 @@ export default function App() {
           setView('profile')
           setAuthMessage(language === 'fr' ? (linkReturn === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (linkReturn === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
           window.setTimeout(() => localStorage.removeItem('shift180:oauth-link-return'), 1800)
-        } else { setView('home'); setSyncInfo(true) }
+        } else { setView('home'); const noticeKey = 'shift180:sync-notice:' + session.user.id; if (!localStorage.getItem(noticeKey)) { setSyncInfo(true); localStorage.setItem(noticeKey, 'shown') } }
       }
       if (session?.user) setTimeout(() => void syncProgress(session.user.id), 0)
     })
