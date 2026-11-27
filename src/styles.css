@@ -94,3 +94,13 @@
 
 .lesson article h3{font-size:22px;letter-spacing:-.04em;margin:24px 0 10px}
 .lesson article ul{padding-left:20px;line-height:1.8;font-size:13px}
+
+.brand{display:inline-flex;align-items:center;gap:9px}
+.brand img{width:28px;height:28px;display:block}
+.brand span{margin:0 2px}
+.dock-switch{position:relative;display:flex;gap:3px;padding:5px}
+.dock-switch:before{content:'';position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 4px);background:var(--ink);transition:transform .18s ease;pointer-events:none}
+.dock-switch:has(button:nth-child(2).selected):before{transform:translateX(100%)}
+.dock-switch button{position:relative;z-index:1;width:94px;justify-content:center;background:transparent}
+.dock-switch button.selected{background:transparent;color:var(--paper)}
+@media(max-width:760px){.brand img{width:24px;height:24px}.dock-switch button{width:86px}}
