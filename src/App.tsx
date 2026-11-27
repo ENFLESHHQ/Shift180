@@ -37,6 +37,48 @@ function readProgress(): number[] { try { return JSON.parse(localStorage.getItem
 function readMode(): 'offline' | 'account' { return localStorage.getItem(modeKey) === 'account' ? 'account' : 'offline' }
 function progressPath(days: number[], width: number, height: number) { const set = new Set(days); let count = 0; const points: string[] = []; for (let n = 1; n <= 180; n++) { if (set.has(n)) count++; points.push((n === 1 ? 'M' : 'L') + (n / 180 * width).toFixed(1) + ' ' + (height - count / 180 * height).toFixed(1)) } return points.join(' ') }
 
+function localizedAuthError(error: { message?: string; code?: string } | null | undefined, language: 'fr' | 'en'): string {
+  const raw = (error?.message || '').toLowerCase()
+  const code = (error?.code || '').toLowerCase()
+  const fr = language === 'fr'
+  if (raw.includes('manual linking is disabled') || code.includes('manual_linking')) return fr
+    ? 'La liaison manuelle des comptes est désactivée dans Supabase. Active-la dans Auth > Settings > User Identity Linking, puis réessaie.'
+    : 'Manual account linking is disabled in Supabase. Enable it in Auth > Settings > User Identity Linking, then try again.'
+  if (raw.includes('email rate limit') || raw.includes('rate limit') || code.includes('rate_limit')) return fr
+    ? 'Trop de demandes d’e-mail ont été envoyées. Attends quelques minutes avant de réessayer. Tu peux modifier ton adresse e-mail puis continuer.'
+    : 'Too many email requests were sent. Wait a few minutes before trying again. You can edit your email address and retry.'
+  if (raw.includes('invalid email') || raw.includes('email address') && raw.includes('invalid') || code.includes('email_invalid')) return fr
+    ? 'Cette adresse e-mail semble incorrecte. Vérifie-la, corrige-la dans le champ, puis réessaie.'
+    : 'This email address looks invalid. Check it, edit the field, and try again.'
+  if (raw.includes('invalid login credentials') || code.includes('invalid_credentials')) return fr
+    ? 'Adresse e-mail ou mot de passe incorrect. Vérifie les deux champs et réessaie.'
+    : 'Email or password is incorrect. Check both fields and try again.'
+  if (raw.includes('email not confirmed') || code.includes('email_not_confirmed')) return fr
+    ? 'Ton adresse e-mail n’a pas encore été confirmée. Consulte ta boîte de réception puis réessaie.'
+    : 'Your email address has not been confirmed yet. Check your inbox, then try again.'
+  if (raw.includes('already registered') || raw.includes('user already exists') || code.includes('user_already_exists')) return fr
+    ? 'Cette adresse possède déjà un compte. Connecte-toi ou utilise une autre adresse.'
+    : 'An account already exists with this email. Sign in or use another address.'
+  if (raw.includes('password') && (raw.includes('weak') || raw.includes('short') || raw.includes('least'))) return fr
+    ? 'Le mot de passe est trop court ou trop faible. Choisis un mot de passe plus solide puis réessaie.'
+    : 'The password is too short or weak. Choose a stronger password and try again.'
+  if (raw.includes('provider') && (raw.includes('disabled') || raw.includes('not enabled'))) return fr
+    ? 'Ce mode de connexion n’est pas encore activé dans Supabase. Réessaie plus tard ou utilise l’e-mail.'
+    : 'This sign-in provider is not enabled in Supabase yet. Try again later or use email.'
+  if (raw.includes('identity') && raw.includes('already')) return fr
+    ? 'Ce compte Google ou GitHub est déjà associé à un autre compte Shift180.'
+    : 'This Google or GitHub identity is already linked to another Shift180 account.'
+  if (raw.includes('network') || raw.includes('fetch')) return fr
+    ? 'Connexion impossible au service. Vérifie ta connexion Internet puis réessaie.'
+    : 'Could not reach the service. Check your internet connection and try again.'
+  return fr
+    ? 'Une erreur est survenue. Vérifie les informations saisies puis réessaie.'
+    : 'Something went wrong. Check the information you entered and try again.'
+}
+function isValidEmail(value: string): boolean {
+  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value.trim())
+}
+
 export default function App() {
   const [view, setView] = useState<View>('landing')
   const [done, setDone] = useState<number[]>(readProgress)
@@ -51,6 +93,11 @@ export default function App() {
   const [githubChoice, setGithubChoice] = useState(false)
   const [syncInfo, setSyncInfo] = useState(false)
   const [dark, setDark] = useState(() => localStorage.getItem('shift180:theme') === 'dark')
+  const [language, setLanguage] = useState<'fr' | 'en'>(() => localStorage.getItem('shift180:language') === 'en' ? 'en' : 'fr')
+  const [cropFile, setCropFile] = useState<File | null>(null)
+  const [cropPreview, setCropPreview] = useState<string | null>(null)
+  const [cropX, setCropX] = useState(50)
+  const [cropY, setCropY] = useState(50)
   const [user, setUser] = useState<User | null>(null)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [authMode, setAuthMode] = useState<AuthMode>('login')
@@ -95,13 +142,24 @@ export default function App() {
     if (!syncFailed) { localStorage.removeItem(pendingKey); localStorage.removeItem(checklistPendingKey) }
   }
 
+  useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
+
   useEffect(() => {
     const client = supabase
     if (!client) return
     client.auth.getSession().then(({ data }) => {
       const sessionUser = data.session?.user ?? null
       setUser(sessionUser)
-      if (sessionUser) { setMode('account'); localStorage.setItem(modeKey, 'account'); setView('home'); void syncProgress(sessionUser.id) }
+      const pendingLink = localStorage.getItem('shift180:pending-link')
+      if (sessionUser) {
+        setMode('account'); localStorage.setItem(modeKey, 'account')
+        if (pendingLink === 'google' || pendingLink === 'github') {
+          localStorage.removeItem('shift180:pending-link')
+          setView('profile')
+          setAuthMessage(language === 'fr' ? (pendingLink === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (pendingLink === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
+        } else { setView('home') }
+        void syncProgress(sessionUser.id)
+      }
     })
     const handleOnline = () => { void client.auth.getSession().then(({ data }) => { if (data.session?.user) void syncProgress(data.session.user.id, readProgress()) }) }
     window.addEventListener('online', handleOnline)
@@ -173,50 +231,106 @@ export default function App() {
     e.preventDefault()
     setAuthMessage('')
     if (authMode === 'signup' && authStep < 4) {
-      if (authStep === 1 && !fullName.trim()) { setAuthMessage('Indique ton nom et prénom.'); return }
-      if (authStep === 3 && password !== confirmPassword) { setAuthMessage('Les deux mots de passe ne correspondent pas.'); return }
+      if (authStep === 1 && !fullName.trim()) { setAuthMessage(language === 'fr' ? 'Indique ton nom et prénom.' : 'Enter your first and last name.'); return }
+      if (authStep === 2 && !isValidEmail(email)) { setAuthMessage(language === 'fr' ? 'Cette adresse e-mail semble incorrecte. Corrige-la avant de continuer.' : 'This email address looks invalid. Correct it before continuing.'); return }
+      if (authStep === 3 && password !== confirmPassword) { setAuthMessage(language === 'fr' ? 'Les deux mots de passe ne correspondent pas.' : 'The passwords do not match.'); return }
       setAuthStep(step => step + 1); return
     }
-    if (!supabase) { setAuthMessage('Le service de compte n’est pas encore configuré. Réessaie dans quelques instants.'); return }
+    if (!isValidEmail(email)) {
+      setAuthMessage(language === 'fr' ? 'Cette adresse e-mail semble incorrecte. Vérifie-la puis réessaie.' : 'This email address looks invalid. Check it and try again.')
+      if (authMode === 'signup') setAuthStep(2)
+      return
+    }
+    if (!supabase) { setAuthMessage(language === 'fr' ? 'Le service de compte n’est pas configuré. Réessaie plus tard.' : 'The account service is not configured. Please try again later.'); if (authMode === 'signup') setAuthStep(2); return }
     setBusy(true)
-    const result = authMode === 'signup'
-      ? await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName.trim() } } })
-      : await supabase.auth.signInWithPassword({ email, password })
-    setBusy(false)
-    if (result.error) { setAuthMessage(result.error.message); return }
-    if (authMode === 'signup' && !result.data.session) { setAuthMessage('Compte créé. Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.'); setAuthMode('login'); return }
-    const sessionUser = result.data.user
-    setUser(sessionUser); setMode('account'); localStorage.setItem(modeKey, 'account')
-    if (sessionUser) void syncProgress(sessionUser.id)
-    setSyncInfo(true)
+    try {
+      const result = authMode === 'signup'
+        ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim() } } })
+        : await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (result.error) {
+        setAuthMessage(localizedAuthError(result.error, language))
+        if (authMode === 'signup') setAuthStep(2)
+        return
+      }
+      if (authMode === 'signup' && !result.data.session) {
+        setAuthMessage(language === 'fr' ? 'Compte créé. Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.' : 'Account created. Check your inbox to confirm your email, then sign in.')
+        setAuthMode('login')
+        return
+      }
+      const sessionUser = result.data.user
+      setUser(sessionUser); setMode('account'); localStorage.setItem(modeKey, 'account')
+      if (sessionUser) void syncProgress(sessionUser.id)
+      setSyncInfo(true)
+    } catch (error) {
+      setAuthMessage(localizedAuthError(error as { message?: string; code?: string }, language))
+      if (authMode === 'signup') setAuthStep(2)
+    } finally { setBusy(false) }
   }
   async function providerLogin(provider: 'google' | 'github', link = false) {
-    if (!supabase) { setAuthMessage('Le service de compte n’est pas encore configuré.'); return }
     setAuthMessage('')
-    const result = link && user
-      ? await supabase.auth.linkIdentity({ provider, options: { redirectTo: window.location.origin } })
-      : await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin } })
-    if (result.error) setAuthMessage(result.error.message)
+    if (!supabase) { setAuthMessage(language === 'fr' ? 'Le service de compte n’est pas configuré.' : 'The account service is not configured.'); return }
+    const redirectTo = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? window.location.origin
+      : 'https://shift180.pages.dev'
+    setBusy(true)
+    try {
+      if (link && user) localStorage.setItem('shift180:pending-link', provider)
+      const result = link && user
+        ? await supabase.auth.linkIdentity({ provider, options: { redirectTo } })
+        : await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } })
+      if (result.error) {
+        localStorage.removeItem('shift180:pending-link')
+        setAuthMessage(localizedAuthError(result.error, language))
+      }
+    } catch (error) {
+      localStorage.removeItem('shift180:pending-link')
+      setAuthMessage(localizedAuthError(error as { message?: string; code?: string }, language))
+    } finally { setBusy(false) }
   }
   function toggleTheme() { setDark(value => { const next = !value; localStorage.setItem('shift180:theme', next ? 'dark' : 'light'); return next }) }
   async function uploadAvatar(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file || !supabase || !user) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setAuthMessage('Utilise une image JPG, PNG ou WebP.'); return }
-    if (file.size > 5 * 1024 * 1024) { setAuthMessage('La photo doit faire 5 Mo maximum.'); return }
-    setBusy(true); setAuthMessage('')
-    const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
-    const path = user.id + '/' + Date.now() + '.' + extension
-    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
-    if (uploadError) { setBusy(false); setAuthMessage(uploadError.message); return }
-    const { error: profileError } = await supabase.from('profiles').update({ avatar_url: path, updated_at: new Date().toISOString() }).eq('id', user.id)
-    if (profileError) { await supabase.storage.from('avatars').remove([path]); setBusy(false); setAuthMessage(profileError.message); return }
-    const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(path, 3600)
-    setAvatarUrl(signed?.signedUrl ?? null); setBusy(false); setAuthMessage('Photo de profil mise à jour.')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setAuthMessage(language === 'fr' ? 'Utilise une image JPG, PNG ou WebP.' : 'Use a JPG, PNG, or WebP image.'); return }
+    if (file.size > 5 * 1024 * 1024) { setAuthMessage(language === 'fr' ? 'La photo doit faire 5 Mo maximum.' : 'The image must be 5 MB or smaller.'); return }
+    setAuthMessage('')
+    setCropFile(file)
+    setCropX(50); setCropY(50)
+    setCropPreview(URL.createObjectURL(file))
   }
-
-  async function saveProfile(e: FormEvent) { e.preventDefault(); if (!supabase || !user) return; setBusy(true); const result = await supabase.auth.updateUser({ data: { full_name: profileName.trim() } }); setBusy(false); if (result.error) { setAuthMessage(result.error.message); return } if (result.data.user) { setUser(result.data.user); await supabase.from('profiles').update({ full_name: profileName.trim(), updated_at: new Date().toISOString() }).eq('id', user.id) } setProfileEdit(false); setAuthMessage('Profil mis à jour.') }
+  async function saveCroppedAvatar() {
+    if (!cropFile || !cropPreview || !supabase || !user) return
+    setBusy(true); setAuthMessage('')
+    try {
+      const image = new Image()
+      image.src = cropPreview
+      await image.decode()
+      const side = Math.min(image.naturalWidth, image.naturalHeight)
+      const sx = (image.naturalWidth - side) * cropX / 100
+      const sy = (image.naturalHeight - side) * cropY / 100
+      const canvas = document.createElement('canvas')
+      canvas.width = 512; canvas.height = 512
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('canvas')
+      context.drawImage(image, sx, sy, side, side, 0, 0, 512, 512)
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('canvas')), cropFile.type, 0.92))
+      const cropped = new File([blob], 'shift180-avatar.' + (cropFile.type === 'image/png' ? 'png' : cropFile.type === 'image/webp' ? 'webp' : 'jpg'), { type: cropFile.type })
+      const extension = cropFile.type === 'image/png' ? 'png' : cropFile.type === 'image/webp' ? 'webp' : 'jpg'
+      const path = user.id + '/' + Date.now() + '.' + extension
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(path, cropped, { upsert: true, contentType: cropped.type })
+      if (uploadError) { setAuthMessage(localizedAuthError(uploadError, language)); return }
+      const { error: profileError } = await supabase.from('profiles').update({ avatar_url: path, updated_at: new Date().toISOString() }).eq('id', user.id)
+      if (profileError) { await supabase.storage.from('avatars').remove([path]); setAuthMessage(localizedAuthError(profileError, language)); return }
+      const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(path, 3600)
+      setAvatarUrl(signed?.signedUrl ?? null)
+      setAuthMessage(language === 'fr' ? 'Photo de profil mise à jour.' : 'Profile photo updated.')
+      setCropFile(null); setCropPreview(null)
+    } catch (error) {
+      setAuthMessage(localizedAuthError(error as { message?: string; code?: string }, language))
+    } finally { setBusy(false) }
+  }
+  async function saveProfile(e: FormEvent) { e.preventDefault(); if (!supabase || !user) return; setBusy(true); try { const result = await supabase.auth.updateUser({ data: { full_name: profileName.trim() } }); if (result.error) { setAuthMessage(localizedAuthError(result.error, language)); return } if (result.data.user) { setUser(result.data.user); const profileResult = await supabase.from('profiles').update({ full_name: profileName.trim(), updated_at: new Date().toISOString() }).eq('id', user.id); if (profileResult.error) { setAuthMessage(localizedAuthError(profileResult.error, language)); return } } setProfileEdit(false); setAuthMessage(language === 'fr' ? 'Profil mis à jour.' : 'Profile updated.') } catch (error) { setAuthMessage(localizedAuthError(error as { message?: string; code?: string }, language)) } finally { setBusy(false) } }
   async function switchOffline() {
     if (supabase && user) await supabase.auth.signOut()
     setUser(null); setMode('offline'); localStorage.setItem(modeKey, 'offline'); setView('settings')
