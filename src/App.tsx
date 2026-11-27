@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, supabaseConfigured } from './lib/supabase'
@@ -23,14 +24,15 @@ export default function App() {
 
   async function syncProgress(userId: string, localDays = done) {
     if (!supabase) return
-    const { data: dayRows } = await supabase.from('learning_day_index').select('id, day_number')
-    const dayIds = new Map((dayRows || []).map(row => [row.day_number, row.id]))
-    const { data: serverRows } = await supabase.from('user_day_progress').select('learning_day_id, completed_at').eq('user_id', userId)
-    const serverDays = (serverRows || []).filter(row => row.completed_at && dayIds.has(dayRows?.find(d => d.id === row.learning_day_id)?.day_number ?? -1)).map(row => dayRows?.find(d => d.id === row.learning_day_id)?.day_number).filter((n): n is number => typeof n === 'number')
+    const dayRows = ((await supabase.from('learning_day_index').select('id, day_number')).data ?? []) as unknown as { id: string; day_number: number }[]
+    const dayIds = new Map(dayRows.map(row => [row.day_number, row.id]))
+    const dayById = new Map(dayRows.map(row => [row.id, row.day_number]))
+    const serverRows = ((await supabase.from('user_day_progress').select('learning_day_id, completed_at').eq('user_id', userId)).data ?? []) as unknown as { learning_day_id: string; completed_at: string | null }[]
+    const serverDays = serverRows.flatMap(row => { const n = row.completed_at ? dayById.get(row.learning_day_id) : undefined; return n ? [n] : [] })
     const merged = [...new Set([...localDays, ...serverDays])].sort((a, b) => a - b)
     setDone(merged)
     localStorage.setItem(completedKey, JSON.stringify(merged))
-    const payload = merged.map(n => dayIds.get(n)).filter(Boolean).map(id => ({ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }))
+    const payload = merged.flatMap(n => { const id = dayIds.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : [] })
     if (payload.length) await supabase.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' })
   }
 
@@ -62,7 +64,7 @@ export default function App() {
     }
   }
 
-  async function submitAuth(e: React.FormEvent) {
+  async function submitAuth(e: FormEvent) {
     e.preventDefault()
     if (!supabase) return
     setBusy(true); setAuthMessage('')
