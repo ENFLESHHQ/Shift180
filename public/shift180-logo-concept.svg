@@ -1,24 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500">
-  <title>Shift180 — logo concept</title>
-  <desc>Geometric identity concept: square frame, intersecting circular orbit, progress dots and Space Grotesk wordmark.</desc>
-  <rect width="1200" height="500" fill="#E8E8E2"/>
-  <g transform="translate(82 100)" fill="none" stroke="#171717" stroke-width="3" stroke-linecap="square">
-    <rect x="0" y="0" width="300" height="300"/>
-    <circle cx="180" cy="60" r="188" stroke-width="1.5" opacity=".55"/>
-    <path d="M-120 235 A180 180 0 0 1 240 235" stroke-width="1.5" opacity=".55"/>
-    <path d="M180 60 L180 300" stroke-width="1" opacity=".18"/>
-    <path d="M0 150 H300" stroke-width="1" opacity=".18"/>
-    <g transform="translate(42 185)" stroke-width="2.5">
-      <circle cx="0" cy="0" r="20" fill="#171717"/><circle cx="48" cy="0" r="20" fill="#171717"/><circle cx="96" cy="0" r="20" fill="#171717"/><circle cx="144" cy="0" r="20"/><circle cx="192" cy="0" r="20"/><circle cx="240" cy="0" r="20"/>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="500" viewBox="0 0 1200 500">
+  <title>shift180-logo-concept.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <rect x="0" y="0" width="1200" height="500" fill="#e8e8e2"/>
+    <rect x="82" y="100" width="300" height="300" fill="none" stroke="#171717" stroke-width="5" stroke-linecap="square"/>
+    <path d="M445.667 268.213 C425.225 275.834 403.099 280 380 280 C276.17 280 192 195.83 192 92 C192 33.032 219.149 -19.595 261.629 -54.063" fill="none" stroke="#171717" stroke-width="5" stroke-linecap="square" opacity="0.55"/>
+    <path d="M-140 447 C-140 347.589 -59.411 267 40 267 C139.411 267 220 347.589 220 447" fill="none" stroke="#171717" stroke-width="5" stroke-linecap="square" opacity="0.55"/>
+    <line x1="262" y1="160" x2="262" y2="400" fill="none" stroke="#171717" stroke-width="5" stroke-linecap="square" opacity="0.18"/>
+    <line x1="82" y1="250" x2="382" y2="250" fill="none" stroke="#171717" stroke-width="5" stroke-linecap="square" opacity="0.18"/>
+    <g>
+      <circle cx="218" cy="306.1" r="10" fill="#171717" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="242" cy="306.1" r="10" fill="#171717" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="266" cy="306.1" r="10" fill="#171717" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="290" cy="306.1" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="314" cy="306.1" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="338" cy="306.1" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
     </g>
-    <g transform="translate(42 237)" stroke-width="2.5">
-      <circle cx="0" cy="0" r="20"/><circle cx="48" cy="0" r="20"/><circle cx="96" cy="0" r="20"/><circle cx="144" cy="0" r="20"/><circle cx="192" cy="0" r="20"/><circle cx="240" cy="0" r="20"/>
+    <g>
+      <circle cx="218" cy="337.017" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="242" cy="337.017" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="266" cy="337.017" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="290" cy="337.017" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="314" cy="337.017" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
+      <circle cx="338" cy="337.017" r="10" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="square"/>
     </g>
-  </g>
-  <g fill="#171717" font-family="'Space Grotesk', 'Arial', sans-serif">
-    <text x="450" y="232" font-size="150" font-weight="700" letter-spacing="-9">SHIFT</text>
-    <text x="452" y="358" font-size="150" font-weight="300" letter-spacing="-8" fill="none" stroke="#171717" stroke-width="2.2" paint-order="stroke">180</text>
-    <text x="456" y="415" font-size="20" font-weight="500" letter-spacing="5">UN JOUR / UNE LEÇON / UN AIMANT</text>
-    <text x="450" y="80" font-size="18" font-weight="600" letter-spacing="3.5">ENFLESH / PROJET 001</text>
+    <g>
+      <text transform="matrix(1 0 0 1 450 232)" x="0" y="0" xml:space="preserve" font-family="&apos;Space Grotesk&apos;, sans-serif" font-size="150" font-weight="bold" fill="#171717" letter-spacing="-9"><tspan x="0" y="0">SHIFT</tspan></text>
+      <text transform="matrix(1 0 0 1 452 358)" x="0" y="0" xml:space="preserve" font-family="&apos;Space Grotesk&apos;, sans-serif" font-size="150" font-weight="300" fill="none" stroke="#171717" stroke-width="2.2" letter-spacing="-8"><tspan x="0" y="0">180</tspan></text>
+      <text transform="matrix(1 0 0 1 456 415)" x="0" y="0" xml:space="preserve" font-family="&apos;Space Grotesk&apos;, sans-serif" font-size="20" font-weight="500" fill="#171717" letter-spacing="5"><tspan x="0" y="0">UN JOUR / UNE LEÇON / UN AIMANT</tspan></text>
+      <text transform="matrix(1 0 0 1 450 80)" x="0" y="0" xml:space="preserve" font-family="&apos;Space Grotesk&apos;, sans-serif" font-size="18" font-weight="600" fill="#171717" letter-spacing="3.5"><tspan x="0" y="0">ENFLESH / PROJET 001</tspan></text>
+    </g>
   </g>
 </svg>
