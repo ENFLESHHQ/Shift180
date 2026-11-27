@@ -298,3 +298,11 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 /* Global brand lockup on the website; app navigation keeps the square app mark. */
 .landing .global-brand img{width:clamp(120px,14vw,168px);height:auto;max-height:70px;object-fit:contain;flex:0 0 auto}
 .shell.dark .landing .global-brand img{filter:invert(1)}
+
+
+/* IDE preview: expand over the app viewport without navigating or remounting the lesson. */
+.preview-expand{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 10px;font-size:9px;letter-spacing:.1em;cursor:pointer}
+.preview-fullscreen .editor{display:none}
+.preview-fullscreen .preview{position:fixed;inset:0;z-index:40;min-height:100dvh;height:100dvh;background:var(--paper);border:0;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));}
+.preview-fullscreen .preview-body{min-height:calc(100dvh - 170px)}
+.preview-fullscreen .console{margin-top:auto}
