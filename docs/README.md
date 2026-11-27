@@ -1,4 +1,7 @@
 # Documentation Shift180
 
 - [Identité visuelle](./IDENTITE-VISUELLE.md)
-- Le projet est porté par Enflesh ; son logo global et son icône d’application sont deux déclinaisons du même système.
+- [Roadmap produit](./ROADMAP.md)
+- [Format des leçons et glossaire](./LESSON-CONTENT.md)
+
+Shift180 est porté par Enflesh ; le logo global et l’icône d’application sont deux déclinaisons du même système.
