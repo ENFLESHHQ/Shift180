@@ -180,12 +180,15 @@ export default function App() {
     return () => window.removeEventListener('popstate', handleBack)
   }, [])
   useEffect(() => { sessionStorage.setItem('shift180:day', String(day)); localStorage.setItem('shift180:last-day', String(day)) }, [day])
-  useEffect(() => { sessionStorage.setItem('shift180:course-mode', courseMode) }, [courseMode])\n  // Persist unfinished editor work so an automatic PWA update does not discard it.\n  useEffect(() => { sessionStorage.setItem('shift180:editor-code:' + day, code) }, [day, code])
+  useEffect(() => { sessionStorage.setItem('shift180:course-mode', courseMode) }, [courseMode])
+  // Persist unfinished editor work so an automatic PWA update does not discard it.
+  useEffect(() => { sessionStorage.setItem('shift180:editor-code:' + day, code) }, [day, code])
 
   // Preserve the current screen and reading/editor position across automatic PWA updates.
   useEffect(() => {
     const savePosition = () => {
-      sessionStorage.setItem('shift180:scroll-y', String(window.scrollY))\n      sessionStorage.setItem('shift180:resume-state', '1')
+      sessionStorage.setItem('shift180:scroll-y', String(window.scrollY))
+      sessionStorage.setItem('shift180:resume-state', '1')
       const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
       if (editor) {
         sessionStorage.setItem('shift180:editor-selection-start', String(editor.selectionStart))
