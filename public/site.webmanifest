@@ -1,0 +1,17 @@
+{
+  "name": "Shift180 — Enflesh",
+  "short_name": "Shift180",
+  "description": "Un jour / Une leçon / Un aimant.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#E8E8E2",
+  "theme_color": "#E8E8E2",
+  "icons": [
+    {
+      "src": "/shift180-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
