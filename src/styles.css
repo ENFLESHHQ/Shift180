@@ -224,3 +224,44 @@ button,a,label{user-select:none;-webkit-user-select:none}
  .report-upload{padding:12px}
  .report-file-picker{min-height:58px}
 }
+
+
+/* Final appearance controls: contrast follows explicit or system theme. */
+.theme-options{display:flex;flex-wrap:wrap;gap:3px;border:1px solid var(--line);padding:3px}
+.theme-options button{border:0;background:transparent;color:var(--ink);padding:9px 10px;font-size:9px;letter-spacing:.08em}
+.theme-options button.selected{background:var(--ink);color:var(--paper)}
+.theme-picker-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:24px 0}
+.theme-picker-options button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:12px 8px;font-size:10px;letter-spacing:.08em}
+.theme-picker-options button.selected{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.theme-setting{align-items:center}
+.theme-setting>div:first-child{min-width:0;flex:1}
+.theme-setting .theme-options{flex:0 0 auto}
+.shell.dark .console p,.console p{color:var(--ink)!important}
+.shell.dark .editor textarea{color:var(--ink);caret-color:var(--ink)}
+.shell.dark .console,.shell.dark .editor-bar{color:var(--ink)}
+.shell.dark .theme-button{color:var(--ink)}
+/* Consistent, fixed back controls: black in light mode, white in dark mode. */
+.back{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:12;margin:0!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:10px 14px;background:var(--ink)!important;color:var(--paper)!important;border:1px solid var(--ink)!important;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:background-color .2s ease,color .2s ease,transform .2s ease}
+.back:active{transform:translateY(1px)}
+.lesson:has(.back){padding-top:72px}
+.course-header .back{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px))}
+.brand img{width:45px;height:45px;flex:0 0 45px}
+.dock{transition:background-color .28s ease,border-color .28s ease}
+.dock button{transition:background-color .28s cubic-bezier(.22,.8,.22,1),color .28s cubic-bezier(.22,.8,.22,1),transform .28s cubic-bezier(.22,.8,.22,1)}
+.dock button.selected{transform:translateY(-1px)}
+.dock-switch:before{transition:transform .32s cubic-bezier(.22,.8,.22,1),opacity .22s ease}
+.dock-settings.selected{transition:background-color .32s cubic-bezier(.22,.8,.22,1),color .32s cubic-bezier(.22,.8,.22,1),transform .32s cubic-bezier(.22,.8,.22,1)}
+.shell.dark .dock{background:var(--paper);border-color:var(--ink)}
+.shell.dark .dock button.selected{background:var(--ink);color:var(--paper)}
+.shell.dark .dock-switch button.selected{background:transparent;color:var(--paper)}
+.shell.dark .dock-switch:before{background:var(--ink)}
+@media(max-width:760px){
+ .brand img{width:40px;height:40px;flex-basis:40px}
+ .theme-setting{align-items:flex-start;flex-direction:column}
+ .theme-setting .theme-options{width:100%}
+ .theme-options button{flex:1}
+ .theme-picker-options{grid-template-columns:1fr}
+ .theme-picker-options button{justify-content:flex-start;padding:14px}
+ .lesson:has(.back){padding-top:76px}
+ .back{left:max(12px,env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px))}
+}
