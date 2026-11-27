@@ -10,6 +10,7 @@ const progressKey = 'shift180:completed'
 const modeKey = 'shift180:mode'
 function readProgress(): number[] { try { return JSON.parse(localStorage.getItem(progressKey) || '[]') as number[] } catch { return [] } }
 function readMode(): 'offline' | 'account' { return localStorage.getItem(modeKey) === 'account' ? 'account' : 'offline' }
+function progressPath(days: number[], width: number, height: number) { const set = new Set(days); let count = 0; const points: string[] = []; for (let n = 1; n <= 180; n++) { if (set.has(n)) count++; points.push((n === 1 ? 'M' : 'L') + (n / 180 * width).toFixed(1) + ' ' + (height - count / 180 * height).toFixed(1)) } return points.join(' ') }
 
 export default function App() {
   const [view, setView] = useState<View>('landing')
@@ -55,12 +56,13 @@ export default function App() {
     client.auth.getSession().then(({ data }) => {
       const sessionUser = data.session?.user ?? null
       setUser(sessionUser)
-      if (sessionUser) { setMode('account'); localStorage.setItem(modeKey, 'account'); setView('home'); setSyncInfo(true); void syncProgress(sessionUser.id) }
+      if (sessionUser) { setMode('account'); localStorage.setItem(modeKey, 'account'); setView('home'); void syncProgress(sessionUser.id) }
     })
     const handleOnline = () => { void client.auth.getSession().then(({ data }) => { if (data.session?.user) void syncProgress(data.session.user.id, readProgress()) }) }
     window.addEventListener('online', handleOnline)
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)
+      if (event === 'SIGNED_IN') { setView('home'); setSyncInfo(true) }
       if (session?.user) setTimeout(() => void syncProgress(session.user.id), 0)
     })
     return () => { listener.subscription.unsubscribe(); window.removeEventListener('online', handleOnline) }
@@ -119,7 +121,12 @@ export default function App() {
   }
 
   const total = done.length
-  const currentDay = Math.min(180, Math.max(1, done.length + 1))
+  const currentDay = Math.min(180, Math.max(1, Math.max(0, ...done) + 1))
+  const doneSet = new Set(done)
+  let consecutive = 0
+  for (let n = Math.max(0, ...done); n > 0 && doneSet.has(n); n--) consecutive++
+  const miniPath = progressPath(done, 260, 42)
+  const detailPath = progressPath(done, 520, 145)
   const weekStart = Math.floor((currentDay - 1) / 7) * 7 + 1
   const visibleDays = monthView ? Array.from({ length: 30 }, (_, i) => (month - 1) * 30 + i + 1) : Array.from({ length: 7 }, (_, i) => Math.min(180, weekStart + i)).filter(n => n <= 180)
 
@@ -131,7 +138,7 @@ export default function App() {
     </section>}
     {view === 'home' && <>
       <header className="top"><a className="brand" href="#" onClick={e => { e.preventDefault(); setView('landing') }}>ENFLESH <span>/</span> SHIFT180</a><button className="profile-pill" onClick={() => setView('profile')}>{user ? <><UserRound size={15}/><span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
-      <section className="hero"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>Un jour.<br/><em>Une leçon.</em><br/>Un aimant.</h1></div><aside className="stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d="M2 42 C24 40 28 28 48 32 S72 10 96 24 S126 16 145 20 S182 7 202 12 S234 4 258 3" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M2 42 C24 40 28 28 48 32 S72 10 96 24 S126 16 145 20 S182 7 202 12 S234 4 258 3 L258 48 L2 48Z" fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS ↗</small></button></aside></section>
+      <section className="hero"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>Un jour.<br/><em>Une leçon.</em><br/>Un aimant.</h1></div><aside className="stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS ↗</small></button></aside></section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
       <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} onClick={() => { setDay(n); setView('lesson') }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : 'JOUR'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
@@ -143,7 +150,7 @@ export default function App() {
     <>{['home','lesson','settings'].includes(view) && <nav className="dock"><div className="dock-switch"><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/><span>ACCUEIL</span></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/><span>COURS</span></button></div><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>}</>
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Le mode hors ligne conserve tes validations dans le cache local. Tu peux passer au mode compte plus tard sans perdre ta progression.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     {syncInfo && <div className="modal-backdrop" onClick={() => { setSyncInfo(false); setView('home') }}><section className="modal" onClick={e => e.stopPropagation()}><small>SYNCHRONISATION</small><h2>Ta progression est liée à ton compte.</h2><p>Les validations sont synchronisées lorsque tu es connecté et que le réseau est disponible.</p><button className="primary" onClick={() => { setSyncInfo(false); setView('home') }}>CONTINUER <Check size={16}/></button></section></div>}
-    {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160"><path d="M4 145 C50 135 70 120 105 125 S165 75 210 95 S275 70 320 75 S380 40 425 48 S480 18 516 10" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M4 145 C50 135 70 120 105 125 S165 75 210 95 S275 70 320 75 S380 40 425 48 S480 18 516 10 L516 158 L4 158Z" fill="currentColor" opacity=".06"/></svg><p>Les courbes détaillées seront alimentées par les dates réelles de validation.</p><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
+    {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160"><path d={detailPath} fill="none" stroke="currentColor" strokeWidth="2"/><path d={detailPath + " L520 160 L0 160 Z"} fill="currentColor" opacity=".06"/></svg><p>Les courbes détaillées seront alimentées par les dates réelles de validation.</p><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
     {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
     {view !== 'landing' && <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>2026—</span></footer>}
   </main>
