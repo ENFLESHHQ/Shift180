@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Shift180 — application icon</title>
+  <desc id="desc">Square Enflesh frame with a bold S, outlined 180, orbital geometry and progress dots.</desc>
+  <rect width="512" height="512" fill="#E8E8E2"/>
+  <g fill="none" stroke="#171717" stroke-linecap="square">
+    <rect x="26" y="26" width="460" height="460" stroke-width="4"/>
+    <circle cx="356" cy="138" r="206" stroke-width="2" opacity=".48"/>
+    <circle cx="118" cy="404" r="174" stroke-width="2" opacity=".42"/>
+    <path d="M26 256H486M256 26V486" stroke-width="1" opacity=".12"/>
+  </g>
+  <text x="65" y="273" font-family="Space Grotesk, Arial, sans-serif" font-size="210" font-weight="700" letter-spacing="-16" fill="#171717">S</text>
+  <text x="65" y="382" font-family="Space Grotesk, Arial, sans-serif" font-size="126" font-weight="400" letter-spacing="-10" fill="none" stroke="#171717" stroke-width="2.5" paint-order="stroke">180</text>
+  <g stroke="#171717" stroke-width="4">
+    <circle cx="90" cy="430" r="13" fill="#171717"/>
+    <circle cx="132" cy="430" r="13" fill="#171717"/>
+    <circle cx="174" cy="430" r="13" fill="#171717"/>
+    <circle cx="216" cy="430" r="13" fill="none"/>
+    <circle cx="258" cy="430" r="13" fill="none"/>
+  </g>
+</svg>
