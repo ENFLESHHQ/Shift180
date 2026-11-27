@@ -23,10 +23,10 @@ export default function App() {
 
   async function syncProgress(userId: string, localDays = done) {
     if (!supabase) return
-    const { data: dayRows } = await supabase.from('learning_days').select('id, day_number')
+    const { data: dayRows } = await supabase.from('learning_day_index').select('id, day_number')
     const dayIds = new Map((dayRows || []).map(row => [row.day_number, row.id]))
-    const { data: serverRows } = await supabase.from('user_day_progress').select('learning_day_id, completed_at, learning_days(day_number)').eq('user_id', userId)
-    const serverDays = (serverRows || []).filter((row: any) => row.completed_at && row.learning_days?.day_number).map((row: any) => row.learning_days.day_number as number)
+    const { data: serverRows } = await supabase.from('user_day_progress').select('learning_day_id, completed_at').eq('user_id', userId)
+    const serverDays = (serverRows || []).filter(row => row.completed_at && dayIds.has(dayRows?.find(d => d.id === row.learning_day_id)?.day_number ?? -1)).map(row => dayRows?.find(d => d.id === row.learning_day_id)?.day_number).filter((n): n is number => typeof n === 'number')
     const merged = [...new Set([...localDays, ...serverDays])].sort((a, b) => a - b)
     setDone(merged)
     localStorage.setItem(completedKey, JSON.stringify(merged))
@@ -52,7 +52,7 @@ export default function App() {
     setDone(next)
     localStorage.setItem(completedKey, JSON.stringify(next))
     if (user && supabase) {
-      void supabase.from('learning_days').select('id').eq('day_number', n).maybeSingle().then(({ data }) => {
+      void supabase.from('learning_day_index').select('id').eq('day_number', n).maybeSingle().then(({ data }) => {
         if (data) return supabase!.from('user_day_progress').upsert({
           user_id: user.id, learning_day_id: data.id,
           completed_at: next.includes(n) ? new Date().toISOString() : null,
