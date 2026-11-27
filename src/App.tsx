@@ -1,46 +1,60 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut, Github, ExternalLink, CircleHelp, Sun, Moon, Play, LockKeyhole } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, supabaseConfigured } from './lib/supabase'
 
-type View = 'home' | 'lesson' | 'settings' | 'auth'
-const completedKey = 'shift180:completed'
-function readProgress(): number[] {
-  try { return JSON.parse(localStorage.getItem(completedKey) || '[]') as number[] } catch { return [] }
-}
+type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'credits'
+type AuthMode = 'login' | 'signup'
+const progressKey = 'shift180:completed'
+const modeKey = 'shift180:mode'
+function readProgress(): number[] { try { return JSON.parse(localStorage.getItem(progressKey) || '[]') as number[] } catch { return [] } }
+function readMode(): 'offline' | 'account' { return localStorage.getItem(modeKey) === 'account' ? 'account' : 'offline' }
 
 export default function App() {
-  const [view, setView] = useState<View>('home')
+  const [view, setView] = useState<View>('landing')
   const [done, setDone] = useState<number[]>(readProgress)
+  const [mode, setMode] = useState<'offline' | 'account'>(readMode)
   const [month, setMonth] = useState(1)
+  const [monthView, setMonthView] = useState(false)
   const [day, setDay] = useState(1)
+  const [courseMode, setCourseMode] = useState<'reading' | 'ide'>('reading')
+  const [graphOpen, setGraphOpen] = useState(false)
+  const [offlineInfo, setOfflineInfo] = useState(false)
+  const [githubChoice, setGithubChoice] = useState(false)
+  const [syncInfo, setSyncInfo] = useState(false)
+  const [dark, setDark] = useState(false)
   const [user, setUser] = useState<User | null>(null)
+  const [authMode, setAuthMode] = useState<AuthMode>('login')
+  const [authStep, setAuthStep] = useState(1)
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [authMessage, setAuthMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [code, setCode] = useState('// Ton espace de pratique\n')
+  const [consoleMessage, setConsoleMessage] = useState('En attente d’une action.')
 
-  async function syncProgress(userId: string, localDays = done) {
+  async function syncProgress(userId: string, localDays = readProgress()) {
     if (!supabase) return
     const dayRows = ((await supabase.from('learning_day_index').select('id, day_number')).data ?? []) as unknown as { id: string; day_number: number }[]
-    const dayIds = new Map(dayRows.map(row => [row.day_number, row.id]))
+    const idByDay = new Map(dayRows.map(row => [row.day_number, row.id]))
     const dayById = new Map(dayRows.map(row => [row.id, row.day_number]))
     const serverRows = ((await supabase.from('user_day_progress').select('learning_day_id, completed_at').eq('user_id', userId)).data ?? []) as unknown as { learning_day_id: string; completed_at: string | null }[]
     const serverDays = serverRows.flatMap(row => { const n = row.completed_at ? dayById.get(row.learning_day_id) : undefined; return n ? [n] : [] })
     const merged = [...new Set([...localDays, ...serverDays])].sort((a, b) => a - b)
-    setDone(merged)
-    localStorage.setItem(completedKey, JSON.stringify(merged))
-    const payload = merged.flatMap(n => { const id = dayIds.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : [] })
+    setDone(merged); localStorage.setItem(progressKey, JSON.stringify(merged))
+    const payload = merged.flatMap(n => { const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : [] })
     if (payload.length) await supabase.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' })
   }
 
   useEffect(() => {
     if (!supabase) return
     supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null)
-      if (data.session?.user) void syncProgress(data.session.user.id)
+      const sessionUser = data.session?.user ?? null
+      setUser(sessionUser)
+      if (sessionUser) { setMode('account'); localStorage.setItem(modeKey, 'account'); void syncProgress(sessionUser.id) }
     })
     const handleOnline = () => { void supabase.auth.getSession().then(({ data }) => { if (data.session?.user) void syncProgress(data.session.user.id, readProgress()) }) }
     window.addEventListener('online', handleOnline)
@@ -51,50 +65,85 @@ export default function App() {
     return () => { listener.subscription.unsubscribe(); window.removeEventListener('online', handleOnline) }
   }, [])
 
+  useEffect(() => {
+    if (!monthView) return
+    let timer = window.setTimeout(() => setMonthView(false), 3000)
+    const reset = () => { window.clearTimeout(timer); timer = window.setTimeout(() => setMonthView(false), 3000) }
+    window.addEventListener('scroll', reset, { passive: true })
+    return () => { window.clearTimeout(timer); window.removeEventListener('scroll', reset) }
+  }, [monthView, month])
+
   function mark(n: number) {
     const next = done.includes(n) ? done.filter(x => x !== n) : [...done, n].sort((a, b) => a - b)
-    setDone(next)
-    localStorage.setItem(completedKey, JSON.stringify(next))
-    if (user && supabase) {
-      void supabase.from('learning_day_index').select('id').eq('day_number', n).maybeSingle().then(({ data }) => {
-        if (data) return supabase!.from('user_day_progress').upsert({
-          user_id: user.id, learning_day_id: data.id,
-          completed_at: next.includes(n) ? new Date().toISOString() : null,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'user_id,learning_day_id' })
-      })
-    }
+    setDone(next); localStorage.setItem(progressKey, JSON.stringify(next))
+    if (user && supabase) void supabase.from('learning_day_index').select('id').eq('day_number', n).maybeSingle().then(({ data }) => {
+      if (data) return supabase!.from('user_day_progress').upsert({ user_id: user.id, learning_day_id: data.id, completed_at: next.includes(n) ? new Date().toISOString() : null, updated_at: new Date().toISOString() }, { onConflict: 'user_id,learning_day_id' })
+    })
   }
 
+  function chooseOffline() { setMode('offline'); localStorage.setItem(modeKey, 'offline'); setOfflineInfo(false); setView('home') }
+  function chooseAccount() { setAuthMode('login'); setAuthStep(1); setAuthMessage(''); setView('auth') }
+  function startSignup() { setAuthMode('signup'); setAuthStep(1); setAuthMessage('') }
   async function submitAuth(e: FormEvent) {
-    e.preventDefault()
-    if (!supabase) return
-    setBusy(true); setAuthMessage('')
+    e.preventDefault(); if (!supabase) return
+    setAuthMessage('')
+    if (authMode === 'signup' && authStep < 4) {
+      if (authStep === 1 && !fullName.trim()) { setAuthMessage('Indique ton nom et prénom.'); return }
+      if (authStep === 3 && password !== confirmPassword) { setAuthMessage('Les deux mots de passe ne correspondent pas.'); return }
+      setAuthStep(step => step + 1); return
+    }
+    setBusy(true)
     const result = authMode === 'signup'
-      ? await supabase.auth.signUp({ email, password })
+      ? await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName.trim() } } })
       : await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
+    if (result.error) { setAuthMessage(result.error.message); return }
+    if (authMode === 'signup' && !result.data.session) { setAuthMessage('Compte créé. Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.'); setAuthMode('login'); return }
+    const sessionUser = result.data.user
+    setUser(sessionUser); setMode('account'); localStorage.setItem(modeKey, 'account')
+    if (sessionUser) void syncProgress(sessionUser.id)
+    setSyncInfo(true)
+  }
+  async function providerLogin(provider: 'google' | 'github', link = false) {
+    if (!supabase) return
+    setAuthMessage('')
+    const result = link && user
+      ? await supabase.auth.linkIdentity({ provider, options: { redirectTo: window.location.origin } })
+      : await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin } })
     if (result.error) setAuthMessage(result.error.message)
-    else if (authMode === 'signup' && !result.data.session) setAuthMessage('Compte créé. Vérifie ta boîte mail pour confirmer ton adresse.')
-    else { setAuthMessage('Connexion réussie.'); setView('home') }
+  }
+  async function switchOffline() {
+    if (supabase && user) await supabase.auth.signOut()
+    setUser(null); setMode('offline'); localStorage.setItem(modeKey, 'offline'); setView('settings')
   }
 
   const total = done.length
-  return <main className="shell">
-    <header className="top"><a className="brand" href="#" onClick={e => { e.preventDefault(); setView('home') }}>ENFLESH <span>/</span> SHIFT180</a><div>APPRENTISSAGE <b>001 — 180</b></div></header>
+  const currentDay = Math.min(180, Math.max(1, done.length + 1))
+  const weekStart = Math.floor((currentDay - 1) / 7) * 7 + 1
+  const visibleDays = monthView ? Array.from({ length: 30 }, (_, i) => (month - 1) * 30 + i + 1) : Array.from({ length: 7 }, (_, i) => Math.min(180, weekStart + i)).filter(n => n <= 180)
+
+  return <main className={dark ? 'shell dark' : 'shell'}>
+    {view === 'landing' && <section className="landing">
+      <header className="top"><a className="brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH <span>/</span> SHIFT180</a><span>PROJET 001 · 2026—</span></header>
+      <div className="landing-grid"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>180 jours.<br/><em>Un changement.</em></h1><p className="landing-copy">Un jour / Une leçon / Un aimant.<br/>Un parcours d’apprentissage construit par Enflesh.</p><div className="landing-links"><a href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><Github size={16}/> DÉPÔT DU PROJET</a><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH ↗</a><button onClick={() => setView('credits')}>CRÉDITS ↗</button></div></div><div className="entry-panel"><small>CHOISIR UN MODE</small><button className="entry" onClick={() => setOfflineInfo(true)}><span>01</span><strong>Continuer hors ligne</strong><ChevronLeft className="entry-arrow" size={18}/></button><button className="entry" onClick={chooseAccount}><span>02</span><strong>Synchroniser avec un compte</strong><ChevronLeft className="entry-arrow" size={18}/></button><p>Ta progression locale peut être conservée lors du passage au compte.</p></div></div>
+      <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
+    </section>}
     {view === 'home' && <>
-      <section className="hero"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>Un jour.<br/><em>Une leçon.</em><br/>Un aimant.</h1></div>
-        <aside className="stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · {Math.min(6, Math.floor(total / 30) + 1)} MOIS</small></aside>
-      </section>
-      <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div>
-      <div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => setMonth(m)}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
-      <div className="section days"><h2>Mois {month}</h2><small>JOUR / LEÇON</small></div>
-      <div className="days">{Array.from({ length: 30 }, (_, i) => { const n = (month - 1) * 30 + i + 1; return <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === day ? 'current' : '')} onClick={() => { setDay(n); setView('lesson') }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : 'JOUR'}</small>{done.includes(n) && <Check size={14}/>}</button> })}</div>
+      <header className="top"><a className="brand" href="#" onClick={e => { e.preventDefault(); setView('landing') }}>ENFLESH <span>/</span> SHIFT180</a><button className="profile-pill" onClick={() => setView('profile')}>{user ? <><UserRound size={15}/><span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
+      <section className="hero"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>Un jour.<br/><em>Une leçon.</em><br/>Un aimant.</h1></div><aside className="stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d="M2 42 C24 40 28 28 48 32 S72 10 96 24 S126 16 145 20 S182 7 202 12 S234 4 258 3" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M2 42 C24 40 28 28 48 32 S72 10 96 24 S126 16 145 20 S182 7 202 12 S234 4 258 3 L258 48 L2 48Z" fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS ↗</small></button></aside></section>
+      <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
+      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} onClick={() => { setDay(n); setView('lesson') }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : 'JOUR'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
-    {view === 'lesson' && <section className="lesson"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">JOUR {String(day).padStart(3, '0')} / 180</p><h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1><article><small>LECTURE / 01</small><h2>Un pas après l’autre.</h2><p>Chaque jour est une unité d’apprentissage. L’objectif est de construire une progression régulière, mesurable et durable.</p><hr/><label><input type="checkbox" checked={done.includes(day)} onChange={() => mark(day)}/> J’ai compris l’idée essentielle de cette leçon.</label><button className="primary" onClick={() => { if (!done.includes(day)) mark(day); setView('home') }}>VALIDER L’AIMANT <Check size={16}/></button></article></section>}
-    {view === 'auth' && <section className="lesson"><button className="back" onClick={() => setView('settings')}><ChevronLeft size={16}/> PARAMÈTRES</button><p className="eyebrow">COMPTE ENFLESH</p><h1>{authMode === 'login' ? 'Connexion' : 'Créer un compte'}<em>.</em></h1><article><form className="auth-form" onSubmit={submitAuth}><label>Adresse e-mail<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/></label><label>Mot de passe<input type="password" required minLength={6} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : authMode === 'login' ? 'SE CONNECTER' : 'CRÉER LE COMPTE'}</button></form>{authMessage && <p role="status">{authMessage}</p>}<button className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthMessage('') }}>{authMode === 'login' ? 'Nouveau ici ? Créer un compte' : 'Déjà un compte ? Se connecter'}</button></article></section>}
-    {view === 'settings' && <section className="lesson"><p className="eyebrow">CONFIGURATION</p><h1>Paramètres<em>.</em></h1><article><h2>Compte</h2>{user ? <><p>Connecté : {user.email}</p><button className="primary" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button></> : <><p>{supabaseConfigured ? 'Connecte-toi pour synchroniser ta progression sur tes appareils.' : 'Le compte sera disponible après configuration des variables Supabase.'}</p><button className="primary" disabled={!supabaseConfigured} onClick={() => setView('auth')}><UserRound size={16}/> CONNEXION / INSCRIPTION</button></>}<hr/><h2>Identité</h2><p>Space Grotesk · Grille modulaire · Géométrie à angles droits.</p><p>La progression reste conservée localement et peut être synchronisée avec ton compte.</p><a href="https://github.com/ENFLESHHQ/Shift180">CODE SOURCE ↗</a></article></section>}
-    <nav className="dock"><div><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/> ACCUEIL</button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/> COURS</button></div><button className={view === 'settings' ? 'selected' : ''} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>
-    <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>2026—</span></footer>
+    {view === 'lesson' && <section className="lesson"><header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span><button className="theme-button" onClick={() => setDark(v => !v)} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button></header><div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div><h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>{courseMode === 'reading' ? <article><small>LECTURE / 01</small><h2>Le contenu arrive bientôt.</h2><p>Cette leçon n’est pas encore publiée. Le parcours est prêt à accueillir les cours, vidéos et validations du programme Shift180.</p><hr/><label><input type="checkbox" checked={done.includes(day)} onChange={() => mark(day)}/> J’ai terminé cette leçon.</label><button className="primary" onClick={() => { if (!done.includes(day)) mark(day); setView('home') }}>VALIDER L’AIMANT <Check size={16}/></button></article> : <div className="ide-grid"><section className="editor"><div className="editor-bar"><span>ÉDITEUR</span><button onClick={() => setConsoleMessage('L’exécution sera activée quand le langage de cette leçon sera défini.')}><Play size={14}/> RUN</button></div><textarea spellCheck={false} value={code} onChange={e => setCode(e.target.value)}/></section><section className="preview"><div className="editor-bar"><span>APERÇU</span><span>CONSOLE</span></div><div className="preview-body"><LockKeyhole size={20}/><p>Environnement de pratique</p><small>Le runtime sera configuré selon le langage de la leçon.</small></div><div className="console"><small>CONSOLE</small><p>{consoleMessage}</p></div></section></div>}</section>}
+    {view === 'auth' && <section className="lesson"><button className="back" onClick={() => setView('landing')}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">COMPTE ENFLESH</p><h1>{authMode === 'signup' ? 'Créer un compte' : 'Connexion'}<em>.</em></h1><article className="auth-card"><button className="email-start" onClick={() => { if (authMode === 'login') setAuthMode('signup'); setAuthStep(1); setAuthMessage('') }}>CONTINUER PAR E-MAIL ↗</button>{authMode === 'signup' ? <form className="auth-form" onSubmit={submitAuth}><small>ÉTAPE {authStep} / 4</small>{authStep === 1 && <label>Nom et prénom<input required autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)}/></label>}{authStep === 2 && <label>Adresse e-mail<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/></label>}{authStep === 3 && <><label>Mot de passe<input type="password" required minLength={6} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)}/></label><label>Confirmer le mot de passe<input type="password" required minLength={6} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}/></label></>}{authStep === 4 && <p>Tout y est, accéder. Ton compte conservera ta progression et la synchronisera entre tes appareils.</p>}<button className="primary" disabled={busy}>{busy ? 'EN COURS…' : authStep < 4 ? 'CONTINUER' : 'TOUT Y EST, ACCÉDER'}</button></form> : <form className="auth-form" onSubmit={submitAuth}><label>Adresse e-mail<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/></label><label>Mot de passe<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'SE CONNECTER'}</button></form>}{authMessage && <p role="status" className="auth-message">{authMessage}</p>}<div className="provider-list"><small>OU CONTINUER AVEC</small><button onClick={() => void providerLogin('google')}><ExternalLink size={15}/> GOOGLE</button><button onClick={() => void providerLogin('github')}><Github size={15}/> GITHUB</button></div><button className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthStep(1); setAuthMessage('') }}>{authMode === 'login' ? 'Créer un compte par e-mail' : 'Déjà un compte ? Se connecter'}</button></article></section>}
+    {view === 'profile' && <section className="lesson"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">ESPACE PERSONNEL</p><h1>Profil<em>.</em></h1><article className="profile-card"><div className="avatar">{user?.user_metadata?.full_name?.slice(0,1) || user?.email?.slice(0,1) || 'S'}</div><h2>{user?.user_metadata?.full_name || user?.email || 'Utilisateur hors ligne'}</h2><p>Statut de sauvegarde : <strong>{user ? 'Synchronisation par compte' : 'Cache local / Offline'}</strong></p>{user && <><p>Adresse : {user.email}</p><p>Authentification : e-mail et mot de passe</p><button className="primary" onClick={() => void providerLogin('google', true)}>LIER GOOGLE</button><button className="primary" onClick={() => void providerLogin('github', true)}>LIER GITHUB</button></>}<button className="text-button" onClick={() => setView('settings')}>PARAMÈTRES DU COMPTE</button></article></section>}
+    {view === 'settings' && <section className="lesson"><p className="eyebrow">CONFIGURATION / {mode.toUpperCase()}</p><h1>Paramètres<em>.</em></h1><article><div className="setting-row"><div><strong>Mode d’utilisation</strong><p>{user ? 'Compte synchronisé' : 'Progression conservée sur cet appareil'}</p></div><div className="switch"><button className={mode === 'offline' ? 'selected' : ''} onClick={() => void switchOffline()}>OFFLINE</button><button className={mode === 'account' ? 'selected' : ''} onClick={chooseAccount}>COMPTE</button></div></div><div className="setting-row"><div><strong>Thème</strong><p>Palette minérale Enflesh.</p></div><button className="theme-button" onClick={() => setDark(v => !v)}>{dark ? <Sun size={17}/> : <Moon size={17}/>}</button></div><div className="setting-row"><div><strong>Profil</strong><p>Nom, statut de sauvegarde et providers.</p></div><button onClick={() => setView('profile')}>OUVRIR ↗</button></div><div className="setting-row"><div><strong>Crédits</strong><p>Projet, développeur et ressources.</p></div><button onClick={() => setView('credits')}>CONSULTER ↗</button></div><div className="setting-row"><div><strong>Contact / Signalement</strong><p>Signaler un problème ou un dysfonctionnement.</p></div><a href="mailto:contact@enflesh.dev">CONTACT ↗</a></div><div className="setting-row"><div><strong>À propos</strong><p>Shift180 appartient à Enflesh.</p></div><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH ↗</a></div>{user && <button className="primary" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button>}</article></section>}
+    {view === 'credits' && <section className="lesson"><header className="course-header"><button className="back" onClick={() => setView('landing')}><ChevronLeft size={16}/> RETOUR</button><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">SITE SHIFT180 ↗</a></header><p className="eyebrow">ENFLESH / PROJET 001</p><h1>Crédits<em>.</em></h1><article><h2>Shift180</h2><p>Un jour / Une leçon / Un aimant. Shift180 est un projet d’apprentissage développé et porté par Enflesh.</p><div className="setting-row"><strong>Organisation</strong><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH ↗</a></div><div className="setting-row"><strong>Développeur</strong><a href="https://github.com/emmanuelbilombosilaho" target="_blank" rel="noreferrer">GITHUB ↗</a></div><div className="setting-row"><strong>Code du projet</strong><button onClick={() => setGithubChoice(true)}>GITHUB ↗</button></div><p>Les crédits des ressources pédagogiques seront ajoutés au fur et à mesure de la publication du programme.</p></article></section>}
+    <>{['home','lesson','settings'].includes(view) && <nav className="dock"><div className="dock-switch"><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/><span>ACCUEIL</span></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/><span>COURS</span></button></div><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>}</>
+    {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Le mode hors ligne conserve tes validations dans le cache local. Tu peux passer au mode compte plus tard sans perdre ta progression.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
+    {syncInfo && <div className="modal-backdrop" onClick={() => { setSyncInfo(false); setView('home') }}><section className="modal" onClick={e => e.stopPropagation()}><small>SYNCHRONISATION</small><h2>Ta progression est liée à ton compte.</h2><p>Les validations sont synchronisées lorsque tu es connecté et que le réseau est disponible.</p><button className="primary" onClick={() => { setSyncInfo(false); setView('home') }}>CONTINUER <Check size={16}/></button></section></div>}
+    {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160"><path d="M4 145 C50 135 70 120 105 125 S165 75 210 95 S275 70 320 75 S380 40 425 48 S480 18 516 10" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M4 145 C50 135 70 120 105 125 S165 75 210 95 S275 70 320 75 S380 40 425 48 S480 18 516 10 L516 158 L4 158Z" fill="currentColor" opacity=".06"/></svg><p>Les courbes détaillées seront alimentées par les dates réelles de validation.</p><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
+    {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
+    {view !== 'landing' && <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>2026—</span></footer>}
   </main>
 }
