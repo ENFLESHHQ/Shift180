@@ -349,7 +349,6 @@ export default function App() {
       const sessionUser = result.data.user
       setUser(sessionUser); setMode('account'); localStorage.setItem(modeKey, 'account')
       if (sessionUser) void syncProgress(sessionUser.id)
-      setSyncInfo(true)
     } catch (error) {
       setAuthMessage(localizedAuthError(error as { message?: string; code?: string }, language))
       if (authMode === 'signup') setAuthStep(2)
