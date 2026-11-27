@@ -1,1 +1,46 @@
-import { defineConfig } from 'vite'; import react from '@vitejs/plugin-react'; import { VitePWA } from 'vite-plugin-pwa'; export default defineConfig({plugins:[react(),VitePWA({registerType:'autoUpdate',includeAssets:['favicon.svg','shift180-app-icon.svg'],manifest:{name:'Shift180 — Enflesh',short_name:'Shift180',description:'Un jour / Une leçon / Un aimant.',theme_color:'#e8e8e2',background_color:'#e8e8e2',display:'standalone',start_url:'/',icons:[{src:'/shift180-app-icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]},workbox:{globPatterns:['**/*.{js,css,html,svg,png,woff2}']}})]});
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg', 'shift180-app-icon.svg'],
+      manifest: {
+        name: 'Shift180 — Enflesh',
+        short_name: 'Shift180',
+        description: 'Un jour / Une leçon / Un aimant.',
+        theme_color: '#e8e8e2',
+        background_color: '#e8e8e2',
+        display: 'standalone',
+        start_url: '/',
+        icons: [{ src: '/shift180-app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'shift180-font-styles',
+              expiration: { maxEntries: 4, maxAgeSeconds: 31536000 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'shift180-font-files',
+              expiration: { maxEntries: 20, maxAgeSeconds: 31536000 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          }
+        ]
+      }
+    })
+  ]
+})
