@@ -184,7 +184,7 @@ export default function App() {
   // Preserve the current screen and reading/editor position across automatic PWA updates.
   useEffect(() => {
     const savePosition = () => {
-      sessionStorage.setItem('shift180:scroll-y', String(window.scrollY))
+      sessionStorage.setItem('shift180:scroll-y', String(window.scrollY))\n      sessionStorage.setItem('shift180:resume-state', '1')
       const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
       if (editor) {
         sessionStorage.setItem('shift180:editor-selection-start', String(editor.selectionStart))
@@ -193,18 +193,9 @@ export default function App() {
     }
     const onVisibilityChange = () => { if (document.visibilityState === 'hidden') savePosition() }
     const onPageShow = () => {
+      sessionStorage.setItem('shift180:resume-state', '1')
       const saved = sessionStorage.getItem('shift180:view')
       if (saved && ['home','lesson','settings','profile','auth','credits','report'].includes(saved)) setView(saved as View)
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const y = Number(sessionStorage.getItem('shift180:scroll-y'))
-        if (Number.isFinite(y)) window.scrollTo(0, y)
-        const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
-        if (editor) {
-          const start = Number(sessionStorage.getItem('shift180:editor-selection-start'))
-          const end = Number(sessionStorage.getItem('shift180:editor-selection-end'))
-          if (Number.isFinite(start) && Number.isFinite(end)) editor.setSelectionRange(start, end)
-        }
-      }))
     }
     window.addEventListener('pagehide', savePosition)
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -216,6 +207,22 @@ export default function App() {
     }
   }, [])
 
+  // Wait until the restored lesson is rendered before returning to its exact position.
+  useEffect(() => {
+    if (sessionStorage.getItem('shift180:resume-state') !== '1') return
+    if (view === 'lesson' && !lessonData) return
+    requestAnimationFrame(() => {
+      const y = Number(sessionStorage.getItem('shift180:scroll-y'))
+      if (Number.isFinite(y)) window.scrollTo(0, y)
+      const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
+      if (editor) {
+        const start = Number(sessionStorage.getItem('shift180:editor-selection-start'))
+        const end = Number(sessionStorage.getItem('shift180:editor-selection-end'))
+        if (Number.isFinite(start) && Number.isFinite(end)) editor.setSelectionRange(start, end)
+      }
+      sessionStorage.removeItem('shift180:resume-state')
+    })
+  }, [view, lessonData])
   useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
 
   useEffect(() => {
