@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "public/shift180-app-icon.svg"
+      - "public/favicon.svg"
       - ".github/workflows/export-apple-touch-icon.yml"
   workflow_dispatch:
 permissions:
