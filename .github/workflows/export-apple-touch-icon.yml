@@ -1,0 +1,30 @@
+name: Export Apple touch icon
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/shift180-app-icon.svg"
+      - ".github/workflows/export-apple-touch-icon.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SVG renderer
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+      - name: Render current app icon
+        run: rsvg-convert --background-color "#E8E8E2" --width 180 --height 180 public/shift180-app-icon.svg --output public/apple-touch-icon.png
+      - name: Commit generated icon
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/apple-touch-icon.png
+          if git diff --cached --quiet; then
+            echo "Apple touch icon is already current."
+          else
+            git commit -m "Regenerate Apple touch icon from app logo"
+            git push
+          fi
