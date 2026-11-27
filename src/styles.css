@@ -267,24 +267,23 @@ button,a,label{user-select:none;-webkit-user-select:none}
 }
 
 
-/* One shared selection rail animates through all three navigation destinations. */
-.dock{padding:5px;gap:3px;isolation:isolate}
-.dock:before{content:'';position:absolute;left:6px;top:6px;width:94px;height:58px;background:var(--ink);z-index:0;pointer-events:none;transform:translateX(0);transition:transform .34s cubic-bezier(.22,.8,.22,1),width .34s cubic-bezier(.22,.8,.22,1)}
-.dock-course:before{transform:translateX(97px)}
-.dock.dock-settings:before{transform:translateX(194px);width:58px}
+/* Shared navigation selection rail: one continuous fill across all three tabs. */
+.dock{padding:5px;gap:3px;isolation:isolate;position:fixed}
+.dock:before{content:'';position:absolute;left:5px;top:5px;width:94px;height:58px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
+.dock-course:before{transform:translate3d(97px,0,0)}
+.dock.dock-settings:before{transform:translate3d(194px,0,0);width:58px}
 .dock-switch{padding:0;gap:3px;position:relative;z-index:1}
 .dock-switch:before{display:none!important}
-.dock-switch button{width:94px;background:transparent!important}
+.dock-switch button{width:94px;height:58px;background:transparent!important}
 .dock .dock-settings{position:relative;z-index:1;height:58px;width:58px;min-width:58px;background:transparent!important}
 .dock button.selected{background:transparent!important;color:var(--paper)!important}
 .dock-settings.selected{background:transparent!important}
 @media(max-width:760px){
  .dock:before{width:86px}
- .dock-course:before{transform:translateX(89px)}
- .dock.dock-settings:before{transform:translateX(178px);width:58px}
+ .dock-course:before{transform:translate3d(89px,0,0)}
+ .dock.dock-settings:before{transform:translate3d(178px,0,0);width:58px}
  .dock-switch button{width:86px}
 }
-
 .profile-signin{justify-content:center;margin:22px auto 0}
 .profile-signin:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 .setting-row{padding:22px 0;border-bottom:1px solid var(--line)}
