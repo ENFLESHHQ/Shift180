@@ -14,12 +14,13 @@ Ce document sépare ce qui est déjà en place du travail nécessaire avant une 
 - [x] Profil, modification du nom, statut de sauvegarde et liaison provider
 - [x] Paramètres, thème persistant, crédits et dock
 - [x] Progression Supabase avec état local en attente pour synchroniser les validations et dévalidations
+- [x] Chargement des leçons publiées, cache IndexedDB, blocs de contenu et glossaire cliquable
 - [x] RLS, index privé des jours et types TypeScript générés
 - [x] CI build + audit des dépendances de production
 
 ## Avant la bêta
 1. Ajouter le vrai contenu pédagogique des 180 jours, les vidéos, checklists et définitions de vocabulaire.
-2. Charger les cours depuis Supabase uniquement lorsqu’ils sont publiés et les mettre en cache dans IndexedDB.
+2. [x] Charger les cours depuis Supabase uniquement lorsqu’ils sont publiés et les mettre en cache dans IndexedDB.
 3. Implémenter le runtime IDE selon le langage de chaque leçon, avec aperçu et console réellement fonctionnels.
 4. Enregistrer les dates de validation afin de calculer une série de jours calendaires fiable et les courbes historiques.
 5. Tester les conflits multi-appareils et les cas de perte de réseau, puis mettre en place une file de synchronisation robuste.
