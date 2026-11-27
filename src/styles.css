@@ -151,3 +151,35 @@
 
 
 .report-honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+
+/* iOS/Android PWA polish: safe-area, clear header, precise tap and text behavior. */
+html{background:var(--paper);-webkit-text-size-adjust:100%;overscroll-behavior-y:contain}
+body,.shell{-webkit-tap-highlight-color:transparent}
+body{user-select:none;-webkit-user-select:none}
+input,textarea,select,[contenteditable="true"],.editor textarea,.ide-grid textarea{user-select:text;-webkit-user-select:text}
+button,a,label{user-select:none;-webkit-user-select:none}
+.shell{padding-top:calc(28px + env(safe-area-inset-top,0px));min-height:100dvh}
+.top{padding-top:env(safe-area-inset-top,0px);background:var(--paper);backdrop-filter:none;-webkit-backdrop-filter:none;position:relative;z-index:2}
+.brand img{width:36px;height:36px;flex:0 0 36px}
+.brand{font-size:15px;letter-spacing:.09em;gap:10px}
+.brand span{display:none}
+.profile-signout{justify-content:center;margin:24px auto 0}
+.report-page input[type="file"]{display:block;width:100%;min-height:58px;padding:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:12px;letter-spacing:0}
+.report-page input[type="file"]::file-selector-button{margin-right:12px;border:1px solid var(--line);background:var(--ink);color:var(--paper);padding:10px 12px;font:inherit;font-size:10px;letter-spacing:.08em}
+.report-file{border:1px solid var(--line);padding:12px;justify-content:space-between}
+.dock{padding-bottom:env(safe-area-inset-bottom,0px);margin-bottom:0}
+@media(max-width:760px){
+ .shell{padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+ .top{padding-bottom:14px}
+ .brand img{width:32px;height:32px;flex-basis:32px}
+ .brand{font-size:14px}
+ .dock{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ footer{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ .report-page input[type="file"]{min-height:64px;padding:8px}
+ .report-page input[type="file"]::file-selector-button{display:block;margin:0 0 8px;width:100%}
+}
+@media(display-mode:standalone){
+ html,body,.shell{background:var(--paper)}
+ .shell{padding-top:calc(20px + env(safe-area-inset-top,0px))}
+ .top{background:var(--paper);padding-top:6px}
+}
