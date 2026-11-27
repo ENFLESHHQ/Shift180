@@ -29,6 +29,9 @@ function renderGlossaryText(text: string, terms: GlossaryTerm[], open: (term: Gl
 const progressKey = 'shift180:completed'
 const modeKey = 'shift180:mode'
 const pendingKey = 'shift180:pending'
+const checklistPendingKey = 'shift180:checklist-pending'
+function readChecklistPending(): Record<string, Record<number, boolean>> { try { return JSON.parse(localStorage.getItem(checklistPendingKey) || '{}') as Record<string, Record<number, boolean>> } catch { return {} } }
+function readChecklistState(dayNumber: number): Record<number, boolean> { try { return JSON.parse(localStorage.getItem('shift180:checklist:' + dayNumber) || '{}') as Record<number, boolean> } catch { return {} } }
 function readPending(): Record<string, boolean> { try { return JSON.parse(localStorage.getItem(pendingKey) || '{}') as Record<string, boolean> } catch { return {} } }
 function readProgress(): number[] { try { return JSON.parse(localStorage.getItem(progressKey) || '[]') as number[] } catch { return [] } }
 function readMode(): 'offline' | 'account' { return localStorage.getItem(modeKey) === 'account' ? 'account' : 'offline' }
@@ -70,19 +73,25 @@ export default function App() {
     const dayRows = ((await supabase.from('learning_day_index').select('id, day_number')).data ?? []) as unknown as { id: string; day_number: number }[]
     const idByDay = new Map(dayRows.map(row => [row.day_number, row.id]))
     const dayById = new Map(dayRows.map(row => [row.id, row.day_number]))
-    const serverRows = ((await supabase.from('user_day_progress').select('learning_day_id, completed_at').eq('user_id', userId)).data ?? []) as unknown as { learning_day_id: string; completed_at: string | null }[]
+    const serverRows = ((await supabase.from('user_day_progress').select('learning_day_id, completed_at, checklist_state').eq('user_id', userId)).data ?? []) as unknown as { learning_day_id: string; completed_at: string | null; checklist_state: unknown }[]
     const serverDays = serverRows.flatMap(row => { const n = row.completed_at ? dayById.get(row.learning_day_id) : undefined; return n ? [n] : [] })
+    const serverChecklistByDay = new Map<number, Record<number, boolean>>()
+    for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.checklist_state && typeof row.checklist_state === 'object') serverChecklistByDay.set(n, row.checklist_state as Record<number, boolean>) }
+    const pendingChecklist = readChecklistPending()
+    for (const [dayNumber, state] of serverChecklistByDay) if (!pendingChecklist[String(dayNumber)]) localStorage.setItem('shift180:checklist:' + dayNumber, JSON.stringify(state))
     const pending = readPending()
     const mergedSet = new Set([...localDays, ...serverDays])
     for (const [dayNumber, completed] of Object.entries(pending)) { const n = Number(dayNumber); if (completed) mergedSet.add(n); else mergedSet.delete(n) }
     const merged = [...mergedSet].sort((a, b) => a - b)
     setDone(merged); localStorage.setItem(progressKey, JSON.stringify(merged))
-    const payload = merged.flatMap(n => { const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }] : [] })
+    const payload = merged.flatMap(n => { const id = idByDay.get(n); const checklist_state = pendingChecklist[String(n)] ?? serverChecklistByDay.get(n) ?? readChecklistState(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), checklist_state: checklist_state as any, updated_at: new Date().toISOString() }] : [] })
+    const checklistPayload = Object.entries(pendingChecklist).flatMap(([dayNumber, state]) => { const n = Number(dayNumber); if (mergedSet.has(n)) return []; const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: null, checklist_state: state as any, updated_at: new Date().toISOString() }] : [] })
     const incompleteIds = Object.entries(pending).flatMap(([dayNumber, completed]) => { if (completed) return []; const id = idByDay.get(Number(dayNumber)); return id ? [id] : [] })
     let syncFailed = false
     if (payload.length) { const { error } = await supabase.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' }); if (error) syncFailed = true }
-    if (incompleteIds.length) { const { error } = await supabase.from('user_day_progress').delete().eq('user_id', userId).in('learning_day_id', incompleteIds); if (error) syncFailed = true }
-    if (!syncFailed) localStorage.removeItem(pendingKey)
+    if (checklistPayload.length) { const { error } = await supabase.from('user_day_progress').upsert(checklistPayload, { onConflict: 'user_id,learning_day_id' }); if (error) syncFailed = true }
+    if (incompleteIds.length) { const { error } = await supabase.from('user_day_progress').update({ completed_at: null, updated_at: new Date().toISOString() }).eq('user_id', userId).in('learning_day_id', incompleteIds); if (error) syncFailed = true }
+    if (!syncFailed) { localStorage.removeItem(pendingKey); localStorage.removeItem(checklistPendingKey) }
   }
 
   useEffect(() => {
@@ -137,7 +146,7 @@ export default function App() {
     return () => { window.clearTimeout(timer); window.removeEventListener('scroll', reset) }
   }, [monthView, month])
 
-  function toggleChecklistItem(position: number) { const next = { ...checkedChecklist, [position]: !checkedChecklist[position] }; setCheckedChecklist(next); localStorage.setItem('shift180:checklist:' + day, JSON.stringify(next)) }
+  function toggleChecklistItem(position: number) { const next = { ...checkedChecklist, [position]: !checkedChecklist[position] }; setCheckedChecklist(next); localStorage.setItem('shift180:checklist:' + day, JSON.stringify(next)); const pending = readChecklistPending(); pending[String(day)] = next; localStorage.setItem(checklistPendingKey, JSON.stringify(pending)); if (user && supabase) void syncProgress(user.id, done) }
   function mark(n: number) {
     const next = done.includes(n) ? done.filter(x => x !== n) : [...done, n].sort((a, b) => a - b)
     setDone(next); localStorage.setItem(progressKey, JSON.stringify(next))
