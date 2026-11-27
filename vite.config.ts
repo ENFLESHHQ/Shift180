@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
-  base: '/Shift180/',
+  base: '/',
   plugins: [
     react(),
     VitePWA({
@@ -18,7 +18,7 @@ export default defineConfig({
         background_color: '#e8e8e2',
         display: 'standalone',
         start_url: '/',
-        icons: [{ src: '/Shift180/shift180-app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+        icons: [{ src: '/shift180-app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
