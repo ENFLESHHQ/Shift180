@@ -18,8 +18,11 @@ Les migrations sont versionnées dans `supabase/migrations/`. Le bucket privé `
 - `public/shift180-logo-concept.svg` : logo global (conservé)
 - `public/shift180-app-icon.svg` : icône carrée / app
 
+## Déploiement
+Production publiée via Cloudflare Pages depuis `ENFLESHHQ/Shift180`, branche `main`. Les variables publiques `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` sont configurées dans les environnements Production et Preview. GitHub Pages n’est pas utilisé.
+
 ## État
-Prototype de fondation. L’authentification email/mot de passe et la synchronisation de progression Supabase sont en place dans le prototype. Le contenu réel des 180 leçons, la synchronisation offline avancée, l’IDE et les tests restent à implémenter.
+La fondation UI, l’authentification email/mot de passe, les points d’entrée OAuth Google/GitHub et la synchronisation de progression Supabase sont intégrés. Les fournisseurs OAuth doivent être activés dans Supabase Auth et leurs URL de redirection doivent être autorisées. Le contenu réel des 180 leçons, la synchronisation offline avancée, l’IDE et les tests complets restent à implémenter.
 
 ## Application foundation
 React + TypeScript + Vite + PWA. Prototype includes the public landing, Offline/account entry, email sign-in, four-step email registration, Google/GitHub OAuth entry points, profile view/edit and private avatar upload, credits, settings, course Reading/IDE switch, six-month/180-day progress grid, week/month view, graph details, local progress storage and Supabase progress sync.
