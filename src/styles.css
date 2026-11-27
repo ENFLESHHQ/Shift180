@@ -130,5 +130,22 @@
 .setting-row-action>div{min-width:0;flex:1}
 .setting-row-action .setting-action{flex:0 0 auto;font-size:9px;letter-spacing:.1em;white-space:nowrap}
 .profile-pill .profile-avatar{width:22px;height:22px;flex:0 0 22px;object-fit:cover;border-radius:50%;border:1px solid var(--line)}
-.link-provider.provider-linked{background:#fff!important;color:#171717!important;border:1px solid #171717!important}
+.link-provider.provider-linked{background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--ink)!important}
 .link-provider:disabled{cursor:default;opacity:1}
+
+/* App/public-site separation and coherent inverted theme. */
+.app-footer{justify-content:flex-end;pointer-events:none;user-select:none}
+.app-footer span{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em}
+.shell.dark .link-provider.provider-linked{background:var(--paper)!important;color:var(--ink)!important;border-color:var(--ink)!important}
+.dock-switch:before{transition:transform .28s cubic-bezier(.22,.8,.22,1),opacity .2s ease}
+.dock-switch button,.dock-settings{transition:color .22s ease,background-color .22s ease}
+.dock-settings.selected{background:var(--ink);color:var(--paper)}
+.setting-row-action{transition:background-color .18s ease}
+.setting-row-action:active{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.auth-form textarea{width:100%;border:1px solid var(--line);background:transparent;color:var(--ink);padding:12px 14px;resize:vertical;min-height:130px;outline-offset:3px}
+.auth-form input[type=file]{border:1px solid var(--line);padding:12px;background:transparent;color:var(--ink)}
+.report-page article{max-width:760px}
+.report-page article>p{color:var(--muted)}
+.report-file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px!important}
+.report-file .text-button{padding:0}
+@media(prefers-reduced-motion:no-preference){.lesson{animation:shift180-page-in .22s ease both}@keyframes shift180-page-in{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
