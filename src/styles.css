@@ -104,3 +104,6 @@
 .dock-switch button{position:relative;z-index:1;width:94px;justify-content:center;background:transparent}
 .dock-switch button.selected{background:transparent;color:var(--paper)}
 @media(max-width:760px){.brand img{width:24px;height:24px}.dock-switch button{width:86px}}
+
+.avatar-upload{display:inline-flex;align-items:center;gap:8px;border-bottom:1px solid var(--ink);padding:7px 0;margin:0 auto 18px;font-size:9px;letter-spacing:.12em;cursor:pointer}
+.avatar-upload input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
