@@ -15,7 +15,6 @@ Projet `Shift180` — région `eu-west-1` — référence `yivntxzdlnsakbxwbzta`
 ## Assets de marque
 - `public/shift180-logo-concept.svg` : logo global (conservé)
 - `public/shift180-app-icon.svg` : icône carrée / app
-- `public/shift180-app-icon.png` : icône raster 1024 × 1024
 
 ## État
 Prototype de fondation. L’authentification email/mot de passe et la synchronisation de progression Supabase sont en place dans le prototype. Le contenu réel des 180 leçons, la synchronisation offline avancée, l’IDE et les tests restent à implémenter.
