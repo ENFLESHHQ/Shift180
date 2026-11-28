@@ -951,7 +951,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
  .lesson-text-size-4 article,.lesson-text-size-4 .lesson-rich-content{font-size:1.2em}
  .lesson article{padding:16px}
  .lesson article h2,.lesson .lesson-rich-content h2{font-size:calc(27px * var(--lesson-scale,1))}
-  /* Fix bold/strong text rendering on mobile */
+  /* Fix bold/strong text rendering on mobile - prevent deformation */
   .lesson-rich-content b,
   .lesson-rich-content strong {
     font-weight: 700 !important;
@@ -959,16 +959,34 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* Prevent any wrapping/deformation of bold words */
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+    hyphens: none !important;
+    white-space: normal;
   }
   .lesson-rich-content p b,
   .lesson-rich-content p strong,
   .lesson-rich-content li b,
   .lesson-rich-content li strong,
   .lesson-rich-content td b,
-  .lesson-rich-content td strong {
-    font-weight: 700;
-    word-break: keep-all;
-    overflow-wrap: normal;
+  .lesson-rich-content td strong,
+  .lesson-rich-content th b,
+  .lesson-rich-content th strong,
+  .lesson-rich-content .keepnote b,
+  .lesson-rich-content .keepnote strong {
+    font-weight: 700 !important;
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+    hyphens: none !important;
+    white-space: normal;
+  }
+  /* Ensure bold text inside any inline element doesn't break */
+  .lesson-rich-content * b,
+  .lesson-rich-content * strong {
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+    hyphens: none !important;
   }
 }
 
