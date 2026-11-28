@@ -501,7 +501,14 @@ export default function App() {
   const lessonBlocks = getLessonBlocks(lessonData?.lesson_content)
   const weekStart = Math.floor((currentDay - 1) / 7) * 7 + 1
   const visibleDays = monthView ? Array.from({ length: 30 }, (_, i) => (month - 1) * 30 + i + 1) : Array.from({ length: 7 }, (_, i) => Math.min(180, weekStart + i)).filter(n => n <= 180)
-  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024
+  const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1280)
+  useEffect(() => {
+    const updateViewport = () => setViewportWidth(window.innerWidth)
+    window.addEventListener('resize', updateViewport)
+    return () => window.removeEventListener('resize', updateViewport)
+  }, [])
+  const isDesktop = viewportWidth >= 1024
+  const isTablet = viewportWidth >= 760 && viewportWidth < 1024
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   // Settings components (macOS-style sidebar layout)
@@ -726,13 +733,26 @@ export default function App() {
       ) : (
         <div className="ide-grid">
           <div className="editor">
-            <div className="editor-bar"><span>ÉDITEUR</span><button onClick={() => setPreviewFullscreen(true)} className="preview-expand"><Maximize2 size={14}/><span>Plein écran</span></button></div>
+            <div className="editor-bar"><span>ÉDITEUR</span><button className="run-btn" onClick={() => runCode()} aria-label="Exécuter le code"><Play size={14}/><span>Exécuter</span></button></div>
             <textarea value={code} onChange={e => setCode(e.target.value)} placeholder="// Ton espace de pratique" spellCheck="false" />
           </div>
           <div className="preview">
             <div className="preview-body">
-              {previewFullscreen ? <button onClick={() => setPreviewFullscreen(false)} className="preview-expand"><Minimize2 size={14}/><span>Quitter le plein écran</span></button> : null}
-              {lessonData && lessonData.starter_code && !code.trim() ? <p>{lessonData.starter_code}</p> : <p>Résultat de l'exécution…</p>}
+              {previewContent ? (
+                <>
+                  <iframe srcDoc={previewContent} title="Aperçu du code" />
+                  {previewFullscreen ? (
+                    <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button>
+                  ) : (
+                    <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>
+                  )}
+                </>
+              ) : (
+                <>
+                  {!previewFullscreen && <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>}
+                  {lessonData && lessonData.starter_code && !code.trim() ? <p>{lessonData.starter_code}</p> : <p>Résultat de l'exécution…</p>}
+                </>
+              )}
             </div>
             <div className="console"><small>CONSOLE</small><p>{consoleMessage}</p></div>
           </div>
@@ -744,7 +764,7 @@ export default function App() {
     {view === 'auth' && <section className="lesson"><button className="back" onClick={() => setView(authFrom)}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">COMPTE ENFLESH</p><h1>{authMode === 'signup' ? 'Créer un compte' : 'Connexion'}<em>.</em></h1><article className="auth-card">{authMode === 'signup' && <div className="email-start">PARCOURS E-MAIL · ÉTAPE {authStep} / 4</div>}{authMode === 'signup' ? <form className="auth-form" noValidate onSubmit={submitAuth}><small>ÉTAPE {authStep} / 4</small>{authStep === 1 && <label>Nom et prénom<input required autoComplete="name" value={fullName} onChange={e => { setFullName(e.target.value); setAuthMessage('') }}/></label>}{authStep === 2 && <label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label>}{authStep === 3 && <><label>Mot de passe<input type="password" required minLength={6} autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setAuthMessage('') }}/></label><label>Confirmer le mot de passe<input type="password" required minLength={6} value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setAuthMessage('') }}/></label></>}{authStep === 4 && <p>Tout y est, accéder. Ton compte conservera ta progression et la synchronisera entre tes appareils.</p>}<button className="primary" disabled={busy}>{busy ? 'EN COURS…' : authStep < 4 ? 'CONTINUER' : 'TOUT Y EST, ACCÉDER'}</button></form> : <form className="auth-form" noValidate onSubmit={submitAuth}><label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label><label>Mot de passe<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'SE CONNECTER'}</button></form>}{authMessage && <p role="status" className="auth-message">{authMessage}</p>}<div className="provider-list"><small>OU CONTINUER AVEC</small><button onClick={() => void providerLogin('google')}><ExternalLink size={15}/> GOOGLE</button><button onClick={() => void providerLogin('github')}><Github size={15}/> GITHUB</button></div><button className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthStep(1); setAuthMessage('') }}>{authMode === 'login' ? 'Créer un compte par e-mail' : 'Déjà un compte ? Se connecter'}</button></article></section>}
     {view === 'profile' && <section className="lesson"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">ESPACE PERSONNEL</p><h1>Profil<em>.</em></h1><article className="profile-card"><div className="avatar">{(avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture) ? <img src={avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt="" /> : user?.user_metadata?.full_name?.slice(0,1) || user?.email?.slice(0,1) || 'S'}</div><h2>{user?.user_metadata?.full_name || user?.email || 'Utilisateur hors ligne'}</h2>{user && <label className="avatar-upload">CHANGER LA PHOTO<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={busy}/></label>}{user && <><button className="text-button" onClick={() => { setProfileName(user.user_metadata?.full_name || ''); setProfileEdit(v => !v); setAuthMessage('') }}>{profileEdit ? 'ANNULER' : 'MODIFIER LE PROFIL'}</button>{profileEdit && <form className="auth-form profile-edit" noValidate onSubmit={saveProfile}><label>Nom complet<input required value={profileName} onChange={e => { setProfileName(e.target.value); setAuthMessage('') }}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'ENREGISTRER'}</button></form>}</>}<p>Statut de sauvegarde : <strong>{user ? 'Synchronisation par compte' : 'Cache local / Offline'}</strong></p>{!user && <button className="primary profile-signin" onClick={chooseAccount}>SE CONNECTER À UN COMPTE</button>}{user && <><p>Adresse : {user.email}</p><p>Authentification : {user.app_metadata?.provider || 'Compte Enflesh'}</p><button className={'primary link-provider ' + (hasProvider('google') ? 'provider-linked' : '')} disabled={busy || hasProvider('google')} onClick={() => void providerLogin('google', true)}>{hasProvider('google') ? 'GOOGLE LIÉ' : 'LIER GOOGLE'}</button><button className={'primary link-provider ' + (hasProvider('github') ? 'provider-linked' : '')} disabled={busy || hasProvider('github')} onClick={() => void providerLogin('github', true)}>{hasProvider('github') ? 'GITHUB LIÉ' : 'LIER GITHUB'}</button>{authMessage && <p className="auth-message">{authMessage}</p>}</>}{user && <button className="primary profile-signout" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button>}<button className="text-button" onClick={() => setView('settings')}>PARAMÈTRES DU COMPTE</button></article></section>}
     {view === 'settings' && <section className="settings-view">
-  {isDesktop ? (
+  {(isDesktop || isTablet) ? (
     <div className="settings-container">
       <nav className="settings-sidebar" aria-label="Catégories de paramètres">
         <button className={settingsCategory === 'general' ? 'active' : ''} onClick={() => setSettingsCategory('general')}>
