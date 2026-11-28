@@ -879,3 +879,18 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .day.unlocked:not(.done){background:#D4FF72!important;color:#171717!important;border-color:#171717!important}
 .day.unlocked:not(.done) small{color:#33451f!important}
 .day.unlocked:not(.done) svg{color:#171717}
+
+
+/* Month cards: add compact topic descriptions like the original Shift180 rail. */
+.month{min-height:178px}
+.month .month-description{display:block;margin:0!important;font-size:11px;line-height:1.45;letter-spacing:0;text-align:left;color:var(--muted);max-width:24ch}
+.month .month-count{margin-top:auto!important}
+.day[aria-disabled="true"],.lesson-nav-item[aria-disabled="true"]{opacity:.42;cursor:pointer}
+.day[aria-disabled="true"]:focus-visible,.lesson-nav-item[aria-disabled="true"]:focus-visible{opacity:.8}
+.locked-day-modal .primary{width:100%}
+.locked-day-modal .text-button{display:block;margin:14px auto 0}
+@media(max-width:760px){
+ .months{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .month{min-height:164px;padding:16px 12px 12px}
+ .month .month-description{font-size:10px;max-width:22ch}
+}
