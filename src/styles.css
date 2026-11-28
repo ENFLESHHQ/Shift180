@@ -791,3 +791,27 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     width: 48px !important;
   }
 }
+
+/* Imported Shift180 lesson content and original inline video catalogue */
+.lesson-rich-content { line-height: 1.75; overflow-wrap: anywhere; }
+.lesson-rich-content h1,.lesson-rich-content h2,.lesson-rich-content h3,.lesson-rich-content h4 { margin: 1.25em 0 .55em; line-height: 1.25; }
+.lesson-rich-content p { margin: .75em 0; }
+.lesson-rich-content table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; margin: 1rem 0; }
+.lesson-rich-content th,.lesson-rich-content td { border: 1px solid var(--line); padding: .55rem .7rem; text-align: left; }
+.lesson-rich-content pre { max-width: 100%; overflow: auto; padding: 1rem; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.lesson-rich-content code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.lesson-rich-content .keepnote { padding: .8rem 1rem; margin: 1rem 0; border-left: 3px solid var(--ink); background: var(--card); border-radius: 0 10px 10px 0; }
+.lesson-rich-content .lesson-figure { margin: 1.25rem 0; }
+.lesson-rich-content .lesson-figure svg { display: block; width: 100%; height: auto; }
+.lesson-rich-content figcaption { color: var(--muted); font-size: .85rem; margin-top: .5rem; }
+.lesson-glossary { margin: 1.5rem 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+.lesson-videos { margin: 1.5rem 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+.lesson-video { margin: 1rem 0 1.5rem; }
+.lesson-video p { display: flex; flex-direction: column; gap: .25rem; }
+.lesson-video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #111; }
+.lesson-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.lesson-video > a { display: inline-block; margin-top: .6rem; font-size: .8rem; font-weight: 700; }
+.lesson-completion { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; }
+.lesson-completion button { min-height: 44px; width: 100%; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 700; }
+.lesson-completion button:disabled { opacity: .45; cursor: not-allowed; }
+.day:disabled,.lesson-nav-item:disabled { opacity: .38; cursor: not-allowed; }
