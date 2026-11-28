@@ -1,35 +1,42 @@
-# Format des leçons Shift180
+# Contenu des leçons Shift180
 
-Les 180 lignes de `learning_days` sont des emplacements non publiés. Ce document définit le format attendu pour le champ JSONB `lesson_content` lorsqu’un cours sera rédigé.
+Le parcours complet des 180 jours est importé dans `public.learning_days`. Les jours 1 à 60 reprennent les cours détaillés du Shift180 personnel (HTML pédagogique, exemples, figures SVG, lexique et travaux pratiques). Les jours 61 à 180 reprennent le programme et le canevas de pratique quotidien du parcours personnel.
 
-## Format
-Le champ peut contenir un tableau de blocs ou un objet avec une propriété `blocks`.
+## Format du contenu importé
 
-### Paragraphe avec termes de glossaire
+Le champ JSONB `lesson_content` contient :
+
+- `html` : contenu pédagogique HTML. L’application le transforme en éléments React en n’autorisant qu’une liste de balises et attributs sûrs.
+- `glossary` : termes du lexique utilisés dans la leçon, avec leurs définitions.
+- `checklist` : étapes à cocher pour valider la journée.
+
+Les anciens blocs structurés `blocks` restent pris en charge pour les leçons créées directement dans la nouvelle application.
+
+## Vidéos
+
+`video_resources` est un tableau JSON conservant la logique de `videos.js` du dépôt personnel :
+
 ```json
-{
-  "type": "paragraph",
-  "text": "Texte du cours contenant le terme à expliquer.",
-  "terms": [
-    { "term": "terme", "definition": "Définition courte et accessible." }
-  ]
-}
+[
+  { "channel": "g", "title": "Titre vidéo", "videoId": "youtubeId" },
+  { "channel": "v", "title": "Autre vidéo", "videoId": "youtubeId" }
+]
 ```
 
-Les occurrences du terme dans le paragraphe sont soulignées et cliquables. La définition s’affiche dans une fenêtre de glossaire.
+- `g` correspond à Grafikart.fr.
+- `v` correspond à Graven — Développement.
+- Plusieurs vidéos peuvent être associées à une journée. Elles sont intégrées via `youtube-nocookie.com` avec un lien pour ouvrir YouTube.
 
-### Autres blocs pris en charge
-- `{ "type": "heading", "text": "Titre de section" }`
-- `{ "type": "list", "items": ["Élément 1", "Élément 2"] }`
-- `{ "type": "definition", "term": "Terme", "definition": "Explication" }`
+## Accès et validation du parcours
 
-## Données associées
-- `summary` : résumé introductif
-- `video_url` : lien vidéo
-- `code_language` : langage prévu pour l’IDE
-- `starter_code` : code initial
-- `expected_output` : résultat attendu (à utiliser dans un runtime adapté)
-- `learning_checklist_items` : validations du cours
+- Le jour 1 est accessible au départ.
+- Le jour N+1 se débloque après validation du jour N, à partir du lendemain (date locale Africa/Brazzaville côté base).
+- Les journées déjà validées restent consultables.
+- Les validations demandent que tous les éléments obligatoires de la checklist soient cochés.
+- La progression locale est conservée et synchronisée avec Supabase. Les dates de validation sont enregistrées pour appliquer le délai quotidien.
+
+La règle d’accès est également appliquée par la politique RLS de `learning_days` et de `learning_checklist_items`, pas uniquement par les boutons de l’interface.
 
 ## Publication
-Une leçon doit être marquée `published = true` uniquement après relecture du contenu, vérification des ressources et ajout des crédits/licences nécessaires. Les leçons publiées sont mises en cache dans IndexedDB pour un accès hors ligne.
+
+Les contenus importés sont marqués publiés pour être visibles dans l’application. La migration reproductible est `supabase/migrations/20261128104500_shift180_original_course_content.sql`. Elle conserve les contenus sources dans `content/shift180-source/` et ne modifie pas les lignes de progression des utilisateurs.
