@@ -39,6 +39,14 @@ function renderSafeLessonHtml(html: string): ReactNode {
       const propName = name === 'class' ? 'className' : name === 'for' ? 'htmlFor' : name === 'stroke-width' ? 'strokeWidth' : name === 'stroke-linecap' ? 'strokeLinecap' : name === 'stroke-linejoin' ? 'strokeLinejoin' : name === 'text-anchor' ? 'textAnchor' : name === 'font-size' ? 'fontSize' : name === 'font-weight' ? 'fontWeight' : name === 'colspan' ? 'colSpan' : name === 'rowspan' ? 'rowSpan' : name
       props[propName] = value
     }
+    if (tag === 'td') {
+      const row = el.parentElement
+      const table = el.closest('table')
+      const headerRow = table?.querySelector('tr')
+      const cellIndex = row ? Array.from(row.children).indexOf(el) : -1
+      const label = headerRow?.children[cellIndex]?.textContent?.trim()
+      if (label) props['data-label'] = label
+    }
     return createElement(renderTag, props as any, ...children)
   }
   return Array.from(parsed.body.childNodes).map((node, i) => renderNode(node, String(i)))
@@ -50,7 +58,7 @@ function canAccessCourseDay(dayNumber: number, completedDays: number[], completi
   if (completedDays.includes(dayNumber) || dayNumber === 1) return true
   if (dayNumber < 1 || dayNumber > 180 || !completedDays.includes(dayNumber - 1)) return false
   const previousDate = completionDates[String(dayNumber - 1)]
-  return !previousDate || localDateStamp(new Date(previousDate)) < todayStamp
+  return true
 }
 function getLessonBlocks(content: unknown): LessonBlock[] {
   if (Array.isArray(content)) return content as LessonBlock[]
@@ -150,6 +158,8 @@ export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => { const saved = localStorage.getItem('shift180:theme'); return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system' })
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const [showThemePicker, setShowThemePicker] = useState(false)
+  const [lessonTextSize, setLessonTextSize] = useState(() => { const saved = Number(localStorage.getItem('shift180:lesson-text-size')); return Number.isInteger(saved) && saved >= 0 && saved <= 4 ? saved : 2 })
+  useEffect(() => { localStorage.setItem('shift180:lesson-text-size', String(lessonTextSize)) }, [lessonTextSize])
   const dark = theme === 'dark' || (theme === 'system' && systemDark)
   const [language, setLanguage] = useState<'fr' | 'en'>(() => localStorage.getItem('shift180:language') === 'en' ? 'en' : 'fr')
   const [cropFile, setCropFile] = useState<File | null>(null)
@@ -687,18 +697,18 @@ export default function App() {
       <header className="top"><div className="brand desktop-hidden" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /> SHIFT180</div><button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
       <section className="hero home-hero"><aside className="stat home-stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><p className="course-access-note">Un seul nouveau jour se débloque à la fois : valide les exercices du jour, puis le jour suivant s’ouvre le lendemain. Les jours déjà validés restent accessibles.</p><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
-      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) { setDay(n); setView('lesson') } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
+      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) { setDay(n); setView('lesson') } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
     {view === 'lesson' && (
-    <section className={`lesson ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
+    <section className={`lesson lesson-text-size-${lessonTextSize} ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
       {isDesktop ? (
         <div className="lesson-content-wrapper">
           <main className="lesson-main">
             <header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span></header>
-            <button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button>
+            <div className="lesson-tools" aria-label="Options de lecture"><button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème" title="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.max(0, size - 1))} disabled={lessonTextSize === 0} aria-label="Diminuer la taille du texte" title="Diminuer le texte"><Minimize2 size={16}/></button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.min(4, size + 1))} disabled={lessonTextSize === 4} aria-label="Augmenter la taille du texte" title="Agrandir le texte"><Maximize2 size={16}/></button></div>
             <div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div>
             <h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>
-            {!dayAccessible ? <div className="lesson-locked"><LockKeyhole size={22}/><h2>Leçon verrouillée</h2><p>Valide le jour précédent. Le jour suivant se débloque le lendemain.</p></div> : courseMode === 'reading' ? (
+            {!dayAccessible ? <div className="lesson-locked"><LockKeyhole size={22}/><h2>Leçon verrouillée</h2><p>Valide le jour précédent pour ouvrir immédiatement la leçon suivante.</p></div> : courseMode === 'reading' ? (
               <article>
                 <small>LECTURE / 01</small>
                 {lessonLoading && <p>Chargement de la leçon…</p>}
@@ -797,7 +807,7 @@ export default function App() {
         </div>
       ) : (
     <div className="lesson-mobile">
-      <header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span><button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button></header>
+      <header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span><div className="lesson-tools" aria-label="Options de lecture"><button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème" title="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.max(0, size - 1))} disabled={lessonTextSize === 0} aria-label="Diminuer la taille du texte" title="Diminuer le texte"><Minimize2 size={16}/></button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.min(4, size + 1))} disabled={lessonTextSize === 4} aria-label="Augmenter la taille du texte" title="Agrandir le texte"><Maximize2 size={16}/></button></div></header>
       <div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div>
       <h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>
       {!dayAccessible ? <div className="lesson-locked"><LockKeyhole size={22}/><h2>Leçon verrouillée</h2><p>Valide le jour précédent. Le jour suivant se débloque le lendemain.</p></div> : courseMode === 'reading' ? (
