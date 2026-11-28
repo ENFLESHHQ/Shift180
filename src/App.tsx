@@ -3,8 +3,9 @@ import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, publicContentClient, supabaseConfigured } from './lib/supabase'
-import { cacheLesson, getCachedLesson } from './lib/lessonCache'
+import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStatus, getFailedSyncCount, checkAndEvictIfNeeded } from './lib/lessonCache'
 import type { CachedLesson } from './lib/lessonCache'
+import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove, getUserScope } from './lib/storage'
 
 type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'credits' | 'report'
 type AuthMode = 'login' | 'signup'
@@ -60,8 +61,8 @@ function renderSafeLessonHtml(html: string, terms: GlossaryTerm[], open: (term: 
   }
   return Array.from(parsed.body.childNodes).map((node, i) => renderNode(node, String(i)))
 }
-const completionDatesKey = 'shift180:completed-at'
-function readCompletionDates(): Record<string, string> { try { return JSON.parse(localStorage.getItem(completionDatesKey) || '{}') as Record<string, string> } catch { return {} } }
+const completionDatesKey = 'completed-at'
+function readCompletionDates(userId: string | null): Record<string, string> { try { return JSON.parse(localGet(completionDatesKey, userId) || '{}') as Record<string, string> } catch { return {} } }
 function localDateStamp(value: Date): string { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Brazzaville', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value); const part = (type: string) => parts.find(item => item.type === type)?.value ?? '00'; return part('year') + '-' + part('month') + '-' + part('day') }
 function canAccessCourseDay(
   dayNumber: number,
@@ -97,15 +98,15 @@ function renderGlossaryText(text: string, terms: GlossaryTerm[], open: (term: Gl
     return found ? <button type="button" key={index} className="glossary-word" onClick={() => open(found)}>{part}</button> : part
   })
 }
-const progressKey = 'shift180:completed'
-const modeKey = 'shift180:mode'
-const pendingKey = 'shift180:pending'
-const checklistPendingKey = 'shift180:checklist-pending'
-function readChecklistPending(): Record<string, Record<number, boolean>> { try { return JSON.parse(localStorage.getItem(checklistPendingKey) || '{}') as Record<string, Record<number, boolean>> } catch { return {} } }
-function readChecklistState(dayNumber: number): Record<number, boolean> { try { return JSON.parse(localStorage.getItem('shift180:checklist:' + dayNumber) || '{}') as Record<number, boolean> } catch { return {} } }
-function readPending(): Record<string, boolean> { try { return JSON.parse(localStorage.getItem(pendingKey) || '{}') as Record<string, boolean> } catch { return {} } }
-function readProgress(): number[] { try { return JSON.parse(localStorage.getItem(progressKey) || '[]') as number[] } catch { return [] } }
-function readMode(): 'offline' | 'account' { return localStorage.getItem(modeKey) === 'account' ? 'account' : 'offline' }
+const progressKey = 'completed'
+const modeKey = 'mode'
+const pendingKey = 'pending'
+const checklistPendingKey = 'checklist-pending'
+function readChecklistPending(userId: string | null): Record<string, Record<number, boolean>> { try { return JSON.parse(localGet(checklistPendingKey, userId) || '{}') as Record<string, Record<number, boolean>> } catch { return {} } }
+function readChecklistState(userId: string | null, dayNumber: number): Record<number, boolean> { try { return JSON.parse(localGet('checklist:' + dayNumber, userId) || '{}') as Record<number, boolean> } catch { return {} } }
+function readPending(userId: string | null): Record<string, boolean> { try { return JSON.parse(localGet(pendingKey, userId) || '{}') as Record<string, boolean> } catch { return {} } }
+function readProgress(userId: string | null): number[] { try { return JSON.parse(localGet(progressKey, userId) || '[]') as number[] } catch { return [] } }
+function readMode(userId: string | null): 'offline' | 'account' { return localGet(modeKey, userId) === 'account' ? 'account' : 'offline' }
 function progressPath(days: number[], width: number, height: number) { const set = new Set(days); let count = 0; const points: string[] = []; for (let n = 1; n <= 180; n++) { if (set.has(n)) count++; points.push((n === 1 ? 'M' : 'L') + (n / 180 * width).toFixed(1) + ' ' + (height - count / 180 * height).toFixed(1)) } return points.join(' ') }
 
 function localizedAuthError(error: { message?: string; code?: string } | null | undefined, language: 'fr' | 'en'): string {
@@ -151,7 +152,7 @@ function isValidEmail(value: string): boolean {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>(() => { const saved = localStorage.getItem('shift180:last-view') || sessionStorage.getItem('shift180:view'); return saved && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(saved) ? saved as View : 'landing' })
+  const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(saved) ? saved as View : 'landing' })
   const popNavigation = useRef(false)
   const [creditsFrom, setCreditsFrom] = useState<View>('landing')
   const [authFrom, setAuthFrom] = useState<View>('landing')
@@ -161,14 +162,14 @@ export default function App() {
   const [reportImage, setReportImage] = useState<File | null>(null)
   const [reportStatus, setReportStatus] = useState('')
   const [reportWebsite, setReportWebsite] = useState('')
-  const [done, setDone] = useState<number[]>(readProgress)
-  const [mode, setMode] = useState<'offline' | 'account'>(readMode)
+  const [done, setDone] = useState<number[]>(() => readProgress(null))
+  const [mode, setMode] = useState<'offline' | 'account'>(() => readMode(null))
   const [month, setMonth] = useState(1)
   const [monthView, setMonthView] = useState(false)
   const [lockedDayNotice, setLockedDayNotice] = useState<number | null>(null)
-  const [day, setDay] = useState(() => Number(localStorage.getItem('shift180:last-day') || sessionStorage.getItem('shift180:day')) || 1)
+  const [day, setDay] = useState(() => Number(localGet('last-day', null) || sessionGet('day', null)) || 1)
   const [courseDate, setCourseDate] = useState(() => localDateStamp(new Date()))
-  const [courseMode, setCourseMode] = useState<'reading' | 'ide'>(() => sessionStorage.getItem('shift180:course-mode') === 'ide' ? 'ide' : 'reading')
+  const [courseMode, setCourseMode] = useState<'reading' | 'ide'>(() => sessionGet('course-mode', null) === 'ide' ? 'ide' : 'reading')
   const [previewFullscreen, setPreviewFullscreen] = useState(false)
   const [previewContent, setPreviewContent] = useState<string>('')
   const [graphOpen, setGraphOpen] = useState(false)
@@ -177,15 +178,16 @@ export default function App() {
   const [offlineInfo, setOfflineInfo] = useState(false)
   const [githubChoice, setGithubChoice] = useState(false)
   const [syncInfo, setSyncInfo] = useState(false)
+  const [storageQuota, setStorageQuota] = useState<{ usage: number; quota: number; percentage: number } | null>(null)
   const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'account' | 'about'>('general')
   const [profileFrom, setProfileFrom] = useState<View>('home')
-  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => { const saved = localStorage.getItem('shift180:theme'); return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system' })
+  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => { const saved = localGet('theme', null); return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system' })
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const [showThemePicker, setShowThemePicker] = useState(false)
-  const [lessonTextSize, setLessonTextSize] = useState(() => { const saved = Number(localStorage.getItem('shift180:lesson-text-size')); return Number.isInteger(saved) && saved >= 0 && saved <= 4 ? saved : 2 })
-  useEffect(() => { localStorage.setItem('shift180:lesson-text-size', String(lessonTextSize)) }, [lessonTextSize])
+  const [lessonTextSize, setLessonTextSize] = useState(() => { const saved = Number(localGet('lesson-text-size', null)); return Number.isInteger(saved) && saved >= 0 && saved <= 4 ? saved : 2 })
+  useEffect(() => { localSet('lesson-text-size', String(lessonTextSize), null) }, [lessonTextSize])
   const dark = theme === 'dark' || (theme === 'system' && systemDark)
-  const [language, setLanguage] = useState<'fr' | 'en'>(() => localStorage.getItem('shift180:language') === 'en' ? 'en' : 'fr')
+  const [language, setLanguage] = useState<'fr' | 'en'>(() => localGet('language', null) === 'en' ? 'en' : 'fr')
   const [cropFile, setCropFile] = useState<File | null>(null)
   const [cropPreview, setCropPreview] = useState<string | null>(null)
   const [cropX, setCropX] = useState(50)
@@ -202,7 +204,7 @@ export default function App() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [authMessage, setAuthMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [code, setCode] = useState(() => sessionStorage.getItem('shift180:editor-code:' + day) || '// Ton espace de pratique\n')
+  const [code, setCode] = useState(() => sessionGet('editor-code:' + 1, null) || '// Ton espace de pratique\n')
   const [lessonData, setLessonData] = useState<CachedLesson | null>(null)
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null)
   const [lessonLoading, setLessonLoading] = useState(false)
@@ -210,7 +212,7 @@ export default function App() {
   const [consoleMessage, setConsoleMessage] = useState('En attente d’une action.')
   const [consoleLogs, setConsoleLogs] = useState<{ level: 'log' | 'error' | 'warn'; message: string }[]>([])
 
-  async function syncProgress(userId: string, localDays = readProgress()) {
+  async function syncProgress(userId: string, localDays = readProgress(userId)) {
     if (!supabase) return
     const dayRows = ((await supabase.from('learning_day_index').select('id, day_number')).data ?? []) as unknown as { id: string; day_number: number }[]
     const idByDay = new Map(dayRows.map(row => [row.day_number, row.id]))
@@ -221,24 +223,28 @@ export default function App() {
     for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.checklist_state && typeof row.checklist_state === 'object') serverChecklistByDay.set(n, row.checklist_state as Record<number, boolean>) }
     const serverCompletedAtByDay = new Map<number, string>()
     for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.completed_at) serverCompletedAtByDay.set(n, row.completed_at) }
-    const completionDates = readCompletionDates()
+    const completionDates = readCompletionDates(userId)
     for (const [dayNumber, completedAt] of serverCompletedAtByDay) completionDates[String(dayNumber)] = completedAt
-    localStorage.setItem(completionDatesKey, JSON.stringify(completionDates))
-    const pendingChecklist = readChecklistPending()
-    for (const [dayNumber, state] of serverChecklistByDay) if (!pendingChecklist[String(dayNumber)]) localStorage.setItem('shift180:checklist:' + dayNumber, JSON.stringify(state))
-    const pending = readPending()
+    localSet(completionDatesKey, JSON.stringify(completionDates), userId)
+    const pendingChecklist = readChecklistPending(userId)
+    for (const [dayNumber, state] of serverChecklistByDay) if (!pendingChecklist[String(dayNumber)]) localSet('checklist:' + dayNumber, JSON.stringify(state), userId)
+    const pending = readPending(userId)
     const mergedSet = new Set([...localDays, ...serverDays])
     for (const [dayNumber, completed] of Object.entries(pending)) { const n = Number(dayNumber); if (completed) mergedSet.add(n); else mergedSet.delete(n) }
-    const merged = [...mergedSet].sort((a, b) => a - b)
-    setDone(merged); localStorage.setItem(progressKey, JSON.stringify(merged))
-    const payload = merged.flatMap(n => { const id = idByDay.get(n); const checklist_state = pendingChecklist[String(n)] ?? serverChecklistByDay.get(n) ?? readChecklistState(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: readCompletionDates()[String(n)] ?? serverCompletedAtByDay.get(n) ?? new Date(Date.now() - 86400000).toISOString(), checklist_state: checklist_state as any, updated_at: new Date().toISOString() }] : [] })
+    const merged = [...mergedSet].sort((a, b): number => a - b)
+    setDone(merged); localSet(progressKey, JSON.stringify(merged), userId)
+    const payload = merged.flatMap(n => { const id = idByDay.get(n); const checklist_state = pendingChecklist[String(n)] ?? serverChecklistByDay.get(n) ?? readChecklistState(userId, n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: readCompletionDates(userId)[String(n)] ?? serverCompletedAtByDay.get(n) ?? new Date(Date.now() - 86400000).toISOString(), checklist_state: checklist_state as any, updated_at: new Date().toISOString() }] : [] })
     const checklistPayload = Object.entries(pendingChecklist).flatMap(([dayNumber, state]) => { const n = Number(dayNumber); if (mergedSet.has(n)) return []; const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: null, checklist_state: state as any, updated_at: new Date().toISOString() }] : [] })
     const incompleteIds = Object.entries(pending).flatMap(([dayNumber, completed]) => { if (completed) return []; const id = idByDay.get(Number(dayNumber)); return id ? [id] : [] })
     let syncFailed = false
     if (payload.length) { const { error } = await supabase.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' }); if (error) syncFailed = true }
     if (checklistPayload.length) { const { error } = await supabase.from('user_day_progress').upsert(checklistPayload, { onConflict: 'user_id,learning_day_id' }); if (error) syncFailed = true }
     if (incompleteIds.length) { const { error } = await supabase.from('user_day_progress').update({ completed_at: null, updated_at: new Date().toISOString() }).eq('user_id', userId).in('learning_day_id', incompleteIds); if (error) syncFailed = true }
-    if (!syncFailed) { localStorage.removeItem(pendingKey); localStorage.removeItem(checklistPendingKey) }
+    if (!syncFailed) { localRemove(pendingKey, userId); localRemove(checklistPendingKey, userId) } else {
+      // Enqueue failed sync for retry
+      if (payload.length) await enqueueSync({ type: 'progress', payload: payload, max_retries: 5 })
+      if (checklistPayload.length) await enqueueSync({ type: 'checklist', payload: checklistPayload, max_retries: 5 })
+    }
   }
 
   useEffect(() => { setSelectedVideoId(null); setConsoleLogs([]); setConsoleMessage('En attente d’une action.') }, [day])
@@ -257,11 +263,11 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    sessionStorage.setItem('shift180:view', view)
-    localStorage.setItem('shift180:last-view', view)
+    sessionSet('view', view, user?.id ?? null)
+    localSet('last-view', view, user?.id ?? null)
     if (popNavigation.current) { popNavigation.current = false; return }
     window.history.pushState({ shift180View: view }, '', window.location.href)
-  }, [view])
+  }, [view, user?.id])
   useEffect(() => {
     if (!window.history.state?.shift180View) window.history.replaceState({ shift180View: view }, '', window.location.href)
     const handleBack = (event: PopStateEvent) => {
@@ -272,26 +278,26 @@ export default function App() {
     window.addEventListener('popstate', handleBack)
     return () => window.removeEventListener('popstate', handleBack)
   }, [])
-  useEffect(() => { sessionStorage.setItem('shift180:day', String(day)); localStorage.setItem('shift180:last-day', String(day)) }, [day])
-  useEffect(() => { sessionStorage.setItem('shift180:course-mode', courseMode) }, [courseMode])
+  useEffect(() => { sessionSet('day', String(day), user?.id ?? null); localSet('last-day', String(day), user?.id ?? null) }, [day, user?.id])
+  useEffect(() => { sessionSet('course-mode', courseMode, user?.id ?? null) }, [courseMode, user?.id])
   // Persist unfinished editor work so an automatic PWA update does not discard it.
-  useEffect(() => { sessionStorage.setItem('shift180:editor-code:' + day, code) }, [day, code])
+  useEffect(() => { sessionSet('editor-code:' + day, code, user?.id ?? null) }, [day, code, user?.id])
 
   // Preserve the current screen and reading/editor position across automatic PWA updates.
   useEffect(() => {
     const savePosition = () => {
-      sessionStorage.setItem('shift180:scroll-y', String(window.scrollY))
-      sessionStorage.setItem('shift180:resume-state', '1')
+      sessionSet('scroll-y', String(window.scrollY), user?.id ?? null)
+      sessionSet('resume-state', '1', user?.id ?? null)
       const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
       if (editor) {
-        sessionStorage.setItem('shift180:editor-selection-start', String(editor.selectionStart))
-        sessionStorage.setItem('shift180:editor-selection-end', String(editor.selectionEnd))
+        sessionSet('editor-selection-start', String(editor.selectionStart), user?.id ?? null)
+        sessionSet('editor-selection-end', String(editor.selectionEnd), user?.id ?? null)
       }
     }
     const onVisibilityChange = () => { if (document.visibilityState === 'hidden') savePosition() }
     const onPageShow = () => {
-      sessionStorage.setItem('shift180:resume-state', '1')
-      const saved = sessionStorage.getItem('shift180:view')
+      sessionSet('resume-state', '1', user?.id ?? null)
+      const saved = sessionGet('view', user?.id ?? null)
       if (saved && ['home','lesson','settings','profile','auth','credits','report'].includes(saved)) setView(saved as View)
     }
     window.addEventListener('pagehide', savePosition)
@@ -302,7 +308,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('pageshow', onPageShow)
     }
-  }, [])
+  }, [user?.id])
   // Load global glossary at startup
   useEffect(() => {
     const loadGlobalGlossary = async () => {
@@ -327,20 +333,20 @@ export default function App() {
   }, [])
   // Wait until the restored lesson is rendered before returning to its exact position.
   useEffect(() => {
-    if (sessionStorage.getItem('shift180:resume-state') !== '1') return
+    if (sessionGet('resume-state', user?.id ?? null) !== '1') return
     if (view === 'lesson' && !lessonData) return
     requestAnimationFrame(() => {
-      const y = Number(sessionStorage.getItem('shift180:scroll-y'))
+      const y = Number(sessionGet('scroll-y', user?.id ?? null))
       if (Number.isFinite(y)) window.scrollTo(0, y)
       const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
       if (editor) {
-        const start = Number(sessionStorage.getItem('shift180:editor-selection-start'))
-        const end = Number(sessionStorage.getItem('shift180:editor-selection-end'))
+        const start = Number(sessionGet('editor-selection-start', user?.id ?? null))
+        const end = Number(sessionGet('editor-selection-end', user?.id ?? null))
         if (Number.isFinite(start) && Number.isFinite(end)) editor.setSelectionRange(start, end)
       }
-      sessionStorage.removeItem('shift180:resume-state')
+      sessionRemove('resume-state', user?.id ?? null)
     })
-  }, [view, lessonData])
+  }, [view, lessonData, user?.id])
   useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
 
   // Capture des messages console.log/console.error/console.warn envoyés depuis l'iframe IDE
@@ -362,44 +368,45 @@ export default function App() {
     client.auth.getSession().then(({ data }) => {
       const sessionUser = data.session?.user ?? null
       setUser(sessionUser)
-      const pendingLink = localStorage.getItem('shift180:pending-link')
+      const pendingLink = localGet('pending-link', sessionUser?.id ?? null)
       if (pendingLink === 'google' || pendingLink === 'github') {
-        localStorage.setItem('shift180:oauth-link-return', pendingLink)
-        localStorage.removeItem('shift180:pending-link')
+        localSet('oauth-link-return', pendingLink, sessionUser?.id ?? null)
+        localRemove('pending-link', sessionUser?.id ?? null)
       }
-      const linkReturn = localStorage.getItem('shift180:oauth-link-return')
+      const linkReturn = localGet('oauth-link-return', sessionUser?.id ?? null)
       if (sessionUser) {
-        setMode('account'); localStorage.setItem(modeKey, 'account')
+        setMode('account'); localSet(modeKey, 'account', sessionUser.id)
         if (linkReturn === 'google' || linkReturn === 'github') {
           setView('profile')
           setAuthMessage(language === 'fr' ? (linkReturn === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (linkReturn === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
-          window.setTimeout(() => localStorage.removeItem('shift180:oauth-link-return'), 1800)
-        } else { const restored = sessionStorage.getItem('shift180:view'); if (!restored || restored === 'landing') setView('home') }
+          window.setTimeout(() => localRemove('oauth-link-return', sessionUser.id), 1800)
+        } else { const restored = sessionGet('view', sessionUser?.id ?? null); if (!restored || restored === 'landing') setView('home') }
         void syncProgress(sessionUser.id)
       }
     })
-    const handleOnline = () => { void client.auth.getSession().then(({ data }) => { if (data.session?.user) void syncProgress(data.session.user.id, readProgress()) }) }
+    const handleOnline = () => { void client.auth.getSession().then(({ data }) => { if (data.session?.user) void syncProgress(data.session.user.id, readProgress(data.session.user.id)) }) }
     window.addEventListener('online', handleOnline)
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+      const uid = session?.user?.id ?? null
       setUser(session?.user ?? null)
       if (event === 'SIGNED_OUT') {
-        setUser(null); setMode('offline'); localStorage.setItem(modeKey, 'offline'); setAuthMode('login'); setAuthStep(1); setPassword(''); setConfirmPassword(''); setAuthMessage(language === 'fr' ? 'Tu es déconnecté. Le mode hors ligne est activé.' : 'You are signed out. Offline mode is now active.'); setView('settings')
+        setUser(null); setMode('offline'); localSet(modeKey, 'offline', null); setAuthMode('login'); setAuthStep(1); setPassword(''); setConfirmPassword(''); setAuthMessage(language === 'fr' ? 'Tu es déconnecté. Le mode hors ligne est activé.' : 'You are signed out. Offline mode is now active.'); setView('settings')
       }
       if (event === 'SIGNED_IN') {
-        setMode('account'); localStorage.setItem(modeKey, 'account')
-        const pendingLink = localStorage.getItem('shift180:pending-link')
+        setMode('account'); localSet(modeKey, 'account', uid)
+        const pendingLink = localGet('pending-link', uid)
         if (pendingLink === 'google' || pendingLink === 'github') {
-          localStorage.setItem('shift180:oauth-link-return', pendingLink)
-          localStorage.removeItem('shift180:pending-link')
+          localSet('oauth-link-return', pendingLink, uid)
+          localRemove('pending-link', uid)
         }
-        const linkReturn = localStorage.getItem('shift180:oauth-link-return')
+        const linkReturn = localGet('oauth-link-return', uid)
         if (linkReturn === 'google' || linkReturn === 'github') {
           setView('profile')
           setAuthMessage(language === 'fr' ? (linkReturn === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (linkReturn === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
-          window.setTimeout(() => localStorage.removeItem('shift180:oauth-link-return'), 1800)
-        } else { const saved = localStorage.getItem('shift180:last-view') || sessionStorage.getItem('shift180:view'); if (saved === 'auth' || saved === 'landing' || !saved) setView('home') }
+          window.setTimeout(() => localRemove('oauth-link-return', uid), 1800)
+        } else { const saved = localGet('last-view', uid) || sessionGet('view', uid); if (saved === 'auth' || saved === 'landing' || !saved) setView('home') }
       }
-      if (session?.user) setTimeout(() => void syncProgress(session.user.id), 0)
+      if (session?.user) setTimeout(() => void syncProgress(session.user.id, readProgress(session.user.id)), 0)
     })
     return () => { listener.subscription.unsubscribe(); window.removeEventListener('online', handleOnline) }
   }, [])
@@ -415,6 +422,61 @@ export default function App() {
     })
     return () => { active = false }
   }, [user?.id])
+
+  // Migration des données quand l'utilisateur se connecte/déconnecte :
+  // recharge les préférences et la progression avec le scope approprié (user ou device).
+  useEffect(() => {
+    const uid = user?.id ?? null
+    // Recharger la progression si un utilisateur est connecté
+    if (uid) {
+      setDone(readProgress(uid))
+      setMode(readMode(uid))
+      setDay(Number(localGet('last-day', uid)) || 1)
+      const savedTheme = localGet('theme', uid)
+      if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') setTheme(savedTheme)
+      const savedLang = localGet('language', uid)
+      if (savedLang === 'fr' || savedLang === 'en') setLanguage(savedLang)
+      const savedSize = Number(localGet('lesson-text-size', uid))
+      if (Number.isInteger(savedSize) && savedSize >= 0 && savedSize <= 4) setLessonTextSize(savedSize)
+    }
+  }, [user?.id])
+
+  // Surveillance du quota de stockage IndexedDB / localStorage
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval>
+    async function checkQuota() {
+      const q = await checkAndEvictIfNeeded()
+      if (q) setStorageQuota(q)
+    }
+    checkQuota()
+    timer = setInterval(checkQuota, 5 * 60 * 1000) // toutes les 5 minutes
+    return () => { if (timer) clearInterval(timer) }
+  }, [])
+
+  // Traitement automatique de la file d'attente de sync (retry des opérations échouées)
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval>
+    async function processSyncQueue() {
+      const pending = await getPendingSync()
+      for (const item of pending) {
+        if (item.retry_count >= (item.max_retries || 5)) continue
+        try {
+          await markSyncStatus(item.id!, 'processing')
+          if (item.type === 'progress' || item.type === 'checklist') {
+            const payload = item.payload as any[]
+            const { error } = await supabase!.from('user_day_progress').upsert(payload, { onConflict: 'user_id,learning_day_id' })
+            if (error) throw error
+          }
+          await markSyncStatus(item.id!, 'synced')
+        } catch (err) {
+          await markSyncStatus(item.id!, 'failed', err instanceof Error ? err.message : String(err))
+        }
+      }
+    }
+    processSyncQueue()
+    timer = setInterval(processSyncQueue, 30 * 1000) // toutes les 30 secondes
+    return () => { if (timer) clearInterval(timer) }
+  }, [user?.id, supabase])
 
   // Download published lessons into IndexedDB while online so the course can be
   // continued without a connection after the first successful app visit.
@@ -467,13 +529,13 @@ export default function App() {
     async function loadLesson() {
       setLessonLoading(true)
       setLessonData(null)
-      try { setCheckedChecklist(JSON.parse(localStorage.getItem('shift180:checklist:' + day) || '{}') as Record<number, boolean>) } catch { setCheckedChecklist({}) }
-      if (!canAccessCourseDay(day, readProgress(), readCompletionDates(), courseDate)) {
+      try { setCheckedChecklist(JSON.parse(localGet('checklist:' + day, user?.id ?? null) || '{}') as Record<number, boolean>) } catch { setCheckedChecklist({}) }
+      if (!canAccessCourseDay(day, readProgress(user?.id ?? null), readCompletionDates(user?.id ?? null), courseDate)) {
         if (!cancelled) setLessonLoading(false)
         return
       }
       const cached = await getCachedLesson(day)
-      if (cached && !cancelled) { setLessonData(cached); setCode(sessionStorage.getItem('shift180:editor-code:' + day) ?? cached.starter_code ?? '// Ton espace de pratique\n') }
+      if (cached && !cancelled) { setLessonData(cached); setCode(sessionGet('editor-code:' + day, user?.id ?? null) ?? cached.starter_code ?? '// Ton espace de pratique\n') }
       if (supabase && navigator.onLine) {
         try {
           const { data } = await supabase.from('learning_days').select('id, day_number, title, summary, lesson_content, video_url, video_resources, code_language, starter_code, expected_output').eq('day_number', day).eq('published', true).maybeSingle()
@@ -481,7 +543,7 @@ export default function App() {
             const { data: checklist } = await supabase.from('learning_checklist_items').select('position, label, required').eq('learning_day_id', data.id).order('position')
             const lesson = { ...data, checklist: checklist ?? [] } as CachedLesson
             await cacheLesson(lesson)
-            if (!cancelled) { setLessonData(lesson); setCode(sessionStorage.getItem('shift180:editor-code:' + day) ?? lesson.starter_code ?? '// Ton espace de pratique\n') }
+            if (!cancelled) { setLessonData(lesson); setCode(sessionGet('editor-code:' + day, user?.id ?? null) ?? lesson.starter_code ?? '// Ton espace de pratique\n') }
           }
         } catch { /* If the network is unavailable, keep the IndexedDB copy. */ }
       }
@@ -489,7 +551,7 @@ export default function App() {
     }
     void loadLesson()
     return () => { cancelled = true }
-  }, [view, day, courseDate])
+  }, [view, day, courseDate, user?.id])
 
   useEffect(() => {
     if (!monthView) return
@@ -499,7 +561,7 @@ export default function App() {
     return () => { window.clearTimeout(timer); window.removeEventListener('scroll', reset) }
   }, [monthView, month])
 
-  function toggleChecklistItem(position: number) { const next = { ...checkedChecklist, [position]: !checkedChecklist[position] }; setCheckedChecklist(next); localStorage.setItem('shift180:checklist:' + day, JSON.stringify(next)); const pending = readChecklistPending(); pending[String(day)] = next; localStorage.setItem(checklistPendingKey, JSON.stringify(pending)); if (user && supabase) void syncProgress(user.id, done) }
+  function toggleChecklistItem(position: number) { const next = { ...checkedChecklist, [position]: !checkedChecklist[position] }; setCheckedChecklist(next); localSet('checklist:' + day, JSON.stringify(next), user?.id ?? null); const pending = readChecklistPending(user?.id ?? null); pending[String(day)] = next; localSet(checklistPendingKey, JSON.stringify(pending), user?.id ?? null); if (user && supabase) void syncProgress(user.id, done) }
 
   function runCode() {
     try {
@@ -538,15 +600,15 @@ ${code}
   }
 
   function mark(n: number) {
-    if (done.includes(n) || !canAccessCourseDay(n, done, readCompletionDates())) return
+    if (done.includes(n) || !canAccessCourseDay(n, done, readCompletionDates(user?.id ?? null))) return
     const required = lessonData?.checklist.filter(item => item.required) ?? []
     if (required.some(item => !checkedChecklist[item.position])) return
-    const completionDates = readCompletionDates()
+    const completionDates = readCompletionDates(user?.id ?? null)
     completionDates[String(n)] = new Date().toISOString()
-    localStorage.setItem(completionDatesKey, JSON.stringify(completionDates))
+    localSet(completionDatesKey, JSON.stringify(completionDates), user?.id ?? null)
     const next = [...done, n].sort((a, b) => a - b)
-    setDone(next); localStorage.setItem(progressKey, JSON.stringify(next))
-    const pending = readPending(); pending[String(n)] = next.includes(n); localStorage.setItem(pendingKey, JSON.stringify(pending))
+    setDone(next); localSet(progressKey, JSON.stringify(next), user?.id ?? null)
+    const pending = readPending(user?.id ?? null); pending[String(n)] = next.includes(n); localSet(pendingKey, JSON.stringify(pending), user?.id ?? null)
     if (user && supabase) void syncProgress(user.id, next)
   }
 
@@ -581,7 +643,7 @@ ${code}
   function openCredits(from: View) { setCreditsFrom(from); setView('credits') }
   function returnFromCredits() { setView(creditsFrom) }
   function openReport() { setReportName(user?.user_metadata?.full_name || ''); setReportEmail(user?.email || ''); setReportText(''); setReportImage(null); setReportStatus(''); setReportWebsite(''); setView('report') }
-  function chooseOffline() { setMode('offline'); localStorage.setItem(modeKey, 'offline'); setOfflineInfo(false); setView('home') }
+  function chooseOffline() { setMode('offline'); localSet(modeKey, 'offline', user?.id ?? null); setOfflineInfo(false); setView('home') }
   function chooseAccount() { setAuthFrom(view); setAuthMode('login'); setAuthStep(1); setAuthMessage(''); setView('auth') }
   async function submitAuth(e: FormEvent) {
     e.preventDefault()
@@ -616,8 +678,10 @@ ${code}
         return
       }
       const sessionUser = result.data.user
-      setUser(sessionUser); setMode('account'); localStorage.setItem(modeKey, 'account')
-      if (sessionUser) void syncProgress(sessionUser.id)
+      if (sessionUser) {
+        setUser(sessionUser); setMode('account'); localSet(modeKey, 'account', sessionUser.id)
+        void syncProgress(sessionUser.id)
+      }
     } catch (error) {
       setAuthMessage(localizedAuthError(error as { message?: string; code?: string }, language))
       if (authMode === 'signup') setAuthStep(2)
@@ -632,21 +696,21 @@ ${code}
       : 'https://shift180.pages.dev'
     setBusy(true)
     try {
-      if (link && user) localStorage.setItem('shift180:pending-link', provider)
+      if (link && user) localSet('pending-link', provider, user.id)
       const result = link && user
         ? await supabase.auth.linkIdentity({ provider, options: { redirectTo } })
         : await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } })
       if (result.error) {
-        localStorage.removeItem('shift180:pending-link')
+        localRemove('pending-link', user?.id ?? null)
         setAuthMessage(localizedAuthError(result.error, language))
       }
     } catch (error) {
-      localStorage.removeItem('shift180:pending-link')
+      localRemove('pending-link', user?.id ?? null)
       setAuthMessage(localizedAuthError(error as { message?: string; code?: string }, language))
     } finally { setBusy(false) }
   }
   function toggleTheme() { setShowThemePicker(true) }
-  function chooseTheme(next: 'light' | 'dark' | 'system') { setTheme(next); localStorage.setItem('shift180:theme', next); setShowThemePicker(false) }
+  function chooseTheme(next: 'light' | 'dark' | 'system') { setTheme(next); localSet('theme', next, user?.id ?? null); setShowThemePicker(false) }
   async function uploadAvatar(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -692,7 +756,7 @@ ${code}
   async function saveProfile(e: FormEvent) { e.preventDefault(); if (!profileName.trim()) { setAuthMessage(language === 'fr' ? 'Saisis ton nom complet avant d’enregistrer.' : 'Enter your full name before saving.'); return } if (!supabase || !user) return; setBusy(true); try { const result = await supabase.auth.updateUser({ data: { full_name: profileName.trim() } }); if (result.error) { setAuthMessage(localizedAuthError(result.error, language)); return } if (result.data.user) { setUser(result.data.user); const profileResult = await supabase.from('profiles').update({ full_name: profileName.trim(), updated_at: new Date().toISOString() }).eq('id', user.id); if (profileResult.error) { setAuthMessage(localizedAuthError(profileResult.error, language)); return } } setProfileEdit(false); setAuthMessage(language === 'fr' ? 'Profil mis à jour.' : 'Profile updated.') } catch (error) { setAuthMessage(localizedAuthError(error as { message?: string; code?: string }, language)) } finally { setBusy(false) } }
   async function switchOffline() {
     if (supabase && user) await supabase.auth.signOut()
-    setUser(null); setMode('offline'); localStorage.setItem(modeKey, 'offline'); setView('settings')
+    setUser(null); setMode('offline'); localSet(modeKey, 'offline', null); setView('settings')
   }
 
   const total = done.length
@@ -726,7 +790,7 @@ ${code}
       {selectedVideo && <div className="lesson-video-selected"><p><strong>{selectedVideo.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + selectedVideo.videoId} title={selectedVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a className="youtube-button" href={'https://www.youtube.com/watch?v=' + selectedVideo.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE</a></div>}
     </section>
   ) : null
-  const completionDates = readCompletionDates()
+  const completionDates = readCompletionDates(user?.id ?? null)
   const dayAccessible = canAccessCourseDay(day, done, completionDates, courseDate)
   const requiredChecklist = lessonData?.checklist.filter(item => item.required) ?? []
   const checklistComplete = requiredChecklist.every(item => !!checkedChecklist[item.position])
@@ -759,8 +823,14 @@ ${code}
       </div>
       <div className="setting-row">
         <div><strong>{language === 'fr' ? 'Langue des messages' : 'Message language'}</strong><p>{language === 'fr' ? 'Les messages et erreurs de compte.' : 'Account messages and errors.'}</p></div>
-        <div className="switch"><button className={language === 'fr' ? 'selected' : ''} onClick={() => { setLanguage('fr'); localStorage.setItem('shift180:language', 'fr') }}>FR</button><button className={language === 'en' ? 'selected' : ''} onClick={() => { setLanguage('en'); localStorage.setItem('shift180:language', 'en') }}>EN</button></div>
+        <div className="switch"><button className={language === 'fr' ? 'selected' : ''} onClick={() => { setLanguage('fr'); localSet('language', 'fr', user?.id ?? null) }}>FR</button><button className={language === 'en' ? 'selected' : ''} onClick={() => { setLanguage('en'); localSet('language', 'en', user?.id ?? null) }}>EN</button></div>
       </div>
+      {storageQuota && (
+        <div className="setting-row">
+          <div><strong>Stockage hors-ligne</strong><p>{Math.round(storageQuota.percentage)}% utilisé ({Math.round(storageQuota.usage / 1024)} Ko / {Math.round(storageQuota.quota / 1024)} Ko)</p></div>
+          <div className="switch"><button onClick={() => { void checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) }) }}>{storageQuota.percentage > 80 ? 'Nettoyer le cache' : 'OK'}</button></div>
+        </div>
+      )}
     </div>
   )
 

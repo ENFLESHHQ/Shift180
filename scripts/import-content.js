@@ -28,10 +28,12 @@ function readJsObject(filePath, varName) {
   return eval(`(${match[1]})`)
 }
 
-// ── Échappement SQL ─────────────────────────────────────────────────────────
+// ── Échappement SQL (dollar-quoted strings : tout littéral, pas d'échappement) ─
 
 function sqlStr(v) {
-  return "'" + String(v).replace(/'/g, "''").replace(/\\/g, "\\\\") + "'"
+  const s = String(v)
+  // Délimiteur dollar unique pour éviter les collisions avec le contenu
+  return '$s$' + s + '$s$'
 }
 
 function sqlJson(v) {
@@ -105,7 +107,7 @@ function genericFn(D) {
 
 // ── Construction du contenu de leçon ────────────────────────────────────────
 
-function buildLessonContent(dayNum, lessons, genericFn) {
+function buildLessonContent(dayNum, dayTitle, lessons, genericFn) {
   const lesson = lessons[dayNum]
   if (lesson) {
     const checklistItems = []
@@ -120,7 +122,7 @@ function buildLessonContent(dayNum, lessons, genericFn) {
       })
     }
     return {
-      title: lesson.t ? lesson.t.substring(0, 100) : `Leçon ${dayNum}`,
+      title: dayTitle || `Leçon ${dayNum}`,
       summary: `Cours détaillé du jour ${dayNum}, importé depuis Shift180 personnel.`,
       html: lesson.t || '',
       starter_code: lesson.s || `// Ton espace de pratique\n`,
@@ -197,7 +199,7 @@ DELETE FROM public.learning_days;
   const checklistInserts = []
 
   for (const day of days) {
-    const lesson = buildLessonContent(day.n, allLessons, genericFn)
+    const lesson = buildLessonContent(day.n, day.title, allLessons, genericFn)
 
     // Générer un UUID déterministe pour chaque jour
     const dayId = `gen_random_uuid()` // sera généré par PostgreSQL
@@ -244,7 +246,7 @@ DELETE FROM public.learning_days;
 -- 3. Insérer les items de checklist (liés par day_number)
 `
   for (const day of days) {
-    const lesson = buildLessonContent(day.n, allLessons, genericFn)
+    const lesson = buildLessonContent(day.n, day.title, allLessons, genericFn)
     for (const item of lesson.checklist_items) {
       sql += `
   INSERT INTO public.learning_checklist_items (learning_day_id, position, label, required)
