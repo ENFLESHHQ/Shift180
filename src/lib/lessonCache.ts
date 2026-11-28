@@ -117,6 +117,60 @@ export async function cacheLesson(lesson: CachedLesson): Promise<void> {
 }
 
 /**
+ * Liste tous les numéros de jours mis en cache dans IndexedDB.
+ */
+export async function listCachedLessonDays(): Promise<number[]> {
+  try {
+    const db = await openDatabase()
+    return await new Promise<number[]>((resolve, reject) => {
+      const request = db.transaction(lessonStoreName, 'readonly').objectStore(lessonStoreName).getAllKeys()
+      request.onsuccess = () => resolve((request.result as number[]).sort((a, b) => a - b))
+      request.onerror = () => reject(request.error)
+    })
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Retire une leçon du cache IndexedDB (supprime le téléchargement hors-ligne).
+ */
+export async function removeCachedLesson(dayNumber: number): Promise<void> {
+  try {
+    const db = await openDatabase()
+    await new Promise<void>((resolve, reject) => {
+      const request = db.transaction(lessonStoreName, 'readwrite').objectStore(lessonStoreName).delete(dayNumber)
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
+  } catch {
+    // Ignorer les erreurs de suppression
+  }
+}
+
+/**
+ * Vide entièrement le cache des leçons hors-ligne.
+ */
+export async function clearAllCachedLessons(): Promise<number> {
+  try {
+    const days = await listCachedLessonDays()
+    const db = await openDatabase()
+    const tx = db.transaction(lessonStoreName, 'readwrite')
+    const store = tx.objectStore(lessonStoreName)
+    for (const day of days) {
+      store.delete(day)
+    }
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    return days.length
+  } catch {
+    return 0
+  }
+}
+
+/**
  * Vérifie le quota de stockage et effectue une éviction LRU si nécessaire.
  * Retourne les infos de quota ou null si indisponible.
  */

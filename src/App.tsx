@@ -3,7 +3,7 @@ import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, publicContentClient, supabaseConfigured } from './lib/supabase'
-import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStatus, getFailedSyncCount, checkAndEvictIfNeeded } from './lib/lessonCache'
+import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStatus, getFailedSyncCount, checkAndEvictIfNeeded, listCachedLessonDays, removeCachedLesson, clearAllCachedLessons } from './lib/lessonCache'
 import type { CachedLesson } from './lib/lessonCache'
 import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove, getUserScope } from './lib/storage'
 
@@ -179,6 +179,9 @@ export default function App() {
   const [githubChoice, setGithubChoice] = useState(false)
   const [syncInfo, setSyncInfo] = useState(false)
   const [storageQuota, setStorageQuota] = useState<{ usage: number; quota: number; percentage: number } | null>(null)
+  const [cachedDays, setCachedDays] = useState<Set<number>>(new Set())
+  const [allPublishedDays, setAllPublishedDays] = useState<Array<{ day_number: number; title: string; month_number: number }>>([])
+  const [downloadingDays, setDownloadingDays] = useState<Set<number>>(new Set())
   const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'account' | 'about'>('general')
   const [profileFrom, setProfileFrom] = useState<View>('home')
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => { const saved = localGet('theme', null); return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system' })
@@ -452,6 +455,30 @@ export default function App() {
     timer = setInterval(checkQuota, 5 * 60 * 1000) // toutes les 5 minutes
     return () => { if (timer) clearInterval(timer) }
   }, [])
+
+  // Charger la liste des leçons publiées et celles déjà en cache hors-ligne
+  useEffect(() => {
+    let cancelled = false
+    async function loadOfflineCourses() {
+      if (!publicContentClient) return
+      try {
+        const { data: days, error } = await publicContentClient
+          .from('learning_days')
+          .select('day_number, title, month_number')
+          .eq('published', true)
+          .order('day_number')
+        if (error || !days) return
+        if (!cancelled) setAllPublishedDays(days)
+
+        const cached = await listCachedLessonDays()
+        if (!cancelled) setCachedDays(new Set(cached))
+      } catch {
+        // Ignorer les erreurs de chargement
+      }
+    }
+    loadOfflineCourses()
+    return () => { cancelled = true }
+  }, [publicContentClient])
 
   // Traitement automatique de la file d'attente de sync (retry des opérations échouées)
   useEffect(() => {
@@ -759,6 +786,62 @@ ${code}
     setUser(null); setMode('offline'); localSet(modeKey, 'offline', null); setView('settings')
   }
 
+  // Télécharger une leçon pour la rendre disponible hors-ligne
+  async function downloadLesson(dayNumber: number) {
+    if (!publicContentClient || !supabase) return
+    setDownloadingDays(prev => new Set(prev).add(dayNumber))
+    try {
+      const { data, error } = await publicContentClient
+        .from('learning_days')
+        .select('id, day_number, title, summary, lesson_content, video_url, video_resources, code_language, starter_code, expected_output')
+        .eq('day_number', dayNumber)
+        .eq('published', true)
+        .maybeSingle()
+      if (error || !data) return
+
+      const { data: checklist } = await publicContentClient
+        .from('learning_checklist_items')
+        .select('position, label, required')
+        .eq('learning_day_id', data.id)
+        .order('position')
+
+      await cacheLesson({
+        ...data,
+        checklist: checklist ?? [],
+        accessed_at: Date.now(),
+      } as CachedLesson)
+
+      setCachedDays(prev => new Set(prev).add(dayNumber))
+    } catch {
+      // Ignorer
+    } finally {
+      setDownloadingDays(prev => { const next = new Set(prev); next.delete(dayNumber); return next })
+    }
+  }
+
+  // Retirer une leçon du cache hors-ligne
+  async function removeLesson(dayNumber: number) {
+    await removeCachedLesson(dayNumber)
+    setCachedDays(prev => { const next = new Set(prev); next.delete(dayNumber); return next })
+    await checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) })
+  }
+
+  // Télécharger tous les cours publiés
+  async function downloadAllLessons() {
+    if (!publicContentClient) return
+    const toDownload = allPublishedDays.filter(d => !cachedDays.has(d.day_number))
+    for (const d of toDownload) {
+      await downloadLesson(d.day_number)
+    }
+  }
+
+  // Vider tout le cache hors-ligne
+  async function clearAllLessons() {
+    const count = await clearAllCachedLessons()
+    setCachedDays(new Set())
+    await checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) })
+  }
+
   const total = done.length
   let currentDay = 1; while (currentDay <= 180 && done.includes(currentDay)) currentDay++; currentDay = Math.min(180, currentDay)
   const doneSet = new Set(done)
@@ -831,6 +914,33 @@ ${code}
           <div className="switch"><button onClick={() => { void checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) }) }}>{storageQuota.percentage > 80 ? 'Nettoyer le cache' : 'OK'}</button></div>
         </div>
       )}
+      <div className="setting-row">
+        <div><strong>Téléchargements hors-ligne</strong><p>Choisis les cours à garder disponibles sans connexion.</p></div>
+        <div className="switch">
+          <button className="download-all-btn" onClick={() => void downloadAllLessons()}>{allPublishedDays.length === cachedDays.size ? 'Tout est téléchargé' : 'Tout télécharger'}</button>
+          <button className="clear-all-btn" onClick={() => void clearAllLessons()}>Tout supprimer</button>
+        </div>
+      </div>
+      <div className="downloads-list">
+        {allPublishedDays.map(day => {
+          const isCached = cachedDays.has(day.day_number)
+          const isDownloading = downloadingDays.has(day.day_number)
+          return (
+            <div key={day.day_number} className="download-item">
+              <span className="download-day">{String(day.day_number).padStart(3, '0')}</span>
+              <span className="download-title">{day.title}</span>
+              <span className="download-status">{isCached ? '✓ Hors-ligne' : isDownloading ? '⟳ Téléchargement…' : 'Non téléchargé'}</span>
+              <button
+                className={`download-btn ${isCached ? 'remove' : 'add'} ${isDownloading ? 'busy' : ''}`}
+                onClick={isCached ? () => void removeLesson(day.day_number) : () => void downloadLesson(day.day_number)}
+                disabled={isDownloading}
+              >
+                {isCached ? 'Supprimer' : isDownloading ? '…' : 'Télécharger'}
+              </button>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 

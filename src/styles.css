@@ -1098,3 +1098,31 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
   .credits-avatar,.credits-avatar-svg{width:36px;height:36px;font-size:16px}
   .credits-avatar-svg svg{width:18px;height:18px}
 }
+
+/* ==========================================================================
+   TÉLÉCHARGEMENTS HORS-LIGNE — Paramètres Généraux
+   ========================================================================== */
+.downloads-list{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:400px;overflow-y:auto;border:1px solid var(--line);padding:10px}
+.download-item{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0;font-size:11px}
+.download-item:last-child{border-bottom:none}
+.download-day{flex:0 0 40px;color:var(--muted);font-weight:600}
+.download-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.download-status{flex:0 0 100px;font-size:10px;color:var(--muted)}
+.download-btn{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--ink);padding:4px 10px;font-size:10px;letter-spacing:.08em;cursor:pointer;margin-left:8px}
+.download-btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.download-btn.remove{color:#b00020;border-color:#b00020}
+.download-btn.remove:hover{background:#b00020;color:#fff}
+.download-btn.busy{opacity:.5;cursor:not-allowed}
+.download-all-btn,.clear-all-btn{margin-left:8px}
+.download-all-btn{border:1px solid var(--line);background:transparent;color:var(--ink);padding:4px 10px;font-size:10px;cursor:pointer}
+.download-all-btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.clear-all-btn{color:#b00020;border-color:#b00020}
+.clear-all-btn:hover{background:#b00020;color:#fff}
+
+/* Responsive downloads list */
+@media(max-width:760px){
+  .downloads-list{max-height:300px}
+  .download-item{gap:6px}
+  .download-title{font-size:10px}
+  .download-btn{padding:3px 8px;font-size:9px}
+}
