@@ -665,3 +665,30 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
   .lesson-mobile .preview-body > iframe { min-height:250px; }
   .lesson-mobile.preview-fullscreen .preview-body { height:calc(100dvh - 132px); }
 }
+
+
+/* Mobile bottom navigation: keep the three tabs aligned and fully visible
+   on narrow phones, including the settings tab's selection indicator. */
+@media (max-width: 759px) {
+  .dock {
+    left: 50%;
+    right: auto;
+    width: max-content;
+    max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    box-sizing: border-box;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .dock.dock-home:before { transform: translate3d(0,0,0); width: 76px; }
+  .dock.dock-lesson:before { transform: translate3d(79px,0,0); width: 76px; }
+  .dock.dock-settings:before { transform: translate3d(158px,0,0); width: 52px; }
+  .dock-switch button { width: 76px; min-width: 0; }
+  .dock .dock-settings { width: 52px !important; min-width: 52px !important; }
+}
+@media (max-width: 359px) {
+  .dock.dock-home:before { width: 68px; }
+  .dock.dock-lesson:before { transform: translate3d(71px,0,0); width: 68px; }
+  .dock.dock-settings:before { transform: translate3d(142px,0,0); width: 48px; }
+  .dock-switch button { width: 68px; }
+  .dock .dock-settings { width: 48px !important; min-width: 48px !important; }
+  .dock button { padding: 0 8px; }
+}
