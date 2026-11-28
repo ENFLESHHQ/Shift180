@@ -978,27 +978,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .table-wrapper tbody tr:nth-child(even){background:var(--card)}
 .table-wrapper tbody tr:hover{background:color-mix(in srgb, var(--ink) 3%, transparent)}
 
-/* Auto-wrap tables in .lesson-rich-content on mobile/tablet */
-@media(max-width:1023px){
-  .lesson-rich-content table:not(.no-wrap){
-    display:block;
-    width:100%;
-    overflow-x:auto;
-    -webkit-overflow-scrolling:touch;
-  }
-  .lesson-rich-content table:not(.no-wrap) thead th{
-    position:sticky;
-    left:0;
-    z-index:2;
-    background:var(--card);
-  }
-  .lesson-rich-content table:not(.no-wrap) tbody td:first-child{
-    position:sticky;
-    left:0;
-    z-index:1;
-    background:var(--paper);
-  }
-}
+
 .lesson-tools{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:12;display:flex;align-items:center;gap:5px}
 .lesson-tools .theme-fixed,.lesson-tools .text-size-button{position:static!important;min-width:38px;min-height:42px;margin:0!important;padding:8px!important;display:inline-flex;align-items:center;justify-content:center;background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--ink)!important;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .lesson-tools .text-size-button:disabled{opacity:.35;cursor:default}
