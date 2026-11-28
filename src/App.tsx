@@ -97,11 +97,13 @@ export default function App() {
   const [day, setDay] = useState(() => Number(localStorage.getItem('shift180:last-day') || sessionStorage.getItem('shift180:day')) || 1)
   const [courseMode, setCourseMode] = useState<'reading' | 'ide'>(() => sessionStorage.getItem('shift180:course-mode') === 'ide' ? 'ide' : 'reading')
   const [previewFullscreen, setPreviewFullscreen] = useState(false)
+  const [previewContent, setPreviewContent] = useState<string>('')
   const [graphOpen, setGraphOpen] = useState(false)
   const [glossaryTerm, setGlossaryTerm] = useState<GlossaryTerm | null>(null)
   const [offlineInfo, setOfflineInfo] = useState(false)
   const [githubChoice, setGithubChoice] = useState(false)
   const [syncInfo, setSyncInfo] = useState(false)
+  const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'account' | 'about'>('general')
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => { const saved = localStorage.getItem('shift180:theme'); return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system' })
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const [showThemePicker, setShowThemePicker] = useState(false)
@@ -138,6 +140,8 @@ export default function App() {
     const serverDays = serverRows.flatMap(row => { const n = row.completed_at ? dayById.get(row.learning_day_id) : undefined; return n ? [n] : [] })
     const serverChecklistByDay = new Map<number, Record<number, boolean>>()
     for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.checklist_state && typeof row.checklist_state === 'object') serverChecklistByDay.set(n, row.checklist_state as Record<number, boolean>) }
+    const serverCompletedAtByDay = new Map<number, string>()
+    for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.completed_at) serverCompletedAtByDay.set(n, row.completed_at) }
     const pendingChecklist = readChecklistPending()
     for (const [dayNumber, state] of serverChecklistByDay) if (!pendingChecklist[String(dayNumber)]) localStorage.setItem('shift180:checklist:' + dayNumber, JSON.stringify(state))
     const pending = readPending()
@@ -145,7 +149,7 @@ export default function App() {
     for (const [dayNumber, completed] of Object.entries(pending)) { const n = Number(dayNumber); if (completed) mergedSet.add(n); else mergedSet.delete(n) }
     const merged = [...mergedSet].sort((a, b) => a - b)
     setDone(merged); localStorage.setItem(progressKey, JSON.stringify(merged))
-    const payload = merged.flatMap(n => { const id = idByDay.get(n); const checklist_state = pendingChecklist[String(n)] ?? serverChecklistByDay.get(n) ?? readChecklistState(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: new Date().toISOString(), checklist_state: checklist_state as any, updated_at: new Date().toISOString() }] : [] })
+    const payload = merged.flatMap(n => { const id = idByDay.get(n); const checklist_state = pendingChecklist[String(n)] ?? serverChecklistByDay.get(n) ?? readChecklistState(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: serverCompletedAtByDay.get(n) ?? new Date().toISOString(), checklist_state: checklist_state as any, updated_at: new Date().toISOString() }] : [] })
     const checklistPayload = Object.entries(pendingChecklist).flatMap(([dayNumber, state]) => { const n = Number(dayNumber); if (mergedSet.has(n)) return []; const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: null, checklist_state: state as any, updated_at: new Date().toISOString() }] : [] })
     const incompleteIds = Object.entries(pending).flatMap(([dayNumber, completed]) => { if (completed) return []; const id = idByDay.get(Number(dayNumber)); return id ? [id] : [] })
     let syncFailed = false
@@ -324,6 +328,17 @@ export default function App() {
   }, [monthView, month])
 
   function toggleChecklistItem(position: number) { const next = { ...checkedChecklist, [position]: !checkedChecklist[position] }; setCheckedChecklist(next); localStorage.setItem('shift180:checklist:' + day, JSON.stringify(next)); const pending = readChecklistPending(); pending[String(day)] = next; localStorage.setItem(checklistPendingKey, JSON.stringify(pending)); if (user && supabase) void syncProgress(user.id, done) }
+
+  function runCode() {
+    try {
+      setConsoleMessage('Exécution…')
+      setPreviewContent(code)
+      setConsoleMessage('Exécuté avec succès — voir Aperçu')
+    } catch (err) {
+      setConsoleMessage('Erreur : ' + (err instanceof Error ? err.message : String(err)))
+    }
+  }
+
   function mark(n: number) {
     const next = done.includes(n) ? done.filter(x => x !== n) : [...done, n].sort((a, b) => a - b)
     setDone(next); localStorage.setItem(progressKey, JSON.stringify(next))
@@ -486,26 +501,285 @@ export default function App() {
   const lessonBlocks = getLessonBlocks(lessonData?.lesson_content)
   const weekStart = Math.floor((currentDay - 1) / 7) * 7 + 1
   const visibleDays = monthView ? Array.from({ length: 30 }, (_, i) => (month - 1) * 30 + i + 1) : Array.from({ length: 7 }, (_, i) => Math.min(180, weekStart + i)).filter(n => n <= 180)
+  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
-  return <main className={dark ? 'shell dark' : 'shell'}>
+  // Settings components (macOS-style sidebar layout)
+  const SettingsGeneral = () => (
+    <div className="settings-section">
+      <h2>Général</h2>
+      <div className="setting-row">
+        <div><strong>Mode d'utilisation</strong><p>{user ? 'Compte synchronisé' : 'Progression conservée sur cet appareil'}</p></div>
+        <div className="switch"><button className={mode === 'offline' ? 'selected' : ''} onClick={() => void switchOffline()}>OFFLINE</button><button className={mode === 'account' ? 'selected' : ''} onClick={chooseAccount}>COMPTE</button></div>
+      </div>
+      <div className="setting-row">
+        <div><strong>{language === 'fr' ? 'Langue des messages' : 'Message language'}</strong><p>{language === 'fr' ? 'Les messages et erreurs de compte.' : 'Account messages and errors.'}</p></div>
+        <div className="switch"><button className={language === 'fr' ? 'selected' : ''} onClick={() => { setLanguage('fr'); localStorage.setItem('shift180:language', 'fr') }}>FR</button><button className={language === 'en' ? 'selected' : ''} onClick={() => { setLanguage('en'); localStorage.setItem('shift180:language', 'en') }}>EN</button></div>
+      </div>
+    </div>
+  )
+
+  const SettingsAppearance = () => (
+    <div className="settings-section">
+      <h2>Apparence</h2>
+      <div className="setting-row theme-setting">
+        <div><strong>Thème</strong><p>Choisis clair, sombre ou selon ton appareil.</p></div>
+        <div className="theme-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}>CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}>SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}>SYSTÈME</button></div>
+      </div>
+    </div>
+  )
+
+  const SettingsAccount = () => (
+    <div className="settings-section">
+      <h2>Compte</h2>
+      <button type="button" className="setting-row setting-row-action" onClick={() => setView('profile')}>
+        <div><strong>Profil</strong><p>Nom, statut de sauvegarde et providers.</p></div>
+        <span className="setting-action">OUVRIR</span>
+      </button>
+      <button type="button" className="setting-row setting-row-action" onClick={() => openCredits('settings')}>
+        <div><strong>Crédits</strong><p>Projet, développeur et ressources.</p></div>
+        <span className="setting-action">CONSULTER</span>
+      </button>
+    </div>
+  )
+
+  const SettingsAbout = () => (
+    <div className="settings-section">
+      <h2>À propos</h2>
+      <button type="button" className="setting-row setting-row-action" onClick={() => openReport()}>
+        <div><strong>Contact / Signalement</strong><p>Signaler un problème ou un dysfonctionnement.</p></div>
+        <span className="setting-action">SIGNALER</span>
+      </button>
+      <button type="button" className="setting-row setting-row-action" onClick={() => openCredits('settings')}>
+        <div><strong>À propos</strong><p>Shift180 appartient à Enflesh.</p></div>
+        <span className="setting-action">ENFLESH</span>
+      </button>
+    </div>
+  )
+
+  const shellClass = dark ? 'shell dark' : 'shell'
+  const sidebarCollapsedClass = isDesktop && !sidebarOpen ? ' sidebar-collapsed' : ''
+  return <main className={shellClass + sidebarCollapsedClass}>
+    {isDesktop && ['home', 'lesson', 'settings'].includes(view) && (
+      <aside className={`app-sidebar ${sidebarOpen ? 'open' : 'collapsed'}`} role="navigation" aria-label="Navigation principale">
+        <div className="sidebar-header">
+          <div className="brand" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /><span>SHIFT180</span></div>
+        </div>
+        <nav className="sidebar-nav">
+          <button className={view === 'home' ? 'active' : ''} onClick={() => setView('home')} title="Accueil">
+            <Home size={20} /><span>Accueil</span>
+          </button>
+          <button className={view === 'lesson' ? 'active' : ''} onClick={() => setView('lesson')} title="Cours">
+            <BookOpen size={20} /><span>Cours</span>
+          </button>
+          <button className={view === 'settings' ? 'active' : ''} onClick={() => setView('settings')} title="Paramètres">
+            <Settings size={20} /><span>Paramètres</span>
+          </button>
+        </nav>
+        <div className="sidebar-footer">
+          <button className="sidebar-toggle" onClick={() => setSidebarOpen(v => !v)} aria-label={sidebarOpen ? 'Réduire la barre latérale' : 'Étendre la barre latérale'}>
+            <ChevronLeft size={16} />
+          </button>
+        </div>
+      </aside>
+    )}
     {view === 'landing' && <section className="landing">
       <header className="top"><a className="brand global-brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer"><img src="/shift180-logo-concept.svg" alt="Shift180 — Enflesh" /></a><span>PROJET 001 · 2026—</span></header>
       <div className="landing-grid"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>180 jours.<br/><em>Un changement.</em></h1><p className="landing-copy">Un jour / Une leçon / Un aimant.<br/>Un parcours d’apprentissage construit par Enflesh.</p><div className="landing-links"><a href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><Github size={16}/> DÉPÔT DU PROJET</a><a href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer">GITHUB ENFLESH </a><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH </a><button onClick={() => openCredits('landing')}>CRÉDITS </button></div></div><div className="entry-panel"><small>CHOISIR UN MODE</small><button className="entry" onClick={() => setOfflineInfo(true)}><span>01</span><strong>Continuer hors ligne</strong><ChevronLeft className="entry-arrow" size={18}/></button><button className="entry" onClick={chooseAccount}><span>02</span><strong>Synchroniser avec un compte</strong><ChevronLeft className="entry-arrow" size={18}/></button><p>Ta progression locale peut être conservée lors du passage au compte.</p></div></div>
       <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
     </section>}
     {view === 'home' && <>
-      <header className="top"><div className="brand" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /> SHIFT180</div><button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
+      <header className="top"><div className="brand desktop-hidden" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /> SHIFT180</div><button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
       <section className="hero home-hero"><aside className="stat home-stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
       <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} onClick={() => { setDay(n); setView('lesson') }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : 'JOUR'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
-    {view === 'lesson' && <section className="lesson"><header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span><button className="theme-button" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button></header><div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div><h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>{courseMode === 'reading' ? <article><small>LECTURE / 01</small>{lessonLoading && <p>Chargement de la leçon…</p>}{!lessonLoading && lessonData ? <><h2>{lessonData.title}</h2>{lessonData.summary && <p>{lessonData.summary}</p>}{lessonBlocks.map((block, index) => { if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>; if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>; if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>; if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>; return null })}{lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}{lessonData.checklist.length > 0 && <div className="lesson-checklist"><small>POINTS DE VALIDATION</small>{lessonData.checklist.map(item => <label className="lesson-check-item" key={item.position}><input type="checkbox" checked={!!checkedChecklist[item.position]} onChange={() => toggleChecklistItem(item.position)}/><span>{item.label}</span></label>)}</div>}</> : !lessonLoading && <><h2>Le contenu arrive bientôt.</h2><p>Cette leçon n’est pas encore publiée. Le parcours est prêt à accueillir les cours, vidéos et validations du programme Shift180.</p></>}<hr/><label><input type="checkbox" checked={done.includes(day)} onChange={() => mark(day)}/> J’ai terminé cette leçon.</label><button className="primary" onClick={() => { if (!done.includes(day)) mark(day); setView('home') }}>VALIDER L’AIMANT <Check size={16}/></button></article> : <div className={previewFullscreen ? "ide-grid preview-fullscreen" : "ide-grid"}><section className="editor"><div className="editor-bar"><span>ÉDITEUR / {lessonData?.code_language?.toUpperCase() || 'NON CONFIGURÉ'}</span><button onClick={() => setConsoleMessage('L’exécution sera activée quand le langage de cette leçon sera défini.')}><Play size={14}/> RUN</button></div><textarea spellCheck={false} value={code} onChange={e => setCode(e.target.value)}/></section><section className="preview"><div className="editor-bar"><span>APERÇU</span><button type="button" className="preview-expand" onClick={() => setPreviewFullscreen(value => !value)} aria-label={previewFullscreen ? "Réduire l’aperçu" : "Afficher l’aperçu en plein écran"} title={previewFullscreen ? "Réduire" : "Plein écran"}>{previewFullscreen ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}<span>{previewFullscreen ? "RÉDUIRE" : "PLEIN ÉCRAN"}</span></button></div><div className="preview-body"><LockKeyhole size={20}/><p>Environnement de pratique</p><small>Le runtime sera configuré selon le langage de la leçon.</small></div><div className="console"><small>CONSOLE</small><p>{consoleMessage}</p></div></section></div>}</section>}
+    {view === 'lesson' && (
+    <section className={`lesson ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
+      {isDesktop ? (
+        <div className="lesson-content-wrapper">
+          <main className="lesson-main">
+            <header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span></header>
+            <button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button>
+            <div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div>
+            <h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>
+            {courseMode === 'reading' ? (
+              <article>
+                <small>LECTURE / 01</small>
+                {lessonLoading && <p>Chargement de la leçon…</p>}
+                {!lessonLoading && lessonData && (
+                  <>
+                    <h2>{lessonData.title}</h2>
+                    {lessonData.summary && <p>{lessonData.summary}</p>}
+                    {lessonBlocks.map((block, index) => {
+                      if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
+                      if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
+                      if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>;
+                      if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>;
+                      return null;
+                    })}
+                    {lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
+                    {lessonData.checklist.length > 0 && (
+                      <div className="lesson-checklist">
+                        <small>POINTS DE VALIDATION</small>
+                        {lessonData.checklist.map(item => (
+                          <label className="lesson-check-item" key={item.position}>
+                            <input type="checkbox" checked={!!checkedChecklist[item.position]} onChange={() => toggleChecklistItem(item.position)}/>
+                            <span>{item.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </article>
+            ) : (
+              <div className="ide-grid">
+                <div className="editor">
+                  <div className="editor-bar"><span>ÉDITEUR</span><button className="run-btn" onClick={() => runCode()} aria-label="Exécuter le code"><Play size={14}/><span>Exécuter</span></button></div>
+                  <textarea value={code} onChange={e => setCode(e.target.value)} placeholder="// Ton espace de pratique" spellCheck="false" />
+                </div>
+                <div className="preview">
+                  <div className="preview-body">
+                    {previewContent ? (
+                      <>
+                        <iframe 
+                          srcDoc={previewContent}
+                          style={{ width: '100%', height: '100%', border: 'none', background: 'white' }}
+                          title="Aperçu du code"
+                        />
+                        {previewFullscreen ? (
+                          <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button>
+                        ) : (
+                          <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {!previewFullscreen && <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>}
+                        {lessonData && lessonData.starter_code && !code.trim() ? <p>{lessonData.starter_code}</p> : <p>Résultat de l'exécution…</p>}
+                      </>
+                    )}
+                  </div>
+                  <div className="console"><small>CONSOLE</small><p>{consoleMessage}</p></div>
+                </div>
+              </div>
+            )}
+          </main>
+          {courseMode === 'reading' && (
+            <aside className="lesson-aside" aria-label="Navigation du cours">
+              <nav className="lesson-nav" aria-label="Jours du mois">
+                <h3>Navigation</h3>
+                <div className="lesson-nav-list">
+                  {visibleDays.map(n => (
+                    <button key={n} className={'lesson-nav-item ' + (done.includes(n) ? 'done ' : '') + (n === day ? 'active' : '')} onClick={() => setDay(n)}>
+                      <span className="day-num">{String(n).padStart(3, '0')}</span>
+                      <span className="day-status">{done.includes(n) ? '✓ Validé' : 'Jour'}</span>
+                    </button>
+                  ))}
+                </div>
+              </nav>
+              <div className="lesson-progress-card">
+                <h3>Progression</h3>
+                <div className="lesson-progress-stat"><span>Jours validés</span><strong>{String(total).padStart(3, '0')}</strong></div>
+                <div className="lesson-progress-stat"><span>Mois actuel</span><strong>{String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')} / 06</strong></div>
+                <div className="lesson-progress-stat"><span>Série</span><strong>{consecutive} jours</strong></div>
+              </div>
+            </aside>
+          )}
+        </div>
+      ) : (
+    <div className="lesson-mobile">
+      <header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span><button className="theme-button" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button></header>
+      <div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div>
+      <h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>
+      {courseMode === 'reading' ? (
+        <article>
+          <small>LECTURE / 01</small>
+          {lessonLoading && <p>Chargement de la leçon…</p>}
+          {!lessonLoading && lessonData && (
+            <>
+              <h2>{lessonData.title}</h2>
+              {lessonData.summary && <p>{lessonData.summary}</p>}
+              {lessonBlocks.map((block, index) => {
+                if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
+                if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
+                if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>;
+                if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>;
+                return null;
+              })}
+              {lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
+              {lessonData.checklist.length > 0 && (
+                <div className="lesson-checklist">
+                  <small>POINTS DE VALIDATION</small>
+                  {lessonData.checklist.map(item => (
+                    <label className="lesson-check-item" key={item.position}>
+                      <input type="checkbox" checked={!!checkedChecklist[item.position]} onChange={() => toggleChecklistItem(item.position)}/>
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </article>
+      ) : (
+        <div className="ide-grid">
+          <div className="editor">
+            <div className="editor-bar"><span>ÉDITEUR</span><button onClick={() => setPreviewFullscreen(true)} className="preview-expand"><Maximize2 size={14}/><span>Plein écran</span></button></div>
+            <textarea value={code} onChange={e => setCode(e.target.value)} placeholder="// Ton espace de pratique" spellCheck="false" />
+          </div>
+          <div className="preview">
+            <div className="preview-body">
+              {previewFullscreen ? <button onClick={() => setPreviewFullscreen(false)} className="preview-expand"><Minimize2 size={14}/><span>Quitter le plein écran</span></button> : null}
+              {lessonData && lessonData.starter_code && !code.trim() ? <p>{lessonData.starter_code}</p> : <p>Résultat de l'exécution…</p>}
+            </div>
+            <div className="console"><small>CONSOLE</small><p>{consoleMessage}</p></div>
+          </div>
+        </div>
+      )}
+    </div>
+  )}
+</section>)}
     {view === 'auth' && <section className="lesson"><button className="back" onClick={() => setView(authFrom)}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">COMPTE ENFLESH</p><h1>{authMode === 'signup' ? 'Créer un compte' : 'Connexion'}<em>.</em></h1><article className="auth-card">{authMode === 'signup' && <div className="email-start">PARCOURS E-MAIL · ÉTAPE {authStep} / 4</div>}{authMode === 'signup' ? <form className="auth-form" noValidate onSubmit={submitAuth}><small>ÉTAPE {authStep} / 4</small>{authStep === 1 && <label>Nom et prénom<input required autoComplete="name" value={fullName} onChange={e => { setFullName(e.target.value); setAuthMessage('') }}/></label>}{authStep === 2 && <label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label>}{authStep === 3 && <><label>Mot de passe<input type="password" required minLength={6} autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setAuthMessage('') }}/></label><label>Confirmer le mot de passe<input type="password" required minLength={6} value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setAuthMessage('') }}/></label></>}{authStep === 4 && <p>Tout y est, accéder. Ton compte conservera ta progression et la synchronisera entre tes appareils.</p>}<button className="primary" disabled={busy}>{busy ? 'EN COURS…' : authStep < 4 ? 'CONTINUER' : 'TOUT Y EST, ACCÉDER'}</button></form> : <form className="auth-form" noValidate onSubmit={submitAuth}><label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label><label>Mot de passe<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'SE CONNECTER'}</button></form>}{authMessage && <p role="status" className="auth-message">{authMessage}</p>}<div className="provider-list"><small>OU CONTINUER AVEC</small><button onClick={() => void providerLogin('google')}><ExternalLink size={15}/> GOOGLE</button><button onClick={() => void providerLogin('github')}><Github size={15}/> GITHUB</button></div><button className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthStep(1); setAuthMessage('') }}>{authMode === 'login' ? 'Créer un compte par e-mail' : 'Déjà un compte ? Se connecter'}</button></article></section>}
     {view === 'profile' && <section className="lesson"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">ESPACE PERSONNEL</p><h1>Profil<em>.</em></h1><article className="profile-card"><div className="avatar">{(avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture) ? <img src={avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt="" /> : user?.user_metadata?.full_name?.slice(0,1) || user?.email?.slice(0,1) || 'S'}</div><h2>{user?.user_metadata?.full_name || user?.email || 'Utilisateur hors ligne'}</h2>{user && <label className="avatar-upload">CHANGER LA PHOTO<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={busy}/></label>}{user && <><button className="text-button" onClick={() => { setProfileName(user.user_metadata?.full_name || ''); setProfileEdit(v => !v); setAuthMessage('') }}>{profileEdit ? 'ANNULER' : 'MODIFIER LE PROFIL'}</button>{profileEdit && <form className="auth-form profile-edit" noValidate onSubmit={saveProfile}><label>Nom complet<input required value={profileName} onChange={e => { setProfileName(e.target.value); setAuthMessage('') }}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'ENREGISTRER'}</button></form>}</>}<p>Statut de sauvegarde : <strong>{user ? 'Synchronisation par compte' : 'Cache local / Offline'}</strong></p>{!user && <button className="primary profile-signin" onClick={chooseAccount}>SE CONNECTER À UN COMPTE</button>}{user && <><p>Adresse : {user.email}</p><p>Authentification : {user.app_metadata?.provider || 'Compte Enflesh'}</p><button className={'primary link-provider ' + (hasProvider('google') ? 'provider-linked' : '')} disabled={busy || hasProvider('google')} onClick={() => void providerLogin('google', true)}>{hasProvider('google') ? 'GOOGLE LIÉ' : 'LIER GOOGLE'}</button><button className={'primary link-provider ' + (hasProvider('github') ? 'provider-linked' : '')} disabled={busy || hasProvider('github')} onClick={() => void providerLogin('github', true)}>{hasProvider('github') ? 'GITHUB LIÉ' : 'LIER GITHUB'}</button>{authMessage && <p className="auth-message">{authMessage}</p>}</>}{user && <button className="primary profile-signout" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button>}<button className="text-button" onClick={() => setView('settings')}>PARAMÈTRES DU COMPTE</button></article></section>}
-    {view === 'settings' && <section className="lesson"><h1>Paramètres<em>.</em></h1><article><div className="setting-row"><div><strong>Mode d’utilisation</strong><p>{user ? 'Compte synchronisé' : 'Progression conservée sur cet appareil'}</p></div><div className="switch"><button className={mode === 'offline' ? 'selected' : ''} onClick={() => void switchOffline()}>OFFLINE</button><button className={mode === 'account' ? 'selected' : ''} onClick={chooseAccount}>COMPTE</button></div></div><div className="setting-row theme-setting"><div><strong>Thème</strong><p>Choisis clair, sombre ou selon ton appareil.</p></div><div className="theme-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}>CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}>SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}>SYSTÈME</button></div></div><div className="setting-row"><div><strong>{language === 'fr' ? 'Langue des messages' : 'Message language'}</strong><p>{language === 'fr' ? 'Les messages et erreurs de compte.' : 'Account messages and errors.'}</p></div><div className="switch"><button className={language === 'fr' ? 'selected' : ''} onClick={() => { setLanguage('fr'); localStorage.setItem('shift180:language', 'fr') }}>FR</button><button className={language === 'en' ? 'selected' : ''} onClick={() => { setLanguage('en'); localStorage.setItem('shift180:language', 'en') }}>EN</button></div></div><button type="button" className="setting-row setting-row-action" onClick={() => setView('profile')}><div><strong>Profil</strong><p>Nom, statut de sauvegarde et providers.</p></div><span className="setting-action">OUVRIR</span></button><button type="button" className="setting-row setting-row-action" onClick={() => openCredits('settings')}><div><strong>Crédits</strong><p>Projet, développeur et ressources.</p></div><span className="setting-action">CONSULTER</span></button><button type="button" className="setting-row setting-row-action" onClick={openReport}><div><strong>Contact / Signalement</strong><p>Signaler un problème ou un dysfonctionnement.</p></div><span className="setting-action">SIGNALER</span></button><button type="button" className="setting-row setting-row-action" onClick={() => openCredits('settings')}><div><strong>À propos</strong><p>Shift180 appartient à Enflesh.</p></div><span className="setting-action">ENFLESH</span></button>{user && <button className="primary" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button>}</article></section>}
-    {view === 'report' && <section className="lesson report-page"><button className="back" onClick={() => setView('settings')}><ChevronLeft size={16}/> RETOUR AUX PARAMÈTRES</button><p className="eyebrow">ENFLESH / CONTACT</p><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required autoComplete="name" value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
+    {view === 'settings' && <section className="settings-view">
+  {isDesktop ? (
+    <div className="settings-container">
+      <nav className="settings-sidebar" aria-label="Catégories de paramètres">
+        <button className={settingsCategory === 'general' ? 'active' : ''} onClick={() => setSettingsCategory('general')}>
+          <span>Général</span>
+        </button>
+        <button className={settingsCategory === 'appearance' ? 'active' : ''} onClick={() => setSettingsCategory('appearance')}>
+          <span>Apparence</span>
+        </button>
+        <button className={settingsCategory === 'account' ? 'active' : ''} onClick={() => setSettingsCategory('account')}>
+          <span>Compte</span>
+        </button>
+        <button className={settingsCategory === 'about' ? 'active' : ''} onClick={() => setSettingsCategory('about')}>
+          <span>À propos</span>
+        </button>
+      </nav>
+      <div className="settings-content">
+        <header className="settings-header"><h1>Paramètres</h1></header>
+        {settingsCategory === 'general' && <SettingsGeneral />}
+        {settingsCategory === 'appearance' && <SettingsAppearance />}
+        {settingsCategory === 'account' && <SettingsAccount />}
+        {settingsCategory === 'about' && <SettingsAbout />}
+      </div>
+    </div>
+  ) : (
+    <article className="settings-mobile">
+      <h1>Paramètres<em>.</em></h1>
+      <SettingsGeneral />
+      <SettingsAppearance />
+      <SettingsAccount />
+      <SettingsAbout />
+    </article>
+  )}
+</section>}{view === 'report' && <section className="lesson report-page"><button className="back" onClick={() => setView('settings')}><ChevronLeft size={16}/> RETOUR AUX PARAMÈTRES</button><p className="eyebrow">ENFLESH / CONTACT</p><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required autoComplete="name" value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
     {view === 'credits' && <section className="lesson"><header className="course-header"><button className="back" onClick={returnFromCredits}><ChevronLeft size={16}/> RETOUR</button></header><p className="eyebrow">ENFLESH / PROJET 001</p><h1>Crédits<em>.</em></h1><article><h2>Shift180</h2><p>Un jour / Une leçon / Un aimant. Shift180 est un projet d’apprentissage développé et porté par Enflesh.</p><div className="setting-row"><strong>Organisation</strong><span>ENFLESH</span></div><div className="setting-row"><strong>Développeur</strong><a href="https://github.com/emmanuelbilombosilaho" target="_blank" rel="noreferrer">GITHUB </a></div><div className="setting-row"><strong>Code du projet</strong><button onClick={() => setGithubChoice(true)}>GITHUB </button></div><p>Les crédits des ressources pédagogiques seront ajoutés au fur et à mesure de la publication du programme.</p></article></section>}
-    <>{['home','lesson','settings'].includes(view) && <nav className={'dock dock-' + view}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/><span>ACCUEIL</span></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/><span>COURS</span></button></div><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>}</>
+    {!isDesktop && ['home','lesson','settings'].includes(view) && <nav className={'dock dock-' + view}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/><span>ACCUEIL</span></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/><span>COURS</span></button></div><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>}
     {showThemePicker && <div className="modal-backdrop" onClick={() => setShowThemePicker(false)}><section className="modal theme-picker-modal" onClick={e => e.stopPropagation()}><small>APPARENCE / THÈME</small><h2>Choisir un thème</h2><div className="theme-picker-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}><Sun size={18}/> CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}><Moon size={18}/> SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}><Settings size={18}/> SYSTÈME</button></div><button className="text-button" onClick={() => setShowThemePicker(false)}>FERMER</button></section></div>}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Le mode hors ligne conserve tes validations dans le cache local. Tu peux passer au mode compte plus tard sans perdre ta progression.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     

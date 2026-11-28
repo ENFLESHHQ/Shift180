@@ -147,6 +147,7 @@ export type Database = {
       user_day_progress: {
         Row: {
           checklist_state: Json
+          code: string | null
           completed_at: string | null
           learning_day_id: string
           notes: string | null
@@ -155,6 +156,7 @@ export type Database = {
         }
         Insert: {
           checklist_state?: Json
+          code?: string | null
           completed_at?: string | null
           learning_day_id: string
           notes?: string | null
@@ -163,6 +165,7 @@ export type Database = {
         }
         Update: {
           checklist_state?: Json
+          code?: string | null
           completed_at?: string | null
           learning_day_id?: string
           notes?: string | null
