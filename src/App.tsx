@@ -160,6 +160,7 @@ export default function App() {
   const [previewContent, setPreviewContent] = useState<string>('')
   const [graphOpen, setGraphOpen] = useState(false)
   const [glossaryTerm, setGlossaryTerm] = useState<GlossaryTerm | null>(null)
+  const [globalGlossary, setGlobalGlossary] = useState<Record<string, string>>({})
   const [offlineInfo, setOfflineInfo] = useState(false)
   const [githubChoice, setGithubChoice] = useState(false)
   const [syncInfo, setSyncInfo] = useState(false)
@@ -287,7 +288,28 @@ export default function App() {
       window.removeEventListener('pageshow', onPageShow)
     }
   }, [])
-
+  // Load global glossary at startup
+  useEffect(() => {
+    const loadGlobalGlossary = async () => {
+      try {
+        const response = await fetch('/content/shift180-source/glossary.json')
+        if (response.ok) {
+          const glossary = await response.json()
+          // Convert array format to record for fast lookup
+          const glossaryRecord: Record<string, string> = {}
+          for (const [term, data] of Object.entries(glossary)) {
+            if (data && typeof data === 'object' && 'definition' in data) {
+              glossaryRecord[term.toLowerCase()] = data.definition as string
+            }
+          }
+          setGlobalGlossary(glossaryRecord)
+        }
+      } catch (error) {
+        console.warn('Failed to load global glossary:', error)
+      }
+    }
+    loadGlobalGlossary()
+  }, [])
   // Wait until the restored lesson is rendered before returning to its exact position.
   useEffect(() => {
     if (sessionStorage.getItem('shift180:resume-state') !== '1') return
@@ -628,7 +650,17 @@ export default function App() {
   const detailPath = progressPath(done, 520, 145)
   const lessonBlocks = getLessonBlocks(lessonData?.lesson_content)
   const lessonHtml = getLessonHtml(lessonData?.lesson_content)
-  const lessonGlossary = getLessonGlossary(lessonData?.lesson_content)
+  const lessonSpecificGlossary = getLessonGlossary(lessonData?.lesson_content)
+  // Merge global glossary with lesson-specific glossary (lesson-specific takes precedence)
+  const lessonGlossary = [
+    ...Object.entries(globalGlossary).map(([term, definition]) => ({ term, definition })),
+    ...lessonSpecificGlossary
+  ].reduce((acc, item) => {
+    if (!acc.some(existing => existing.term.toLowerCase() === item.term.toLowerCase())) {
+      acc.push(item)
+    }
+    return acc
+  }, [] as GlossaryTerm[])
   const lessonVideos = (lessonData?.video_resources ?? []) as LessonVideo[]
   const selectedVideo = lessonVideos.find(video => video.videoId === selectedVideoId && /^[A-Za-z0-9_-]{6,}$/.test(video.videoId))
   const lessonVideoSection = lessonVideos.length > 0 ? (
