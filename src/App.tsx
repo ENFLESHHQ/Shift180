@@ -1,13 +1,13 @@
 import { createElement, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
-import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, Download, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, publicContentClient, supabaseConfigured } from './lib/supabase'
 import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStatus, getFailedSyncCount, checkAndEvictIfNeeded, listCachedLessonDays, removeCachedLesson, clearAllCachedLessons } from './lib/lessonCache'
 import type { CachedLesson } from './lib/lessonCache'
 import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove, getUserScope } from './lib/storage'
 
-type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'credits' | 'report'
+type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
 type AuthMode = 'login' | 'signup'
 type GlossaryTerm = { term: string; definition: string }
 type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items?: string[]; term?: string; definition?: string }
@@ -914,33 +914,6 @@ ${code}
           <div className="switch"><button onClick={() => { void checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) }) }}>{storageQuota.percentage > 80 ? 'Nettoyer le cache' : 'OK'}</button></div>
         </div>
       )}
-      <div className="setting-row">
-        <div><strong>Téléchargements hors-ligne</strong><p>Choisis les cours à garder disponibles sans connexion.</p></div>
-        <div className="switch">
-          <button className="download-all-btn" onClick={() => void downloadAllLessons()}>{allPublishedDays.length === cachedDays.size ? 'Tout est téléchargé' : 'Tout télécharger'}</button>
-          <button className="clear-all-btn" onClick={() => void clearAllLessons()}>Tout supprimer</button>
-        </div>
-      </div>
-      <div className="downloads-list">
-        {allPublishedDays.map(day => {
-          const isCached = cachedDays.has(day.day_number)
-          const isDownloading = downloadingDays.has(day.day_number)
-          return (
-            <div key={day.day_number} className="download-item">
-              <span className="download-day">{String(day.day_number).padStart(3, '0')}</span>
-              <span className="download-title">{day.title}</span>
-              <span className="download-status">{isCached ? '✓ Hors-ligne' : isDownloading ? '⟳ Téléchargement…' : 'Non téléchargé'}</span>
-              <button
-                className={`download-btn ${isCached ? 'remove' : 'add'} ${isDownloading ? 'busy' : ''}`}
-                onClick={isCached ? () => void removeLesson(day.day_number) : () => void downloadLesson(day.day_number)}
-                disabled={isDownloading}
-              >
-                {isCached ? 'Supprimer' : isDownloading ? '…' : 'Télécharger'}
-              </button>
-            </div>
-          )
-        })}
-      </div>
     </div>
   )
 
@@ -1340,7 +1313,53 @@ ${code}
         </article>
       </section>
     )}
-    {!isDesktop && ['home','lesson','settings'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/><span>ACCUEIL</span></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/><span>COURS</span></button></div><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>}
+    {view === 'downloads' && (
+      <section className="lesson downloads-page">
+        <header className="course-header"><button className="back" onClick={() => setView('settings')}>← RETOUR</button></header>
+        <p className="eyebrow">ENFLESH / PROJET 001</p>
+        <h1>Téléchargements hors-ligne<em>.</em></h1>
+        <article className="downloads-content">
+          {storageQuota && (
+            <div className="setting-row">
+              <div><strong>Stockage utilisé</strong><p>{Math.round(storageQuota.percentage)}% ({Math.round(storageQuota.usage / 1024)} Ko / {Math.round(storageQuota.quota / 1024)} Ko)</p></div>
+              <div className="switch"><button onClick={() => { void checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) }) }}>{storageQuota.percentage > 80 ? 'Nettoyer le cache' : 'OK'}</button></div>
+            </div>
+          )}
+          <div className="setting-row">
+            <div><strong>Cours disponibles hors-ligne</strong><p>{cachedDays.size} sur {allPublishedDays.length} leçon{allPublishedDays.length > 1 ? 's' : ''} téléchargé{allPublishedDays.length > 1 ? 's' : ''}.</p></div>
+            <div className="switch">
+              <button className="download-all-btn" onClick={() => void downloadAllLessons()} disabled={allPublishedDays.length === cachedDays.size || downloadingDays.size > 0}>
+                {allPublishedDays.length === cachedDays.size ? 'Tout est téléchargé' : 'Tout télécharger'}
+              </button>
+              <button className="clear-all-btn" onClick={() => void clearAllLessons()} disabled={cachedDays.size === 0}>
+                Tout supprimer
+              </button>
+            </div>
+          </div>
+          <div className="downloads-list">
+            {allPublishedDays.map(day => {
+              const isCached = cachedDays.has(day.day_number)
+              const isDownloading = downloadingDays.has(day.day_number)
+              return (
+                <div key={day.day_number} className="download-item">
+                  <span className="download-day">{String(day.day_number).padStart(3, '0')}</span>
+                  <span className="download-title">{day.title}</span>
+                  <span className="download-status">{isCached ? '✓ Hors-ligne' : isDownloading ? '⟳ Téléchargement…' : 'Non téléchargé'}</span>
+                  <button
+                    className={`download-btn ${isCached ? 'remove' : 'add'} ${isDownloading ? 'busy' : ''}`}
+                    onClick={isCached ? () => void removeLesson(day.day_number) : () => void downloadLesson(day.day_number)}
+                    disabled={isDownloading}
+                  >
+                    {isCached ? 'Supprimer' : isDownloading ? '…' : 'Télécharger'}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </article>
+      </section>
+    )}
+    {!isDesktop && ['home','lesson','settings','downloads'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : view === 'downloads' ? 'dock-downloads' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : view === 'downloads' ? 'downloads-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/><span>ACCUEIL</span></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/><span>COURS</span></button></div><button className={'dock-downloads ' + (view === 'downloads' ? 'selected' : '')} onClick={() => setView('downloads')} aria-label="Téléchargements hors-ligne"><Download size={18}/><span>HORS-LIGNE</span></button><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>}
     {showThemePicker && <div className="modal-backdrop" onClick={() => setShowThemePicker(false)}><section className="modal theme-picker-modal" onClick={e => e.stopPropagation()}><small>APPARENCE / THÈME</small><h2>Choisir un thème</h2><div className="theme-picker-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}><Sun size={18}/> CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}><Moon size={18}/> SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}><Settings size={18}/> SYSTÈME</button></div><button className="text-button" onClick={() => setShowThemePicker(false)}>FERMER</button></section></div>}
     {lockedDayNotice !== null && <div className="modal-backdrop" onClick={() => setLockedDayNotice(null)}><section className="modal locked-day-modal" role="dialog" aria-modal="true" aria-labelledby="locked-day-title" onClick={e => e.stopPropagation()}><small>PARCOURS / JOUR {String(lockedDayNotice).padStart(3, '0')}</small><h2 id="locked-day-title">Ce jour est encore verrouillé.</h2><p>Pour accéder au jour {lockedDayNotice}, termine d’abord le jour {Math.max(1, lockedDayNotice - 1)}. Dès qu’il est validé, le jour suivant se débloque immédiatement.</p><button className="primary" onClick={() => { const previous = Math.max(1, lockedDayNotice - 1); setDay(previous); setView('lesson'); setLockedDayNotice(null) }}>ALLER AU JOUR {String(Math.max(1, lockedDayNotice - 1)).padStart(3, '0')}</button><button className="text-button" onClick={() => setLockedDayNotice(null)}>FERMER</button></section></div>}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
