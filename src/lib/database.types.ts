@@ -87,6 +87,7 @@ export type Database = {
           title: string
           updated_at: string
           video_url: string | null
+          video_resources: Json
         }
         Insert: {
           code_language?: string | null
@@ -102,6 +103,7 @@ export type Database = {
           title: string
           updated_at?: string
           video_url?: string | null
+          video_resources?: Json
         }
         Update: {
           code_language?: string | null
@@ -117,6 +119,7 @@ export type Database = {
           title?: string
           updated_at?: string
           video_url?: string | null
+          video_resources?: Json
         }
         Relationships: []
       }
@@ -187,7 +190,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_access_learning_day: { Args: { p_day_number: number }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
