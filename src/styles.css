@@ -939,11 +939,10 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
  .lesson-rich-content table,.lesson-rich-content tbody,.lesson-rich-content thead{display:block;width:100%}
  .lesson-rich-content thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
  .lesson-rich-content tr{display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin:0 0 14px;border:1px solid var(--line);background:var(--paper)}
- .lesson-rich-content td{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);font-size:calc(12px * var(--lesson-scale,1));min-width:0}
-.lesson-rich-content td::before{content:attr(data-label);font-size:10px;font-weight:700;letter-spacing:.03em;color:var(--muted);flex:0 0 minmax(90px,36%);max-width:36%;overflow-wrap:anywhere;flex-shrink:0}
+ .lesson-rich-content td{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);font-size:calc(12px * var(--lesson-scale,1));min-width:0}
+.lesson-rich-content td::before{content:attr(data-label);font-size:10px;font-weight:700;letter-spacing:.03em;color:var(--muted);width:32%;max-width:32%;min-width:80px;flex:0 0 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
 .lesson-rich-content td > * { flex:1; min-width:0; overflow-wrap: anywhere; word-break: normal; hyphens: auto; text-indent: 0; }
- .lesson-rich-content td:last-child{border-bottom:0}
- .lesson-rich-content td:before{content:attr(data-label);font-size:10px;font-weight:700;letter-spacing:.03em;color:var(--muted);overflow-wrap:anywhere}
+.lesson-rich-content td:last-child{border-bottom:0}
   
  .lesson-rich-content th{display:none}
  .lesson-tools{right:max(10px,env(safe-area-inset-right,0px));gap:3px}
