@@ -1,4 +1,5 @@
 export type CachedChecklistItem = { position: number; label: string; required: boolean }
+export type CachedVideoResource = { channel: 'g' | 'v'; title: string; videoId: string }
 export type CachedLesson = {
   id: string
   day_number: number
@@ -6,6 +7,7 @@ export type CachedLesson = {
   summary: string | null
   lesson_content: unknown
   video_url: string | null
+  video_resources: CachedVideoResource[]
   code_language: string | null
   starter_code: string | null
   expected_output: string | null
