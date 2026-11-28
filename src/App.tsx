@@ -636,7 +636,7 @@ export default function App() {
       <div className="lesson-video-chips">
         {lessonVideos.map(video => /^[A-Za-z0-9_-]{6,}$/.test(video.videoId) ? <button type="button" key={video.videoId} className={'lesson-video-chip ' + (selectedVideoId === video.videoId ? 'selected' : '')} onClick={() => setSelectedVideoId(video.videoId)}><small>{video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'}</small><span>{video.title}</span></button> : null)}
       </div>
-      {selectedVideo && <div className="lesson-video-selected"><p><strong>{selectedVideo.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + selectedVideo.videoId} title={selectedVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a className="youtube-button" href={'https://www.youtube.com/watch?v=' + selectedVideo.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE ↗</a></div>}
+      {selectedVideo && <div className="lesson-video-selected"><p><strong>{selectedVideo.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + selectedVideo.videoId} title={selectedVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a className="youtube-button" href={'https://www.youtube.com/watch?v=' + selectedVideo.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE</a></div>}
     </section>
   ) : null
   const completionDates = readCompletionDates()
@@ -776,7 +776,7 @@ export default function App() {
                       if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>;
                       return null;
                     })}
-                    {lessonGlossary.length > 0 && <section className="lesson-glossary"><h3>Lexique du jour</h3>{lessonGlossary.map(term => <p key={term.term}><button className="glossary-word" onClick={() => setGlossaryTerm(term)}>{term.term}</button> — {term.definition}</p>)}</section>}
+                    
                     {lessonVideoSection}
                     {lessonVideos.length === 0 && lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
                     {lessonData.checklist.length > 0 && (
@@ -792,7 +792,7 @@ export default function App() {
                     )}
                     <div className="lesson-completion">
                       {!dayAccessible && <p>Le jour {String(day).padStart(3, '0')} se débloquera le lendemain de la validation du jour précédent.</p>}
-                      <button type="button" disabled={done.includes(day) || !dayAccessible || !checklistComplete} onClick={() => mark(day)}>{done.includes(day) ? 'JOUR VALIDÉ ✓' : 'VALIDER LE JOUR'}</button>
+                      <button type="button" disabled={done.includes(day) || !dayAccessible || !checklistComplete} onClick={() => mark(day)}>{done.includes(day) ? 'JOUR VALIDÉ' : 'VALIDER LE JOUR'}</button>
                     </div>
                   </>
                 )}
@@ -878,7 +878,7 @@ export default function App() {
                 if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>;
                 return null;
               })}
-              {lessonGlossary.length > 0 && <section className="lesson-glossary"><h3>Lexique du jour</h3>{lessonGlossary.map(term => <p key={term.term}><button className="glossary-word" onClick={() => setGlossaryTerm(term)}>{term.term}</button> — {term.definition}</p>)}</section>}
+              
               {lessonVideoSection}
               {lessonVideos.length === 0 && lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
               {lessonData.checklist.length > 0 && (
