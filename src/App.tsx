@@ -54,7 +54,7 @@ function renderSafeLessonHtml(html: string): ReactNode {
 const completionDatesKey = 'shift180:completed-at'
 function readCompletionDates(): Record<string, string> { try { return JSON.parse(localStorage.getItem(completionDatesKey) || '{}') as Record<string, string> } catch { return {} } }
 function localDateStamp(value: Date): string { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Brazzaville', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value); const part = (type: string) => parts.find(item => item.type === type)?.value ?? '00'; return part('year') + '-' + part('month') + '-' + part('day') }
-function canAccessCourseDay(dayNumber: number, completedDays: number[], completionDates: Record<string, string>, todayStamp = localDateStamp(new Date())): boolean {
+function canAccessCourseDay(dayNumber: number, completedDays: number[], completionDates: Record<string, string>, _todayStamp = localDateStamp(new Date())): boolean {
   if (completedDays.includes(dayNumber) || dayNumber === 1) return true
   if (dayNumber < 1 || dayNumber > 180 || !completedDays.includes(dayNumber - 1)) return false
   return true
