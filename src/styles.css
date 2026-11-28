@@ -915,7 +915,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .lesson-video-selected .youtube-button { display: inline-flex; align-items: center; min-height: 42px; margin-top: .7rem; padding: .65rem 1rem; background: #e62117; color: #fff; font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
 
 
-/* Responsive course tables: readable row-cards on phones. */
+/* Responsive tables: scrollable horizontally on mobile/tablet like Excel */
 .lesson-rich-content{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .lesson-rich-content table{display:table;width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse}
 .lesson-rich-content th,.lesson-rich-content td{white-space:normal;overflow-wrap:anywhere;word-break:normal}
@@ -930,6 +930,75 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .lesson article p,.lesson article li,.lesson .lesson-rich-content p,.lesson .lesson-rich-content li,.lesson .lesson-rich-content td,.lesson .lesson-rich-content th,.lesson .lesson-glossary p{font-size:calc(1em * var(--lesson-scale,1));}
 .lesson article h2,.lesson .lesson-rich-content h2{font-size:calc(34px * var(--lesson-scale,1));max-width:100%;overflow-wrap:anywhere}
 .lesson .lesson-rich-content h3{font-size:calc(22px * var(--lesson-scale,1));}
+
+/* Scrollable table wrapper - horizontal scroll like Excel on mobile/tablet */
+.table-wrapper{
+  width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  margin:1rem 0;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--paper);
+  /* Scroll indicator */
+  position:relative;
+}
+.table-wrapper::after{
+  content:'';
+  position:absolute;
+  bottom:0;
+  right:0;
+  width:40px;
+  height:100%;
+  background:linear-gradient(to left, var(--paper), transparent);
+  pointer-events:none;
+  opacity:0.6;
+}
+.table-wrapper:focus-within::after{opacity:0}
+.table-wrapper table{
+  width:max-content;
+  min-width:100%;
+  table-layout:auto;
+}
+.table-wrapper th,.table-wrapper td{
+  white-space:nowrap;
+  padding:.55rem .7rem;
+  border:1px solid var(--line);
+  text-align:left;
+  min-width:max-content;
+}
+.table-wrapper thead th{
+  background:var(--card);
+  font-weight:700;
+  position:sticky;
+  top:0;
+  z-index:1;
+}
+.table-wrapper tbody tr:nth-child(even){background:var(--card)}
+.table-wrapper tbody tr:hover{background:color-mix(in srgb, var(--ink) 3%, transparent)}
+
+/* Auto-wrap tables in .lesson-rich-content on mobile/tablet */
+@media(max-width:1023px){
+  .lesson-rich-content table:not(.no-wrap){
+    display:block;
+    width:100%;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .lesson-rich-content table:not(.no-wrap) thead th{
+    position:sticky;
+    left:0;
+    z-index:2;
+    background:var(--card);
+  }
+  .lesson-rich-content table:not(.no-wrap) tbody td:first-child{
+    position:sticky;
+    left:0;
+    z-index:1;
+    background:var(--paper);
+  }
+}
 .lesson-tools{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:12;display:flex;align-items:center;gap:5px}
 .lesson-tools .theme-fixed,.lesson-tools .text-size-button{position:static!important;min-width:38px;min-height:42px;margin:0!important;padding:8px!important;display:inline-flex;align-items:center;justify-content:center;background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--ink)!important;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .lesson-tools .text-size-button:disabled{opacity:.35;cursor:default}
