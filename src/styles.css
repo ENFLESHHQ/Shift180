@@ -552,3 +552,57 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 @media (min-width: 1024px) {
   .desktop-hidden { display: none !important; }
 }
+
+
+/* Shift180 responsive pass: lesson IDE on tablet and phone */
+@media (max-width: 1023px) {
+  .lesson-mobile { min-width: 0; width: 100%; }
+  .lesson-mobile .ide-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .lesson-mobile .editor,
+  .lesson-mobile .preview { min-width: 0; width: 100%; min-height: 320px; }
+  .lesson-mobile .editor textarea { min-height: 220px; width: 100%; }
+  .lesson-mobile .preview-body { position: relative; min-height: 280px; padding: 16px; }
+  .lesson-mobile .preview-body iframe { display: block; width: 100%; height: 100%; min-height: 280px; border: 0; background: #fff; }
+  .lesson-mobile .preview-body:has(iframe) { align-items: stretch; justify-content: stretch; padding: 0; }
+  .lesson-mobile .preview-body:has(iframe) iframe { flex: 1; }
+  .lesson-mobile .run-btn { flex: 0 0 auto; min-height: 36px; }
+  .lesson-mobile .editor-bar { gap: 12px; }
+  .lesson-mobile .preview-fullscreen-btn { position: absolute; top: 10px; right: 10px; z-index: 5; }
+  .lesson-mobile .preview-fullscreen-close { position: absolute; top: 10px; left: 10px; z-index: 6; }
+}
+@media (max-width: 759px) {
+  .lesson-mobile .course-switch { margin-top: 26px; }
+  .lesson-mobile .ide-grid { gap: 12px; }
+  .lesson-mobile .editor,
+  .lesson-mobile .preview { min-height: 280px; }
+  .lesson-mobile .editor textarea { min-height: 190px; padding: 14px; font-size: 12px; }
+  .lesson-mobile .preview-body { min-height: 250px; }
+  .lesson-mobile .preview-body iframe { min-height: 250px; }
+  .lesson-mobile .editor-bar { padding: 10px; }
+  .lesson-mobile .run-btn { padding: 8px 10px; font-size: 9px; }
+  .lesson-mobile .preview-fullscreen-btn,
+  .lesson-mobile .preview-fullscreen-close { min-height: 40px; padding: 10px 12px; }
+  .lesson-mobile .preview-fullscreen .preview { min-height: 100dvh; }
+}
+
+/* Tablet settings: category rail + one focused settings panel (760–1023px). */
+@media (max-width: 1023px) and (min-width: 760px) {
+  .settings-view { max-width: 100%; }
+  .settings-container { display: grid !important; grid-template-columns: 170px minmax(0, 1fr); gap: 0; min-height: calc(100dvh - 150px); border: 1px solid var(--line); }
+  .settings-sidebar { display: flex; flex-direction: column; gap: 0; padding: 12px 0; border-right: 1px solid var(--line); background: transparent; }
+  .settings-sidebar button { width: 100%; min-height: 52px; padding: 12px 14px; border: 0; border-left: 3px solid transparent; background: transparent; color: var(--ink); text-align: left; font-size: 12px; }
+  .settings-sidebar button.active { border-left-color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); font-weight: 600; }
+  .settings-content { display: block; min-width: 0; max-width: none; padding: 24px clamp(20px, 3vw, 36px); }
+  .settings-header { margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .settings-header h1 { margin: 0; font-size: clamp(24px, 3vw, 30px); letter-spacing: -.04em; }
+  .settings-section { display: flex; flex-direction: column; gap: 18px; }
+  .settings-section h2 { margin: 0 0 10px; font-size: 11px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+  .settings-mobile { display: none !important; }
+  .settings-container .setting-row { gap: 16px; }
+  .settings-container .theme-options { flex-wrap: wrap; }
+}
+/* At phone widths keep the compact, vertically grouped settings view. */
+@media (max-width: 759px) {
+  .settings-container { display: none !important; }
+  .settings-mobile { display: block !important; }
+}
