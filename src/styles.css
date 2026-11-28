@@ -372,7 +372,7 @@ button,a,label{user-select:none;-webkit-user-select:none}
 .dock.dock-lesson:before{transform:translate3d(97px,0,0);width:94px}
 .dock.dock-downloads:before{transform:translate3d(194px,0,0);width:94px}
 .dock.dock-page-settings:before{transform:translate3d(291px,0,0);width:94px}
-.dock-switch{padding:0;gap:3px;position:relative;z-index:1}
+.dock-switch{display:flex;padding:0;gap:3px;position:relative;z-index:1}
 .dock-switch:before{display:none!important}
 .dock-switch button{width:94px;height:58px;background:transparent!important}
 .dock .dock-downloads{position:relative;z-index:1;height:58px;width:94px;min-width:94px;background:transparent!important}
