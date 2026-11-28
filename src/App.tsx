@@ -78,7 +78,9 @@ function getLessonBlocks(content: unknown): LessonBlock[] {
 }
 function renderGlossaryText(text: string, terms: GlossaryTerm[], open: (term: GlossaryTerm) => void): ReactNode {
   if (!terms.length) return text
-  const pattern = new RegExp('(?<![\\p{L}\\p{N}_])(' + terms.map(term => term.term.split(' ').join('\\s+')).join('|') + ')(?![\\p{L}\\p{N}_])', 'giu')
+  // Sort terms by length (longest first) so longer terms match first (e.g., "HTML5" before "HTML")
+  const sortedTerms = [...terms].sort((a, b) => b.term.length - a.term.length)
+  const pattern = new RegExp('(?<![\\p{L}\\p{N}_])(' + sortedTerms.map(term => term.term.split(' ').join('\\s+')).join('|') + ')(?![\\p{L}\\p{N}_])', 'giu')
   return text.split(pattern).map((part, index) => {
     const found = terms.find(term => term.term.toLowerCase() === part.toLowerCase())
     return found ? <button type="button" key={index} className="glossary-word" onClick={() => open(found)}>{part}</button> : part
