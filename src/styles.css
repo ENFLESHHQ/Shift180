@@ -332,10 +332,10 @@ button,a,label{user-select:none;-webkit-user-select:none}
 .course-header .theme-fixed{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}
 
 @media (min-width: 1024px) {
-  .back{left:calc(280px + max(16px,env(safe-area-inset-left,0px)));transition:left .3s cubic-bezier(.22,.8,.22,1)}
-  .shell.sidebar-collapsed .back{left:calc(72px + max(16px,env(safe-area-inset-left,0px)))}
-  .course-header .back{left:calc(280px + max(16px,env(safe-area-inset-left,0px)));transition:left .3s cubic-bezier(.22,.8,.22,1)}
-  .shell.sidebar-collapsed .course-header .back{left:calc(72px + max(16px,env(safe-area-inset-left,0px)))}
+  .shell.has-sidebar .back{left:calc(280px + max(16px,env(safe-area-inset-left,0px)));transition:left .3s cubic-bezier(.22,.8,.22,1)}
+  .shell.has-sidebar.sidebar-collapsed .back{left:calc(72px + max(16px,env(safe-area-inset-left,0px)))}
+  .shell.has-sidebar .course-header .back{left:calc(280px + max(16px,env(safe-area-inset-left,0px)));transition:left .3s cubic-bezier(.22,.8,.22,1)}
+  .shell.has-sidebar.sidebar-collapsed .course-header .back{left:calc(72px + max(16px,env(safe-area-inset-left,0px)))}
   .theme-fixed{right:max(16px,env(safe-area-inset-right,0px))}
 }
 @media (max-width: 760px){
@@ -367,23 +367,23 @@ button,a,label{user-select:none;-webkit-user-select:none}
 
 /* Shared navigation selection rail: one continuous fill across all three tabs. */
 .dock{padding:5px;gap:3px;isolation:isolate;position:fixed}
-.dock:before{content:'';position:absolute;left:5px;top:5px;width:94px;height:58px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
-.dock.dock-home:before{transform:translate3d(0,0,0);width:94px}
-.dock.dock-lesson:before{transform:translate3d(97px,0,0);width:94px}
-.dock.dock-downloads:before{transform:translate3d(194px,0,0);width:94px}
-.dock.dock-page-settings:before{transform:translate3d(291px,0,0);width:94px}
+.dock:before{content:'';position:absolute;left:5px;top:5px;width:80px;height:58px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
+.dock.dock-home:before{transform:translate3d(0,0,0);width:80px}
+.dock.dock-lesson:before{transform:translate3d(83px,0,0);width:80px}
+.dock.dock-downloads:before{transform:translate3d(166px,0,0);width:80px}
+.dock.dock-page-settings:before{transform:translate3d(249px,0,0);width:80px}
 .dock-switch{display:flex;padding:0;gap:3px;position:relative;z-index:1}
 .dock-switch:before{display:none!important}
-.dock-switch button{width:94px;height:58px;background:transparent!important}
-.dock .dock-downloads{position:relative;z-index:1;height:58px;width:94px;min-width:94px;background:transparent!important}
-.dock .dock-settings{position:relative;z-index:1;height:58px;width:94px;min-width:94px;background:transparent!important}
+.dock-switch button{width:80px;height:58px;background:transparent!important}
+.dock .dock-downloads{position:relative;z-index:1;height:58px;width:80px;min-width:80px;background:transparent!important}
+.dock .dock-settings{position:relative;z-index:1;height:58px;width:80px;min-width:80px;background:transparent!important}
 .dock button.selected{background:transparent!important;color:var(--paper)!important}
 .dock-settings.selected,.dock-downloads.selected{background:transparent!important}
-@media(max-width:760px){
+@media(max-width:1023px){
  /* Keep the tablet navigation language on phones: compact floating frame,
     four equal tabs, and the same animated active tile. */
  .dock{
-   width:min(395px,calc(100vw - 24px));
+   width:min(262px,calc(100vw - 24px));
    padding:5px;
    gap:0;
    bottom:calc(12px + env(safe-area-inset-bottom,0px));
@@ -396,13 +396,14 @@ button,a,label{user-select:none;-webkit-user-select:none}
    height:58px;
    transform:translate3d(0,0,0);
    transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);
+   will-change:transform,width;
  }
  .dock.dock-home:before{transform:translate3d(0,0,0);width:calc((100% - 19px)/4)}
  .dock.dock-lesson:before{transform:translate3d(calc(100% + 3px),0,0);width:calc((100% - 19px)/4)}
  .dock.dock-downloads:before{transform:translate3d(calc(200% + 6px),0,0);width:calc((100% - 19px)/4)}
  .dock.dock-page-settings:before{transform:translate3d(calc(300% + 9px),0,0);width:calc((100% - 19px)/4)}
- .dock-switch{display:flex;padding:0;gap:3px;justify-content:space-between;width:100%}
- .dock-switch button{flex:1;min-width:0;width:auto!important;height:58px!important;padding:0!important;justify-content:center}
+ .dock-switch{display:flex;padding:0;gap:0;justify-content:space-between;width:100%}
+ .dock-switch button{flex:1;min-width:0;width:25%!important;height:58px!important;padding:0!important;justify-content:center}
  .dock-switch button svg{width:18px;height:18px}
  .shell{overflow-x:hidden}
 }
@@ -524,8 +525,8 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 
 @media (min-width: 1024px) {
   /* Shift main content right to make room for sidebar */
-  .shell { padding-left: calc(280px + 32px); }
-  .shell.sidebar-collapsed { padding-left: calc(72px + 32px); }
+  .shell.has-sidebar { padding-left: calc(280px + 32px); }
+  .shell.has-sidebar.sidebar-collapsed { padding-left: calc(72px + 32px); }
 
   /* Sidebar */
   .app-sidebar {
@@ -1147,4 +1148,135 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
   .download-item{gap:6px}
   .download-title{font-size:10px}
   .download-btn{padding:3px 8px;font-size:9px}
+}
+
+/* Adaptive layout safeguards for narrow, touch and high-density screens. */
+.shell { width: 100%; }
+.shell > *,
+.shell section,
+.shell article,
+.lesson-content-wrapper,
+.lesson-main,
+.lesson-rich-content,
+.settings-view,
+.settings-container,
+.settings-content,
+.credits-content,
+.downloads-content { min-width: 0; }
+.months,
+.days,
+.ide-grid { min-width: 0; }
+.month,
+.day { min-width: 0; }
+.setting-row > :first-child { min-width: 0; }
+.setting-row .switch,
+.setting-row .theme-options { max-width: 100%; }
+.lesson h1,
+.hero h1,
+.landing h1,
+.settings-header h1 { overflow-wrap: anywhere; }
+img,
+video,
+iframe { max-width: 100%; }
+
+.switch button,
+.theme-options button { min-height: 44px; }
+.auth-form input,
+.auth-form textarea,
+.profile-edit input { min-width: 0; }
+
+@media (max-width: 759px) {
+  .settings-mobile .settings-section > .setting-row:not(.theme-setting) {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .settings-mobile .settings-section > .setting-row:not(.theme-setting) > :first-child {
+    flex: 1 1 100%;
+  }
+  .settings-mobile .setting-row-action > div:first-child {
+    flex: 1 1 180px;
+  }
+  .downloads-page .setting-row:not(.theme-setting) {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .downloads-page .setting-row:not(.theme-setting) > :first-child {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .settings-mobile .setting-row .switch button,
+  .settings-mobile .theme-options button {
+    min-height: 44px;
+  }
+  .auth-form input,
+  .auth-form textarea,
+  .profile-edit input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .auth-form textarea { min-height: 120px; }
+  .modal {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+  .download-item {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    align-items: center;
+  }
+  .download-title { min-width: 0; }
+  .download-status {
+    grid-column: 2;
+    flex: initial;
+    min-width: 0;
+    width: auto;
+  }
+  .download-btn {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin-left: 0;
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 359px) {
+  .settings-mobile .settings-section > .setting-row:not(.theme-setting) > :first-child {
+    flex-basis: 100%;
+  }
+  .download-status { font-size: 9px; }
+  .download-btn { padding-inline: 6px; font-size: 8px; }
+}
+
+@media (min-width: 760px) and (max-width: 1023px) {
+  .settings-container { grid-template-columns: minmax(150px, 21%) minmax(0, 1fr); }
+  .settings-content { padding-inline: clamp(18px, 3vw, 32px); }
+  .lesson-mobile .course-header { flex-wrap: wrap; row-gap: 12px; }
+  .months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .month { min-height: 140px; padding: 18px 14px 14px; }
+  .days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+}
+
+@media (min-width: 1024px) {
+  .lesson-content-wrapper { grid-template-columns: minmax(0, 1fr) minmax(240px, 280px); }
+  .ide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-container { grid-template-columns: minmax(200px, 220px) minmax(0, 1fr); }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (pointer: coarse) {
+  .sidebar-nav button,
+  .settings-sidebar button,
+  .day,
+  .dock button,
+  .setting-row-action,
+  .entry,
+  .primary,
+  .provider-list button,
+  .download-btn,
+  .download-all-btn,
+  .clear-all-btn { min-height: 44px; }
 }

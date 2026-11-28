@@ -27,7 +27,12 @@ const safeLessonAttrs = new Set('class id role aria-label aria-hidden viewBox xm
 function renderSafeLessonHtml(html: string, terms: GlossaryTerm[], open: (term: GlossaryTerm) => void): ReactNode {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   const renderNode = (node: Node, key: string, allowGlossary = true): ReactNode => {
-    if (node.nodeType === Node.TEXT_NODE) return allowGlossary && terms.length ? renderGlossaryText(node.textContent || '', terms, open) : node.textContent
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent || ''
+      const parentTag = node.parentElement?.tagName.toLowerCase()
+      if (!text.trim() && ['table', 'thead', 'tbody', 'tfoot', 'tr'].includes(parentTag || '')) return null
+      return allowGlossary && terms.length ? renderGlossaryText(text, terms, open) : text
+    }
     if (node.nodeType !== Node.ELEMENT_NODE) return null
     const el = node as Element, tag = el.tagName.toLowerCase()
     if (tag === 'script' || tag === 'style') return el.parentElement && (el.parentElement.tagName.toLowerCase() === 'pre' || el.parentElement.tagName.toLowerCase() === 'code') ? el.outerHTML : createElement('pre', { key, className: 'lesson-source' }, createElement('code', null, el.outerHTML))
@@ -184,6 +189,7 @@ export default function App() {
   const [downloadingDays, setDownloadingDays] = useState<Set<number>>(new Set())
   const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'account' | 'about'>('general')
   const [profileFrom, setProfileFrom] = useState<View>('home')
+  const [downloadsFrom, setDownloadsFrom] = useState<View>('settings')
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => { const saved = localGet('theme', null); return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system' })
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const [showThemePicker, setShowThemePicker] = useState(false)
@@ -669,6 +675,8 @@ ${code}
 
   function openCredits(from: View) { setCreditsFrom(from); setView('credits') }
   function returnFromCredits() { setView(creditsFrom) }
+  function openDownloads(from: View) { setDownloadsFrom(from); setView('downloads') }
+  function returnFromDownloads() { setView(downloadsFrom) }
   function openReport() { setReportName(user?.user_metadata?.full_name || ''); setReportEmail(user?.email || ''); setReportText(''); setReportImage(null); setReportStatus(''); setReportWebsite(''); setView('report') }
   function chooseOffline() { setMode('offline'); localSet(modeKey, 'offline', user?.id ?? null); setOfflineInfo(false); setView('home') }
   function chooseAccount() { setAuthFrom(view); setAuthMode('login'); setAuthStep(1); setAuthMessage(''); setView('auth') }
@@ -955,10 +963,11 @@ ${code}
     </div>
   )
 
-  const shellClass = dark ? 'shell dark' : 'shell'
-  const sidebarCollapsedClass = isDesktop && !sidebarOpen ? ' sidebar-collapsed' : ''
+  const hasDesktopSidebar = isDesktop && ['home', 'lesson', 'settings'].includes(view)
+  const shellClass = (dark ? 'shell dark' : 'shell') + (hasDesktopSidebar ? ' has-sidebar' : '')
+  const sidebarCollapsedClass = hasDesktopSidebar && !sidebarOpen ? ' sidebar-collapsed' : ''
   return <main className={shellClass + sidebarCollapsedClass}>
-    {isDesktop && ['home', 'lesson', 'settings'].includes(view) && (
+    {hasDesktopSidebar && (
       <aside className={`app-sidebar ${sidebarOpen ? 'open' : 'collapsed'}`} role="navigation" aria-label="Navigation principale">
         <div className="sidebar-header">
           <div className="brand" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /><span>SHIFT180</span></div>
@@ -970,7 +979,7 @@ ${code}
           <button className={view === 'lesson' ? 'active' : ''} onClick={() => setView('lesson')} title="Cours">
             <BookOpen size={20} /><span>Cours</span>
           </button>
-          <button className={view === 'downloads' ? 'active' : ''} onClick={() => setView('downloads')} title="Téléchargements hors-ligne">
+          <button className={view === 'downloads' ? 'active' : ''} onClick={() => openDownloads(view)} title="Téléchargements hors-ligne">
             <Download size={20} /><span>Hors-ligne</span>
           </button>
           <button className={view === 'settings' ? 'active' : ''} onClick={() => setView('settings')} title="Paramètres">
@@ -1318,7 +1327,7 @@ ${code}
     )}
     {view === 'downloads' && (
       <section className="lesson downloads-page">
-        <header className="course-header"><button className="back" onClick={() => setView('settings')}>← RETOUR</button></header>
+        <header className="course-header"><button className="back" onClick={returnFromDownloads}>← RETOUR</button></header>
         <p className="eyebrow">ENFLESH / PROJET 001</p>
         <h1>Téléchargements hors-ligne<em>.</em></h1>
         <article className="downloads-content">
@@ -1362,7 +1371,7 @@ ${code}
         </article>
       </section>
     )}
-    {!isDesktop && ['home','lesson','settings','downloads'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : view === 'downloads' ? 'dock-downloads' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : view === 'downloads' ? 'downloads-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/></button><button className={'dock-downloads ' + (view === 'downloads' ? 'selected' : '')} onClick={() => setView('downloads')} aria-label="Téléchargements hors-ligne"><Download size={18}/></button><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></div></nav>}
+    {!isDesktop && isTablet && ['home','lesson','settings','downloads'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : view === 'downloads' ? 'dock-downloads' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : view === 'downloads' ? 'downloads-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/></button><button className={'dock-downloads ' + (view === 'downloads' ? 'selected' : '')} onClick={() => openDownloads(view)} aria-label="Téléchargements hors-ligne"><Download size={18}/></button><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></div></nav>}
     {showThemePicker && <div className="modal-backdrop" onClick={() => setShowThemePicker(false)}><section className="modal theme-picker-modal" onClick={e => e.stopPropagation()}><small>APPARENCE / THÈME</small><h2>Choisir un thème</h2><div className="theme-picker-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}><Sun size={18}/> CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}><Moon size={18}/> SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}><Settings size={18}/> SYSTÈME</button></div><button className="text-button" onClick={() => setShowThemePicker(false)}>FERMER</button></section></div>}
     {lockedDayNotice !== null && <div className="modal-backdrop" onClick={() => setLockedDayNotice(null)}><section className="modal locked-day-modal" role="dialog" aria-modal="true" aria-labelledby="locked-day-title" onClick={e => e.stopPropagation()}><small>PARCOURS / JOUR {String(lockedDayNotice).padStart(3, '0')}</small><h2 id="locked-day-title">Ce jour est encore verrouillé.</h2><p>Pour accéder au jour {lockedDayNotice}, termine d’abord le jour {Math.max(1, lockedDayNotice - 1)}. Dès qu’il est validé, le jour suivant se débloque immédiatement.</p><button className="primary" onClick={() => { const previous = Math.max(1, lockedDayNotice - 1); setDay(previous); setView('lesson'); setLockedDayNotice(null) }}>ALLER AU JOUR {String(Math.max(1, lockedDayNotice - 1)).padStart(3, '0')}</button><button className="text-button" onClick={() => setLockedDayNotice(null)}>FERMER</button></section></div>}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
