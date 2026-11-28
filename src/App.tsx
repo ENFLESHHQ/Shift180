@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
@@ -10,6 +10,42 @@ type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'c
 type AuthMode = 'login' | 'signup'
 type GlossaryTerm = { term: string; definition: string }
 type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items?: string[]; term?: string; definition?: string }
+type LessonVideo = { channel: 'g' | 'v'; title: string; videoId: string }
+function getLessonHtml(content: unknown): string | null { return content && typeof content === 'object' && 'html' in content && typeof (content as { html?: unknown }).html === 'string' ? (content as { html: string }).html : null }
+function getLessonGlossary(content: unknown): GlossaryTerm[] { return content && typeof content === 'object' && 'glossary' in content && Array.isArray((content as { glossary?: unknown }).glossary) ? (content as { glossary: GlossaryTerm[] }).glossary : [] }
+const safeLessonTags = new Set('div p h1 h2 h3 h4 h5 h6 small strong b em i u s br hr ul ol li table thead tbody tfoot tr th td pre code blockquote figure figcaption details summary a svg rect circle ellipse line polyline polygon path text tspan g'.split(' '))
+const safeLessonAttrs = new Set('class id role aria-label aria-hidden viewBox xmlns width height fill stroke stroke-width stroke-linecap stroke-linejoin opacity transform x y x1 y1 x2 y2 cx cy r rx ry d points text-anchor font-size font-weight colspan rowspan scope align'.split(' '))
+function renderSafeLessonHtml(html: string): ReactNode {
+  const parsed = new DOMParser().parseFromString(html, 'text/html')
+  const renderNode = (node: Node, key: string): ReactNode => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent
+    if (node.nodeType !== Node.ELEMENT_NODE) return null
+    const el = node as Element, tag = el.tagName.toLowerCase()
+    if (tag === 'script' || tag === 'style') return el.parentElement && (el.parentElement.tagName.toLowerCase() === 'pre' || el.parentElement.tagName.toLowerCase() === 'code') ? el.outerHTML : null
+    const children = Array.from(el.childNodes).map((child, i) => renderNode(child, key + '-' + i))
+    if (!safeLessonTags.has(tag)) return children
+    const props: Record<string, unknown> = { key }
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase(), value = attr.value
+      if (name.startsWith('on') || name === 'style') continue
+      if (name === 'href') { if (/^(https?:|mailto:|#)/i.test(value)) { props.href = value; props.target = '_blank'; props.rel = 'noreferrer noopener' }; continue }
+      if (!safeLessonAttrs.has(name)) continue
+      const propName = name === 'class' ? 'className' : name === 'stroke-width' ? 'strokeWidth' : name === 'stroke-linecap' ? 'strokeLinecap' : name === 'stroke-linejoin' ? 'strokeLinejoin' : name === 'text-anchor' ? 'textAnchor' : name === 'font-size' ? 'fontSize' : name === 'font-weight' ? 'fontWeight' : name === 'colspan' ? 'colSpan' : name === 'rowspan' ? 'rowSpan' : name
+      props[propName] = value
+    }
+    return createElement(tag, props, ...children)
+  }
+  return Array.from(parsed.body.childNodes).map((node, i) => renderNode(node, String(i)))
+}
+const completionDatesKey = 'shift180:completed-at'
+function readCompletionDates(): Record<string, string> { try { return JSON.parse(localStorage.getItem(completionDatesKey) || '{}') as Record<string, string> } catch { return {} } }
+function localDateStamp(value: Date): string { return value.getFullYear() + '-' + String(value.getMonth() + 1).padStart(2, '0') + '-' + String(value.getDate()).padStart(2, '0') }
+function canAccessCourseDay(dayNumber: number, completedDays: number[], completionDates: Record<string, string>): boolean {
+  if (completedDays.includes(dayNumber) || dayNumber === 1) return true
+  if (dayNumber < 1 || dayNumber > 180 || !completedDays.includes(dayNumber - 1)) return false
+  const previousDate = completionDates[String(dayNumber - 1)]
+  return !!previousDate && localDateStamp(new Date(previousDate)) < localDateStamp(new Date())
+}
 function getLessonBlocks(content: unknown): LessonBlock[] {
   if (Array.isArray(content)) return content as LessonBlock[]
   if (content && typeof content === 'object' && 'blocks' in content) {
@@ -149,7 +185,7 @@ export default function App() {
     for (const [dayNumber, completed] of Object.entries(pending)) { const n = Number(dayNumber); if (completed) mergedSet.add(n); else mergedSet.delete(n) }
     const merged = [...mergedSet].sort((a, b) => a - b)
     setDone(merged); localStorage.setItem(progressKey, JSON.stringify(merged))
-    const payload = merged.flatMap(n => { const id = idByDay.get(n); const checklist_state = pendingChecklist[String(n)] ?? serverChecklistByDay.get(n) ?? readChecklistState(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: serverCompletedAtByDay.get(n) ?? new Date().toISOString(), checklist_state: checklist_state as any, updated_at: new Date().toISOString() }] : [] })
+    const payload = merged.flatMap(n => { const id = idByDay.get(n); const checklist_state = pendingChecklist[String(n)] ?? serverChecklistByDay.get(n) ?? readChecklistState(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: readCompletionDates()[String(n)] ?? serverCompletedAtByDay.get(n) ?? new Date().toISOString(), checklist_state: checklist_state as any, updated_at: new Date().toISOString() }] : [] })
     const checklistPayload = Object.entries(pendingChecklist).flatMap(([dayNumber, state]) => { const n = Number(dayNumber); if (mergedSet.has(n)) return []; const id = idByDay.get(n); return id ? [{ user_id: userId, learning_day_id: id, completed_at: null, checklist_state: state as any, updated_at: new Date().toISOString() }] : [] })
     const incompleteIds = Object.entries(pending).flatMap(([dayNumber, completed]) => { if (completed) return []; const id = idByDay.get(Number(dayNumber)); return id ? [id] : [] })
     let syncFailed = false
@@ -304,7 +340,7 @@ export default function App() {
       if (cached && !cancelled) { setLessonData(cached); setCode(sessionStorage.getItem('shift180:editor-code:' + day) ?? cached.starter_code ?? '// Ton espace de pratique\n') }
       if (supabase && navigator.onLine) {
         try {
-          const { data } = await supabase.from('learning_days').select('id, day_number, title, summary, lesson_content, video_url, code_language, starter_code, expected_output').eq('day_number', day).eq('published', true).maybeSingle()
+          const { data } = await supabase.from('learning_days').select('id, day_number, title, summary, lesson_content, video_url, video_resources, code_language, starter_code, expected_output').eq('day_number', day).eq('published', true).maybeSingle()
           if (data) {
             const { data: checklist } = await supabase.from('learning_checklist_items').select('position, label, required').eq('learning_day_id', data.id).order('position')
             const lesson = { ...data, checklist: checklist ?? [] } as CachedLesson
@@ -340,7 +376,13 @@ export default function App() {
   }
 
   function mark(n: number) {
-    const next = done.includes(n) ? done.filter(x => x !== n) : [...done, n].sort((a, b) => a - b)
+    if (done.includes(n) || !canAccessCourseDay(n, done, readCompletionDates())) return
+    const required = lessonData?.checklist.filter(item => item.required) ?? []
+    if (required.some(item => !checkedChecklist[item.position])) return
+    const completionDates = readCompletionDates()
+    completionDates[String(n)] = new Date().toISOString()
+    localStorage.setItem(completionDatesKey, JSON.stringify(completionDates))
+    const next = [...done, n].sort((a, b) => a - b)
     setDone(next); localStorage.setItem(progressKey, JSON.stringify(next))
     const pending = readPending(); pending[String(n)] = next.includes(n); localStorage.setItem(pendingKey, JSON.stringify(pending))
     if (user && supabase) void syncProgress(user.id, next)
@@ -492,13 +534,20 @@ export default function App() {
   }
 
   const total = done.length
-  const currentDay = Math.min(180, Math.max(1, Math.max(0, ...done) + 1))
+  let currentDay = 1; while (currentDay <= 180 && done.includes(currentDay)) currentDay = Math.min(180, currentDay + 1)
   const doneSet = new Set(done)
   let consecutive = 0
   for (let n = Math.max(0, ...done); n > 0 && doneSet.has(n); n--) consecutive++
   const miniPath = progressPath(done, 260, 42)
   const detailPath = progressPath(done, 520, 145)
   const lessonBlocks = getLessonBlocks(lessonData?.lesson_content)
+  const lessonHtml = getLessonHtml(lessonData?.lesson_content)
+  const lessonGlossary = getLessonGlossary(lessonData?.lesson_content)
+  const lessonVideos = (lessonData?.video_resources ?? []) as LessonVideo[]
+  const completionDates = readCompletionDates()
+  const dayAccessible = canAccessCourseDay(day, done, completionDates)
+  const requiredChecklist = lessonData?.checklist.filter(item => item.required) ?? []
+  const checklistComplete = requiredChecklist.every(item => !!checkedChecklist[item.position])
   const weekStart = Math.floor((currentDay - 1) / 7) * 7 + 1
   const visibleDays = monthView ? Array.from({ length: 30 }, (_, i) => (month - 1) * 30 + i + 1) : Array.from({ length: 7 }, (_, i) => Math.min(180, weekStart + i)).filter(n => n <= 180)
   const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1280)
@@ -606,7 +655,7 @@ export default function App() {
       <header className="top"><div className="brand desktop-hidden" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /> SHIFT180</div><button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
       <section className="hero home-hero"><aside className="stat home-stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
-      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} onClick={() => { setDay(n); setView('lesson') }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : 'JOUR'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
+      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} disabled={!canAccessCourseDay(n, done, completionDates)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) { setDay(n); setView('lesson') } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
     {view === 'lesson' && (
     <section className={`lesson ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
@@ -625,14 +674,16 @@ export default function App() {
                   <>
                     <h2>{lessonData.title}</h2>
                     {lessonData.summary && <p>{lessonData.summary}</p>}
-                    {lessonBlocks.map((block, index) => {
+                    {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml)}</div> : lessonBlocks.map((block, index) => {
                       if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
                       if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
                       if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>;
                       if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>;
                       return null;
                     })}
-                    {lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
+                    {lessonGlossary.length > 0 && <section className="lesson-glossary"><h3>Lexique du jour</h3>{lessonGlossary.map(term => <p key={term.term}><button className="glossary-word" onClick={() => setGlossaryTerm(term)}>{term.term}</button> — {term.definition}</p>)}</section>}
+                    {lessonVideos.length > 0 && <section className="lesson-videos"><h3>Vidéos complémentaires</h3>{lessonVideos.map((video, index) => /^[A-Za-z0-9_-]{6,}$/.test(video.videoId) ? <div className="lesson-video" key={video.videoId}><p><small>{video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'}</small><strong>{video.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + video.videoId} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a href={'https://www.youtube.com/watch?v=' + video.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE ↗</a></div> : null)}</section>}
+                    {lessonVideos.length === 0 && lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
                     {lessonData.checklist.length > 0 && (
                       <div className="lesson-checklist">
                         <small>POINTS DE VALIDATION</small>
@@ -644,6 +695,10 @@ export default function App() {
                         ))}
                       </div>
                     )}
+                    <div className="lesson-completion">
+                      {!dayAccessible && <p>Le jour {String(day).padStart(3, '0')} se débloquera le lendemain de la validation du jour précédent.</p>}
+                      <button type="button" disabled={done.includes(day) || !dayAccessible || !checklistComplete} onClick={() => mark(day)}>{done.includes(day) ? 'JOUR VALIDÉ ✓' : 'VALIDER LE JOUR'}</button>
+                    </div>
                   </>
                 )}
               </article>
@@ -692,7 +747,7 @@ export default function App() {
                 <h3>Navigation</h3>
                 <div className="lesson-nav-list">
                   {visibleDays.map(n => (
-                    <button key={n} className={'lesson-nav-item ' + (done.includes(n) ? 'done ' : '') + (n === day ? 'active' : '')} onClick={() => setDay(n)}>
+                    <button key={n} className={'lesson-nav-item ' + (done.includes(n) ? 'done ' : '') + (n === day ? 'active' : '')} disabled={!canAccessCourseDay(n, done, completionDates)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) setDay(n) }}>
                       <span className="day-num">{String(n).padStart(3, '0')}</span>
                       <span className="day-status">{done.includes(n) ? '✓ Validé' : 'Jour'}</span>
                     </button>
