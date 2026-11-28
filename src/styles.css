@@ -951,7 +951,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
  .lesson-text-size-4 article,.lesson-text-size-4 .lesson-rich-content{font-size:1.2em}
  .lesson article{padding:16px}
  .lesson article h2,.lesson .lesson-rich-content h2{font-size:calc(27px * var(--lesson-scale,1))}
-  /* Fix bold/strong text rendering on mobile - prevent deformation */
+  /* Fix bold/strong text rendering on mobile - prevent deformation AND overlap */
   .lesson-rich-content b,
   .lesson-rich-content strong {
     font-weight: 700 !important;
@@ -964,6 +964,9 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     overflow-wrap: normal !important;
     hyphens: none !important;
     white-space: normal;
+    /* Ensure proper spacing after bold text to avoid overlap */
+    display: inline;
+    margin-right: 0.15em;
   }
   .lesson-rich-content p b,
   .lesson-rich-content p strong,
@@ -980,6 +983,8 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     overflow-wrap: normal !important;
     hyphens: none !important;
     white-space: normal;
+    display: inline;
+    margin-right: 0.15em;
   }
   /* Ensure bold text inside any inline element doesn't break */
   .lesson-rich-content * b,
@@ -987,6 +992,8 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     word-break: keep-all !important;
     overflow-wrap: normal !important;
     hyphens: none !important;
+    display: inline;
+    margin-right: 0.15em;
   }
 }
 
