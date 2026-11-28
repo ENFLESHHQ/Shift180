@@ -817,3 +817,9 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .day:disabled,.lesson-nav-item:disabled { opacity: .38; cursor: not-allowed; }
 
 .course-access-note { margin: -.35rem 0 1rem; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+
+.lesson-rich-content img { max-width: 100%; height: auto; border-radius: 10px; }
+.lesson-rich-content audio { display: block; width: 100%; max-width: 100%; margin: .75rem 0; }
+.lesson-rich-content .lesson-source { white-space: pre-wrap; overflow-wrap: anywhere; padding: .8rem; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.lesson-rich-content button { cursor: default; }
+.lesson-rich-content input,.lesson-rich-content select,.lesson-rich-content textarea { max-width: 100%; }
