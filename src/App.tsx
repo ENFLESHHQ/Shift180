@@ -766,7 +766,7 @@ export default function App() {
                 {!lessonLoading && lessonData && (
                   <>
                     <h2>{lessonData.title}</h2>
-                    {lessonData.summary && !/^Cours détaillé du jour \\d+, importé depuis Shift180 personnel\\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
+                    {lessonData.summary && !/^Cours détaillé du jour \d+, importé depuis Shift180 personnel\\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
                     {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml)}</div> : lessonBlocks.map((block, index) => {
                       if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
                       if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
@@ -868,7 +868,7 @@ export default function App() {
           {!lessonLoading && lessonData && (
             <>
               <h2>{lessonData.title}</h2>
-              {lessonData.summary && !/^Cours détaillé du jour \\d+, importé depuis Shift180 personnel\\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
+              {lessonData.summary && !/^Cours détaillé du jour \d+, importé depuis Shift180 personnel\\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
               {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml)}</div> : lessonBlocks.map((block, index) => {
                 if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
                 if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
