@@ -13,27 +13,33 @@ type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items
 type LessonVideo = { channel: 'g' | 'v'; title: string; videoId: string }
 function getLessonHtml(content: unknown): string | null { return content && typeof content === 'object' && 'html' in content && typeof (content as { html?: unknown }).html === 'string' ? (content as { html: string }).html : null }
 function getLessonGlossary(content: unknown): GlossaryTerm[] { return content && typeof content === 'object' && 'glossary' in content && Array.isArray((content as { glossary?: unknown }).glossary) ? (content as { glossary: GlossaryTerm[] }).glossary : [] }
-const safeLessonTags = new Set('div p h1 h2 h3 h4 h5 h6 small strong b em i u s br hr ul ol li table thead tbody tfoot tr th td pre code blockquote figure figcaption details summary a svg rect circle ellipse line polyline polygon path text tspan g'.split(' '))
-const safeLessonAttrs = new Set('class id role aria-label aria-hidden viewBox xmlns width height fill stroke stroke-width stroke-linecap stroke-linejoin opacity transform x y x1 y1 x2 y2 cx cy r rx ry d points text-anchor font-size font-weight colspan rowspan scope align'.split(' '))
+const safeLessonTags = new Set('div p h1 h2 h3 h4 h5 h6 small strong b em i u s sup br hr ul ol li table thead tbody tfoot tr th td pre code blockquote figure figcaption details summary a svg rect circle ellipse line polyline polygon path text tspan g article aside main nav header footer section label button input textarea select option audio source img'.split(' '))
+const safeLessonAttrs = new Set('class id role aria-label aria-hidden viewBox xmlns width height fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray marker-end opacity transform x y x1 y1 x2 y2 cx cy r rx ry d points text-anchor font-size font-weight colspan rowspan scope align alt src type name value placeholder rows cols min max step checked disabled controls selected loading title data-tab for'.split(' '))
 function renderSafeLessonHtml(html: string): ReactNode {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   const renderNode = (node: Node, key: string): ReactNode => {
     if (node.nodeType === Node.TEXT_NODE) return node.textContent
     if (node.nodeType !== Node.ELEMENT_NODE) return null
     const el = node as Element, tag = el.tagName.toLowerCase()
-    if (tag === 'script' || tag === 'style') return el.parentElement && (el.parentElement.tagName.toLowerCase() === 'pre' || el.parentElement.tagName.toLowerCase() === 'code') ? el.outerHTML : null
+    if (tag === 'script' || tag === 'style') return el.parentElement && (el.parentElement.tagName.toLowerCase() === 'pre' || el.parentElement.tagName.toLowerCase() === 'code') ? el.outerHTML : createElement('pre', { key, className: 'lesson-source' }, createElement('code', null, el.outerHTML))
     const children = Array.from(el.childNodes).map((child, i) => renderNode(child, key + '-' + i))
     if (!safeLessonTags.has(tag)) return children
+    const renderTag = tag === 'form' || tag === 'carte' || tag === 'magnet' ? 'div' : tag === 'lineargradient' ? 'linearGradient' : tag === 'clippath' ? 'clipPath' : tag
     const props: Record<string, unknown> = { key }
+    if (tag === 'button') props.type = 'button'
+    if (tag === 'input') props.disabled = true
+    if (tag === 'form') props.role = 'group'
     for (const attr of Array.from(el.attributes)) {
       const name = attr.name.toLowerCase(), value = attr.value
       if (name.startsWith('on') || name === 'style') continue
       if (name === 'href') { if (/^(https?:|mailto:|#)/i.test(value)) { props.href = value; props.target = '_blank'; props.rel = 'noreferrer noopener' }; continue }
+      if (name === 'src') { if (/^(https?:|data:image\/(png|jpeg|gif|webp|svg\+xml);)/i.test(value)) props.src = value; continue }
+      if (name === 'checked' || name === 'controls' || name === 'selected' || name === 'disabled') { if (tag === 'input' || tag === 'audio' || tag === 'option') props[name] = true; continue }
       if (!safeLessonAttrs.has(name)) continue
-      const propName = name === 'class' ? 'className' : name === 'stroke-width' ? 'strokeWidth' : name === 'stroke-linecap' ? 'strokeLinecap' : name === 'stroke-linejoin' ? 'strokeLinejoin' : name === 'text-anchor' ? 'textAnchor' : name === 'font-size' ? 'fontSize' : name === 'font-weight' ? 'fontWeight' : name === 'colspan' ? 'colSpan' : name === 'rowspan' ? 'rowSpan' : name
+      const propName = name === 'class' ? 'className' : name === 'for' ? 'htmlFor' : name === 'stroke-width' ? 'strokeWidth' : name === 'stroke-linecap' ? 'strokeLinecap' : name === 'stroke-linejoin' ? 'strokeLinejoin' : name === 'text-anchor' ? 'textAnchor' : name === 'font-size' ? 'fontSize' : name === 'font-weight' ? 'fontWeight' : name === 'colspan' ? 'colSpan' : name === 'rowspan' ? 'rowSpan' : name
       props[propName] = value
     }
-    return createElement(tag, props as any, ...children)
+    return createElement(renderTag, props as any, ...children)
   }
   return Array.from(parsed.body.childNodes).map((node, i) => renderNode(node, String(i)))
 }
