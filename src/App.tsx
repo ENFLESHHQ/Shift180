@@ -368,7 +368,7 @@ export default function App() {
   // Download published lessons into IndexedDB while online so the course can be
   // continued without a connection after the first successful app visit.
   useEffect(() => {
-    if (!publicContentClient || !navigator.onLine) return
+    if (!publicContentClient) return
     let cancelled = false
     async function prefetchPublishedLessons() {
       try {
@@ -404,8 +404,10 @@ export default function App() {
         // Offline mode keeps any already downloaded lesson in IndexedDB.
       }
     }
-    void prefetchPublishedLessons()
-    return () => { cancelled = true }
+    if (navigator.onLine) void prefetchPublishedLessons()
+    const handleOnlinePrefetch = () => { void prefetchPublishedLessons() }
+    window.addEventListener('online', handleOnlinePrefetch)
+    return () => { cancelled = true; window.removeEventListener('online', handleOnlinePrefetch) }
   }, [])
 
   useEffect(() => {
