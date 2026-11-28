@@ -33,7 +33,7 @@ function renderSafeLessonHtml(html: string): ReactNode {
       const propName = name === 'class' ? 'className' : name === 'stroke-width' ? 'strokeWidth' : name === 'stroke-linecap' ? 'strokeLinecap' : name === 'stroke-linejoin' ? 'strokeLinejoin' : name === 'text-anchor' ? 'textAnchor' : name === 'font-size' ? 'fontSize' : name === 'font-weight' ? 'fontWeight' : name === 'colspan' ? 'colSpan' : name === 'rowspan' ? 'rowSpan' : name
       props[propName] = value
     }
-    return createElement(tag, props, ...children)
+    return createElement(tag, props as any, ...children)
   }
   return Array.from(parsed.body.childNodes).map((node, i) => renderNode(node, String(i)))
 }
