@@ -380,13 +380,16 @@ button,a,label{user-select:none;-webkit-user-select:none}
 .dock button.selected{background:transparent!important;color:var(--paper)!important}
 .dock-settings.selected,.dock-downloads.selected{background:transparent!important}
 @media(max-width:760px){
- .dock:before{width:58px;height:58px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
- .dock.dock-home:before{transform:translate3d(0,0,0);width:58px}
- .dock.dock-lesson:before{transform:translate3d(61px,0,0);width:58px}
- .dock.dock-downloads:before{transform:translate3d(122px,0,0);width:58px}
- .dock.dock-page-settings:before{transform:translate3d(183px,0,0);width:58px}
- .dock-switch button{width:58px!important;height:58px}
- .dock-switch{padding:0;gap:2px}
+ .dock{padding:3px}
+ .dock:before{width:23%;height:52px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
+ .dock.dock-home:before{transform:translate3d(0,0,0);width:23%}
+ .dock.dock-lesson:before{transform:translate3d(25%,0,0);width:23%}
+ .dock.dock-downloads:before{transform:translate3d(50%,0,0);width:23%}
+ .dock.dock-page-settings:before{transform:translate3d(75%,0,0);width:23%}
+ .dock-switch{padding:0;gap:2px;justify-content:space-around}
+ .dock-switch button{width:48px!important;height:48px!important}
+ .dock-switch button svg{width:18px;height:18px}
+ .shell{overflow-x:hidden}
 }
 .profile-signin{justify-content:center;margin:22px auto 0}
 .profile-signin:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
