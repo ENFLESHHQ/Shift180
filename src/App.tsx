@@ -170,6 +170,7 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [code, setCode] = useState(() => sessionStorage.getItem('shift180:editor-code:' + day) || '// Ton espace de pratique\n')
   const [lessonData, setLessonData] = useState<CachedLesson | null>(null)
+  const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null)
   const [lessonLoading, setLessonLoading] = useState(false)
   const [checkedChecklist, setCheckedChecklist] = useState<Record<number, boolean>>({})
   const [consoleMessage, setConsoleMessage] = useState('En attente d’une action.')
@@ -204,6 +205,8 @@ export default function App() {
     if (incompleteIds.length) { const { error } = await supabase.from('user_day_progress').update({ completed_at: null, updated_at: new Date().toISOString() }).eq('user_id', userId).in('learning_day_id', incompleteIds); if (error) syncFailed = true }
     if (!syncFailed) { localStorage.removeItem(pendingKey); localStorage.removeItem(checklistPendingKey) }
   }
+
+  useEffect(() => { setSelectedVideoId(null) }, [day])
 
   useEffect(() => {
     const timer = window.setInterval(() => setCourseDate(localDateStamp(new Date())), 60_000)
@@ -563,6 +566,16 @@ export default function App() {
   const lessonHtml = getLessonHtml(lessonData?.lesson_content)
   const lessonGlossary = getLessonGlossary(lessonData?.lesson_content)
   const lessonVideos = (lessonData?.video_resources ?? []) as LessonVideo[]
+  const selectedVideo = lessonVideos.find(video => video.videoId === selectedVideoId && /^[A-Za-z0-9_-]{6,}$/.test(video.videoId))
+  const lessonVideoSection = lessonVideos.length > 0 ? (
+    <section className="lesson-videos">
+      <h3>Vidéos complémentaires</h3>
+      <div className="lesson-video-chips">
+        {lessonVideos.map(video => /^[A-Za-z0-9_-]{6,}$/.test(video.videoId) ? <button type="button" key={video.videoId} className={'lesson-video-chip ' + (selectedVideoId === video.videoId ? 'selected' : '')} onClick={() => setSelectedVideoId(video.videoId)}><small>{video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'}</small><span>{video.title}</span></button> : null)}
+      </div>
+      {selectedVideo && <div className="lesson-video-selected"><p><strong>{selectedVideo.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + selectedVideo.videoId} title={selectedVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a className="youtube-button" href={'https://www.youtube.com/watch?v=' + selectedVideo.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE ↗</a></div>}
+    </section>
+  ) : null
   const completionDates = readCompletionDates()
   const dayAccessible = canAccessCourseDay(day, done, completionDates, courseDate)
   const requiredChecklist = lessonData?.checklist.filter(item => item.required) ?? []
@@ -701,7 +714,7 @@ export default function App() {
                       return null;
                     })}
                     {lessonGlossary.length > 0 && <section className="lesson-glossary"><h3>Lexique du jour</h3>{lessonGlossary.map(term => <p key={term.term}><button className="glossary-word" onClick={() => setGlossaryTerm(term)}>{term.term}</button> — {term.definition}</p>)}</section>}
-                    {lessonVideos.length > 0 && <section className="lesson-videos"><h3>Vidéos complémentaires</h3>{lessonVideos.map((video, index) => /^[A-Za-z0-9_-]{6,}$/.test(video.videoId) ? <div className="lesson-video" key={video.videoId}><p><small>{video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'}</small><strong>{video.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + video.videoId} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a href={'https://www.youtube.com/watch?v=' + video.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE ↗</a></div> : null)}</section>}
+                    {lessonVideoSection}
                     {lessonVideos.length === 0 && lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
                     {lessonData.checklist.length > 0 && (
                       <div className="lesson-checklist">
@@ -803,7 +816,7 @@ export default function App() {
                 return null;
               })}
               {lessonGlossary.length > 0 && <section className="lesson-glossary"><h3>Lexique du jour</h3>{lessonGlossary.map(term => <p key={term.term}><button className="glossary-word" onClick={() => setGlossaryTerm(term)}>{term.term}</button> — {term.definition}</p>)}</section>}
-              {lessonVideos.length > 0 && <section className="lesson-videos"><h3>Vidéos complémentaires</h3>{lessonVideos.map(video => /^[A-Za-z0-9_-]{6,}$/.test(video.videoId) ? <div className="lesson-video" key={video.videoId}><p><small>{video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'}</small><strong>{video.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + video.videoId} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a href={'https://www.youtube.com/watch?v=' + video.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE ↗</a></div> : null)}</section>}
+              {lessonVideoSection}
               {lessonVideos.length === 0 && lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
               {lessonData.checklist.length > 0 && (
                 <div className="lesson-checklist">
