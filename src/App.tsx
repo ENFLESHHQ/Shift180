@@ -39,12 +39,12 @@ function renderSafeLessonHtml(html: string): ReactNode {
 }
 const completionDatesKey = 'shift180:completed-at'
 function readCompletionDates(): Record<string, string> { try { return JSON.parse(localStorage.getItem(completionDatesKey) || '{}') as Record<string, string> } catch { return {} } }
-function localDateStamp(value: Date): string { return value.getFullYear() + '-' + String(value.getMonth() + 1).padStart(2, '0') + '-' + String(value.getDate()).padStart(2, '0') }
-function canAccessCourseDay(dayNumber: number, completedDays: number[], completionDates: Record<string, string>): boolean {
+function localDateStamp(value: Date): string { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Brazzaville', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value); const part = (type: string) => parts.find(item => item.type === type)?.value ?? '00'; return part('year') + '-' + part('month') + '-' + part('day') }
+function canAccessCourseDay(dayNumber: number, completedDays: number[], completionDates: Record<string, string>, todayStamp = localDateStamp(new Date())): boolean {
   if (completedDays.includes(dayNumber) || dayNumber === 1) return true
   if (dayNumber < 1 || dayNumber > 180 || !completedDays.includes(dayNumber - 1)) return false
   const previousDate = completionDates[String(dayNumber - 1)]
-  return !previousDate || localDateStamp(new Date(previousDate)) < localDateStamp(new Date())
+  return !previousDate || localDateStamp(new Date(previousDate)) < todayStamp
 }
 function getLessonBlocks(content: unknown): LessonBlock[] {
   if (Array.isArray(content)) return content as LessonBlock[]
@@ -131,6 +131,7 @@ export default function App() {
   const [month, setMonth] = useState(1)
   const [monthView, setMonthView] = useState(false)
   const [day, setDay] = useState(() => Number(localStorage.getItem('shift180:last-day') || sessionStorage.getItem('shift180:day')) || 1)
+  const [courseDate, setCourseDate] = useState(() => localDateStamp(new Date()))
   const [courseMode, setCourseMode] = useState<'reading' | 'ide'>(() => sessionStorage.getItem('shift180:course-mode') === 'ide' ? 'ide' : 'reading')
   const [previewFullscreen, setPreviewFullscreen] = useState(false)
   const [previewContent, setPreviewContent] = useState<string>('')
@@ -197,6 +198,11 @@ export default function App() {
     if (incompleteIds.length) { const { error } = await supabase.from('user_day_progress').update({ completed_at: null, updated_at: new Date().toISOString() }).eq('user_id', userId).in('learning_day_id', incompleteIds); if (error) syncFailed = true }
     if (!syncFailed) { localStorage.removeItem(pendingKey); localStorage.removeItem(checklistPendingKey) }
   }
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setCourseDate(localDateStamp(new Date())), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -548,7 +554,7 @@ export default function App() {
   const lessonGlossary = getLessonGlossary(lessonData?.lesson_content)
   const lessonVideos = (lessonData?.video_resources ?? []) as LessonVideo[]
   const completionDates = readCompletionDates()
-  const dayAccessible = canAccessCourseDay(day, done, completionDates)
+  const dayAccessible = canAccessCourseDay(day, done, completionDates, courseDate)
   const requiredChecklist = lessonData?.checklist.filter(item => item.required) ?? []
   const checklistComplete = requiredChecklist.every(item => !!checkedChecklist[item.position])
   const weekStart = Math.floor((currentDay - 1) / 7) * 7 + 1
@@ -658,7 +664,7 @@ export default function App() {
       <header className="top"><div className="brand desktop-hidden" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /> SHIFT180</div><button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
       <section className="hero home-hero"><aside className="stat home-stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><p className="course-access-note">Un seul nouveau jour se débloque à la fois : valide les exercices du jour, puis le jour suivant s’ouvre le lendemain. Les jours déjà validés restent accessibles.</p><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
-      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} disabled={!canAccessCourseDay(n, done, completionDates)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) { setDay(n); setView('lesson') } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
+      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (n === currentDay ? 'current' : '')} disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) { setDay(n); setView('lesson') } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
     {view === 'lesson' && (
     <section className={`lesson ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
