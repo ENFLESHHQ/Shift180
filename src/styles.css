@@ -825,3 +825,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .lesson-rich-content input,.lesson-rich-content select,.lesson-rich-content textarea { max-width: 100%; }
 
 .shell.dark .lesson-rich-content { --card: #242424; --board: #202020; --peach: #4b3328; --peach-ink: #f3d4c2; --peach-strong: #d99670; --sky: #263c45; --sky-ink: #d7e8ef; --mint: #293b2c; --mint-ink: #d9eadb; --mint-strong: #8ab894; --brand: #353149; --brand-strong: #b0a7e7; --butter: #443b25; --butter-ink: #f4e6b7; --line-strong: #66665f; }
+
+.lesson-locked { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--line); }
+.lesson-locked h2 { margin: 0; font-size: 1.4rem; }
+.lesson-locked p { margin: 0; max-width: 36rem; color: var(--muted); line-height: 1.6; }
