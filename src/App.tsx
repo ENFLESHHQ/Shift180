@@ -697,7 +697,7 @@ export default function App() {
         </div>
       ) : (
     <div className="lesson-mobile">
-      <header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span><button className="theme-button" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button></header>
+      <header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span><button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button></header>
       <div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div>
       <h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>
       {courseMode === 'reading' ? (
