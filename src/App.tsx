@@ -2,7 +2,7 @@ import { createElement, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { BookOpen, Check, ChevronLeft, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
-import { supabase, supabaseConfigured } from './lib/supabase'
+import { supabase, publicContentClient, supabaseConfigured } from './lib/supabase'
 import { cacheLesson, getCachedLesson } from './lib/lessonCache'
 import type { CachedLesson } from './lib/lessonCache'
 
@@ -11,6 +11,14 @@ type AuthMode = 'login' | 'signup'
 type GlossaryTerm = { term: string; definition: string }
 type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items?: string[]; term?: string; definition?: string }
 type LessonVideo = { channel: 'g' | 'v'; title: string; videoId: string }
+const monthDescriptions = [
+  'Découvrir le web, HTML, CSS, le responsive et les bases de Git.',
+  'Approfondir JavaScript : fonctions, données, asynchrone et DOM.',
+  'Construire des interfaces React et des projets frontend.',
+  'Créer des serveurs, routes et API avec Node.js et Express.',
+  'Structurer les données et relier les applications full stack.',
+  'Sécuriser, déployer tes projets et préparer ton entrée dans le métier.'
+]
 function getLessonHtml(content: unknown): string | null { return content && typeof content === 'object' && 'html' in content && typeof (content as { html?: unknown }).html === 'string' ? (content as { html: string }).html : null }
 function getLessonGlossary(content: unknown): GlossaryTerm[] { return content && typeof content === 'object' && 'glossary' in content && Array.isArray((content as { glossary?: unknown }).glossary) ? (content as { glossary: GlossaryTerm[] }).glossary : [] }
 const safeLessonTags = new Set('div p h1 h2 h3 h4 h5 h6 small strong b em i u s sup br hr ul ol li table thead tbody tfoot tr th td pre code blockquote figure figcaption details summary a svg rect circle ellipse line polyline polygon path text tspan g article aside main nav header footer section form label button input textarea select option audio source img carte magnet title'.split(' '))
@@ -143,6 +151,7 @@ export default function App() {
   const [mode, setMode] = useState<'offline' | 'account'>(readMode)
   const [month, setMonth] = useState(1)
   const [monthView, setMonthView] = useState(false)
+  const [lockedDayNotice, setLockedDayNotice] = useState<number | null>(null)
   const [day, setDay] = useState(() => Number(localStorage.getItem('shift180:last-day') || sessionStorage.getItem('shift180:day')) || 1)
   const [courseDate, setCourseDate] = useState(() => localDateStamp(new Date()))
   const [courseMode, setCourseMode] = useState<'reading' | 'ide'>(() => sessionStorage.getItem('shift180:course-mode') === 'ide' ? 'ide' : 'reading')
@@ -355,6 +364,49 @@ export default function App() {
     })
     return () => { active = false }
   }, [user?.id])
+
+  // Download published lessons into IndexedDB while online so the course can be
+  // continued without a connection after the first successful app visit.
+  useEffect(() => {
+    if (!publicContentClient || !navigator.onLine) return
+    let cancelled = false
+    async function prefetchPublishedLessons() {
+      try {
+        const { data: days, error } = await publicContentClient!
+          .from('learning_days')
+          .select('id, day_number, title, summary, lesson_content, video_url, video_resources, code_language, starter_code, expected_output')
+          .eq('published', true)
+          .order('day_number')
+        if (error || !days?.length) return
+        for (let start = 0; start < days.length; start += 30) {
+          if (cancelled || !navigator.onLine) return
+          const batch = days.slice(start, start + 30)
+          const ids = batch.map(item => item.id)
+          const { data: checklist, error: checklistError } = await publicContentClient!
+            .from('learning_checklist_items')
+            .select('learning_day_id, position, label, required')
+            .in('learning_day_id', ids)
+            .order('position')
+          if (checklistError) return
+          const byDay = new Map<string, CachedLesson['checklist']>()
+          for (const item of checklist ?? []) {
+            const current = byDay.get(item.learning_day_id) ?? []
+            current.push({ position: item.position, label: item.label, required: item.required })
+            byDay.set(item.learning_day_id, current)
+          }
+          await Promise.all(batch.map(item => cacheLesson({
+            ...item,
+            video_resources: item.video_resources ?? [],
+            checklist: byDay.get(item.id) ?? []
+          } as CachedLesson)))
+        }
+      } catch {
+        // Offline mode keeps any already downloaded lesson in IndexedDB.
+      }
+    }
+    void prefetchPublishedLessons()
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     if (view !== 'lesson') return
@@ -695,8 +747,8 @@ export default function App() {
     {view === 'home' && <>
       <header className="top"><div className="brand desktop-hidden" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /> SHIFT180</div><button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button></header>
       <section className="hero home-hero"><aside className="stat home-stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
-      <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><p className="course-access-note">Un seul nouveau jour se débloque à la fois : valide les exercices du jour, puis le jour suivant s’ouvre le lendemain. Les jours déjà validés restent accessibles.</p><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small>{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
-      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) { setDay(n); setView('lesson') } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
+      <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small className="month-description">{monthDescriptions[m - 1]}</small><small className="month-count">{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
+      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) { setDay(n); setView('lesson') } else { setLockedDayNotice(n) } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
     {view === 'lesson' && (
     <section className={`lesson lesson-text-size-${lessonTextSize} ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
@@ -714,7 +766,7 @@ export default function App() {
                 {!lessonLoading && lessonData && (
                   <>
                     <h2>{lessonData.title}</h2>
-                    {lessonData.summary && <p>{lessonData.summary}</p>}
+                    {lessonData.summary && !/^Cours détaillé du jour \\d+, importé depuis Shift180 personnel\\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
                     {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml)}</div> : lessonBlocks.map((block, index) => {
                       if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
                       if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
@@ -788,7 +840,7 @@ export default function App() {
                 <h3>Navigation</h3>
                 <div className="lesson-nav-list">
                   {visibleDays.map(n => (
-                    <button key={n} className={'lesson-nav-item ' + (done.includes(n) ? 'done ' : '') + (n === day ? 'active' : '')} disabled={!canAccessCourseDay(n, done, completionDates)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) setDay(n) }}>
+                    <button key={n} className={'lesson-nav-item ' + (done.includes(n) ? 'done ' : '') + (n === day ? 'active' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) setDay(n); else setLockedDayNotice(n) }}>
                       <span className="day-num">{String(n).padStart(3, '0')}</span>
                       <span className="day-status">{done.includes(n) ? '✓ Validé' : canAccessCourseDay(n, done, completionDates, courseDate) ? 'Jour' : 'Verrouillé'}</span>
                     </button>
@@ -816,7 +868,7 @@ export default function App() {
           {!lessonLoading && lessonData && (
             <>
               <h2>{lessonData.title}</h2>
-              {lessonData.summary && <p>{lessonData.summary}</p>}
+              {lessonData.summary && !/^Cours détaillé du jour \\d+, importé depuis Shift180 personnel\\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
               {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml)}</div> : lessonBlocks.map((block, index) => {
                 if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
                 if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
@@ -918,6 +970,7 @@ export default function App() {
     {view === 'credits' && <section className="lesson"><header className="course-header"><button className="back" onClick={returnFromCredits}><ChevronLeft size={16}/> RETOUR</button></header><p className="eyebrow">ENFLESH / PROJET 001</p><h1>Crédits<em>.</em></h1><article><h2>Shift180</h2><p>Un jour / Une leçon / Un aimant. Shift180 est un projet d’apprentissage développé et porté par Enflesh.</p><div className="setting-row"><strong>Organisation</strong><span>ENFLESH</span></div><div className="setting-row"><strong>Développeur</strong><a href="https://github.com/emmanuelbilombosilaho" target="_blank" rel="noreferrer">GITHUB </a></div><div className="setting-row"><strong>Code du projet</strong><button onClick={() => setGithubChoice(true)}>GITHUB </button></div><p>Les crédits des ressources pédagogiques seront ajoutés au fur et à mesure de la publication du programme.</p></article></section>}
     {!isDesktop && ['home','lesson','settings'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/><span>ACCUEIL</span></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/><span>COURS</span></button></div><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>}
     {showThemePicker && <div className="modal-backdrop" onClick={() => setShowThemePicker(false)}><section className="modal theme-picker-modal" onClick={e => e.stopPropagation()}><small>APPARENCE / THÈME</small><h2>Choisir un thème</h2><div className="theme-picker-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}><Sun size={18}/> CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}><Moon size={18}/> SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}><Settings size={18}/> SYSTÈME</button></div><button className="text-button" onClick={() => setShowThemePicker(false)}>FERMER</button></section></div>}
+    {lockedDayNotice !== null && <div className="modal-backdrop" onClick={() => setLockedDayNotice(null)}><section className="modal locked-day-modal" role="dialog" aria-modal="true" aria-labelledby="locked-day-title" onClick={e => e.stopPropagation()}><small>PARCOURS / JOUR {String(lockedDayNotice).padStart(3, '0')}</small><h2 id="locked-day-title">Ce jour est encore verrouillé.</h2><p>Pour accéder au jour {lockedDayNotice}, termine d’abord le jour {Math.max(1, lockedDayNotice - 1)}. Dès qu’il est validé, le jour suivant se débloque immédiatement.</p><button className="primary" onClick={() => { const previous = Math.max(1, lockedDayNotice - 1); setDay(previous); setView('lesson'); setLockedDayNotice(null) }}>ALLER AU JOUR {String(Math.max(1, lockedDayNotice - 1)).padStart(3, '0')}</button><button className="text-button" onClick={() => setLockedDayNotice(null)}>FERMER</button></section></div>}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Le mode hors ligne conserve tes validations dans le cache local. Tu peux passer au mode compte plus tard sans perdre ta progression.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     
     {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160"><path d={detailPath} fill="none" stroke="currentColor" strokeWidth="2"/><path d={detailPath + " L520 160 L0 160 Z"} fill="currentColor" opacity=".06"/></svg><p>Les courbes détaillées seront alimentées par les dates réelles de validation.</p><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
