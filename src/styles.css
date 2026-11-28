@@ -951,7 +951,27 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
  .lesson-text-size-4 article,.lesson-text-size-4 .lesson-rich-content{font-size:1.2em}
  .lesson article{padding:16px}
  .lesson article h2,.lesson .lesson-rich-content h2{font-size:calc(27px * var(--lesson-scale,1))}
+  /* Fix bold/strong text rendering on mobile */
+  .lesson-rich-content b,
+  .lesson-rich-content strong {
+    font-weight: 700 !important;
+    font-family: inherit;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  .lesson-rich-content p b,
+  .lesson-rich-content p strong,
+  .lesson-rich-content li b,
+  .lesson-rich-content li strong,
+  .lesson-rich-content td b,
+  .lesson-rich-content td strong {
+    font-weight: 700;
+    word-break: keep-all;
+    overflow-wrap: normal;
+  }
 }
+
 .day.unlocked:not(.done){background:#D4FF72!important;color:#171717!important;border-color:#171717!important}
 .day.unlocked:not(.done) small{color:#33451f!important}
 .day.unlocked:not(.done) svg{color:#171717}
