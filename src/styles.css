@@ -1055,3 +1055,46 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
  .month{min-height:164px;padding:16px 12px 12px}
  .month .month-description{font-size:10px;max-width:22ch}
 }
+
+/* ==========================================================================
+   PAGE CRÉDITS — Shift180 / ENFLESH
+   Design : angles vifs, Space Grotesk, palette minérale
+   ========================================================================== */
+.credits-page{padding:26px 16px 40px;max-width:860px;margin:0 auto}
+.credits-content{display:flex;flex-direction:column;gap:22px}
+.credits-section{border:1px solid var(--line);padding:20px 20px 16px}
+.credits-section h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.credits-icon{width:24px;height:24px;flex:none}
+.credits-person{display:flex;gap:14px;align-items:flex-start;padding:10px 0;border-top:1px dashed var(--line)}
+.credits-person:first-child{border-top:none;padding-top:0}
+.credits-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,transparent);flex:none}
+.credits-avatar-svg{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 12%,transparent);flex:none}
+.credits-avatar-svg svg{width:20px;height:20px;color:var(--ink)}
+.credits-person b{display:block;font-size:14px;letter-spacing:.02em}
+.credits-person small{color:var(--muted);font-size:11.5px;line-height:1.55;display:block;margin-top:3px}
+.credits-chip{display:inline-block;margin-top:8px;padding:3px 10px;font-size:10.5px;font-weight:700;letter-spacing:.08em;border:1px solid var(--line)}
+.credits-chip-mint{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);border-color:var(--ink)}
+.credits-chip-butter{background:color-mix(in srgb,#d4a373 15%,transparent);color:#8a5a14;border-color:#b47533}
+.credits-chip-peach{background:color-mix(in srgb,#e8a07f 15%,transparent);color:#8a4a2b;border-color:#b46d43}
+.credits-chip-sky{background:color-mix(in srgb,#7f9fd8 15%,transparent);color:#2f4a7a;border-color:#5b7db0}
+.credits-refs{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
+.credits-ref{flex:1 1 200px;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid var(--line);border-radius:0;padding:12px 14px}
+.credits-ref b{display:block;font-size:13px;margin-bottom:2px}
+.credits-ref small{color:var(--muted);font-size:11px;line-height:1.45;display:block}
+.credits-note{background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line);border-radius:0;padding:14px 16px;margin-top:10px;font-size:12.5px;line-height:1.6}
+.credits-note svg{width:18px;height:18px;flex:none;margin-right:8px;color:var(--ink)}
+.credits-note a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.credits-footer{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.credits-back-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 16px;font-size:10.5px;letter-spacing:.1em;cursor:pointer}
+.credits-back-btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.credits-link{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 16px;font-size:10.5px;letter-spacing:.1em;text-decoration:none}
+.credits-link:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+
+/* Responsive credits page */
+@media(max-width:760px){
+  .credits-page{padding:18px 12px 32px}
+  .credits-section{padding:16px 16px 12px}
+  .credits-person{padding:8px 0}
+  .credits-avatar,.credits-avatar-svg{width:36px;height:36px;font-size:16px}
+  .credits-avatar-svg svg{width:18px;height:18px}
+}

@@ -1005,7 +1005,110 @@ export default function App() {
     </article>
   )}
 </section>}{view === 'report' && <section className="lesson report-page"><button className="back" onClick={() => setView('settings')}><ChevronLeft size={16}/> RETOUR AUX PARAMÈTRES</button><p className="eyebrow">ENFLESH / CONTACT</p><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required autoComplete="name" value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
-    {view === 'credits' && <section className="lesson"><header className="course-header"><button className="back" onClick={returnFromCredits}><ChevronLeft size={16}/> RETOUR</button></header><p className="eyebrow">ENFLESH / PROJET 001</p><h1>Crédits<em>.</em></h1><article><h2>Shift180</h2><p>Un jour / Une leçon / Un aimant. Shift180 est un projet d’apprentissage développé et porté par Enflesh.</p><div className="setting-row"><strong>Organisation</strong><span>ENFLESH</span></div><div className="setting-row"><strong>Développeur</strong><a href="https://github.com/emmanuelbilombosilaho" target="_blank" rel="noreferrer">GITHUB </a></div><div className="setting-row"><strong>Code du projet</strong><button onClick={() => setGithubChoice(true)}>GITHUB </button></div><p>Les crédits des ressources pédagogiques seront ajoutés au fur et à mesure de la publication du programme.</p></article></section>}
+    {view === 'credits' && (
+      <section className="lesson credits-page">
+        <header className="course-header"><button className="back" onClick={returnFromCredits}><ChevronLeft size={16}/> RETOUR</button></header>
+        <p className="eyebrow">ENFLESH / PROJET 001</p>
+        <h1>Crédits &amp; remerciements<em>.</em></h1>
+        <article className="credits-content">
+          <section className="credits-section">
+            <h2>
+              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21v-6"/><path d="M8 15V8.5a1.5 1.5 0 0 1 3 0V14M11 8.5V4a1.5 1.5 0 0 1 3 0v6M14 10V6a1.5 1.5 0 0 1 3 0v8c0 4-2 7-5 7s-5-2-5-4l-2-3c-.8-1.2.6-2.6 1.8-1.7L8 13"/></svg>
+              Création &amp; conception
+            </h2>
+            <div className="credits-person">
+              <div className="credits-avatar">EJ</div>
+              <div>
+                <b>Emmanuel Jeancy BILOMBO-SILAHO</b>
+                <small>Créateur de Shift180 — design, contenu pédagogique, code de la plateforme (ex-ProjetBigDev). Développeur congolais, étudiant en génie logiciel.</small>
+                <span className="credits-chip credits-chip-mint">Auteur &amp; développeur</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="credits-section">
+            <h2>
+              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+              Auteurs des supports pédagogiques
+            </h2>
+            <div className="credits-person">
+              <div className="credits-avatar credits-avatar-svg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path d="M3 11h18"/></svg>
+              </div>
+              <div>
+                <b>KITOKO Roland</b>
+                <small><b>Architecte solutions chez CIRAS</b> (République du Congo) — ingénieur en génie technique et enseignant. Auteur du <b>module Merise</b> (fiche d’introduction à la méthode d’analyse et de conception des systèmes d’information + cas pratique de modélisation fonctionnelle des flux) : son approche « comprendre qui échange quoi avec qui avant de coder » structure les mini-projets de la plateforme (jours 7 et 41–45). <a href="https://cg.linkedin.com/in/roland-kitoko-156018152" target="_blank" rel="noopener">LinkedIn ↗</a></small>
+                <span className="credits-chip credits-chip-butter">Module Merise · CFI-CIRAS</span>
+              </div>
+            </div>
+            <div className="credits-person">
+              <div className="credits-avatar credits-avatar-svg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg>
+              </div>
+              <div>
+                <b>ILOKI-NGATSONGO Alphonse</b>
+                <small>Ingénieur informatique, professeur et membre de l’administration du CFI-CIRAS. Auteur du <b>module WEB</b> (« Chapitre I : les instructions de base du langage HTML ») — le socle qui a servi à bâtir les jours 1 à 7 de la plateforme.</small>
+                <span className="credits-chip credits-chip-peach">Module WEB · CFI-CIRAS</span>
+              </div>
+            </div>
+            <div className="credits-person">
+              <div className="credits-avatar credits-avatar-svg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>
+              </div>
+              <div>
+                <b>Morel Garvey OYERE</b>
+                <small>CFI-CIRAS. Auteur des supports du <b>module Algorithmique</b> (récursivité, tableaux, structures &amp; énumérations, chaînes de caractères, fichiers) — identifié via les métadonnées des documents.</small>
+                <span className="credits-chip credits-chip-sky">Module Algorithmique</span>
+              </div>
+            </div>
+            <div className="credits-person">
+              <div className="credits-avatar credits-avatar-svg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H2V4z"/><path d="M22 4h-6a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H22V4z"/></svg>
+              </div>
+              <div>
+                <b>Wikibooks</b>
+                <small>Support « Programmation C++ (débutant) / Les tableaux de char » — à l’origine des exercices de chaînes de caractères transposés en JavaScript au jour 34 (palindrome, validation de format, conjugaison…). Licence CC BY-SA.</small>
+                <span className="credits-chip credits-chip-butter">CC BY-SA</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="credits-section">
+            <h2>
+              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg>
+              Sources académiques d’inspiration
+            </h2>
+            <div className="credits-refs">
+              <div className="credits-ref"><b>MDN Web Docs</b><small>Référence citée dans la quasi-totalité des leçons — le standard des développeurs web.</small></div>
+              <div className="credits-ref"><b>OpenClassrooms</b><small>Cours « Écrivez du HTML5 et du CSS3 » et démarche de design responsive.</small></div>
+              <div className="credits-ref"><b>Cisco NetAcad</b><small>Parcours JavaScript Essentials 1/2 — la rigueur des exercices progressifs.</small></div>
+              <div className="credits-ref"><b>Merise</b><small>Méthode française d’analyse des systèmes d’information (années 1970) — la « séparation des préoccupations » structure l’approche projet.</small></div>
+            </div>
+          </section>
+
+          <section className="credits-section">
+            <h2>
+              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>
+              Outils &amp; bibliothèques
+            </h2>
+            <div className="credits-refs">
+              <div className="credits-ref"><b>Supabase JS v2</b><small>Authentification (email + Google + GitHub) et synchronisation de progression.</small></div>
+              <div className="credits-ref"><b>Playwright</b><small>Tests end-to-end et QA visuelle pendant le développement.</small></div>
+              <div className="credits-ref"><b>Outils F12</b><small>Le « professeur quotidien » des 180 jours — inspecteur, réseau, console.</small></div>
+            </div>
+            <div className="credits-note">
+              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
+              Shift180 est publié sous licence <b>MIT</b> — utilise, modifie et partage librement en conservant la note de copyright. La version détaillée textuelle vit dans <a href="https://github.com/ENFLESHHQ/Shift180/blob/main/CREDITS.md" target="_blank" rel="noopener">CREDITS.md ↗</a>.
+            </div>
+          </section>
+
+          <div className="credits-footer">
+            <button className="credits-back-btn" onClick={returnFromCredits}><ChevronLeft size={14}/> RETOUR AUX PARAMÈTRES</button>
+            <a href="https://github.com/emmanuelbilombosilaho" target="_blank" rel="noopener noreferrer" className="credits-link">GITHUB EMMANUEL BILOMBO-SILAHO →</a>
+          </div>
+        </article>
+      </section>
+    )}
     {!isDesktop && ['home','lesson','settings'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/><span>ACCUEIL</span></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/><span>COURS</span></button></div><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></nav>}
     {showThemePicker && <div className="modal-backdrop" onClick={() => setShowThemePicker(false)}><section className="modal theme-picker-modal" onClick={e => e.stopPropagation()}><small>APPARENCE / THÈME</small><h2>Choisir un thème</h2><div className="theme-picker-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}><Sun size={18}/> CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}><Moon size={18}/> SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}><Settings size={18}/> SYSTÈME</button></div><button className="text-button" onClick={() => setShowThemePicker(false)}>FERMER</button></section></div>}
     {lockedDayNotice !== null && <div className="modal-backdrop" onClick={() => setLockedDayNotice(null)}><section className="modal locked-day-modal" role="dialog" aria-modal="true" aria-labelledby="locked-day-title" onClick={e => e.stopPropagation()}><small>PARCOURS / JOUR {String(lockedDayNotice).padStart(3, '0')}</small><h2 id="locked-day-title">Ce jour est encore verrouillé.</h2><p>Pour accéder au jour {lockedDayNotice}, termine d’abord le jour {Math.max(1, lockedDayNotice - 1)}. Dès qu’il est validé, le jour suivant se débloque immédiatement.</p><button className="primary" onClick={() => { const previous = Math.max(1, lockedDayNotice - 1); setDay(previous); setView('lesson'); setLockedDayNotice(null) }}>ALLER AU JOUR {String(Math.max(1, lockedDayNotice - 1)).padStart(3, '0')}</button><button className="text-button" onClick={() => setLockedDayNotice(null)}>FERMER</button></section></div>}
