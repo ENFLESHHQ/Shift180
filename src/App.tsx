@@ -503,6 +503,13 @@ export default function App() {
   const visibleDays = monthView ? Array.from({ length: 30 }, (_, i) => (month - 1) * 30 + i + 1) : Array.from({ length: 7 }, (_, i) => Math.min(180, weekStart + i)).filter(n => n <= 180)
   const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1280)
   useEffect(() => {
+    if (!previewFullscreen) return
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setPreviewFullscreen(false) }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [previewFullscreen])
+
+  useEffect(() => {
     const updateViewport = () => setViewportWidth(window.innerWidth)
     window.addEventListener('resize', updateViewport)
     return () => window.removeEventListener('resize', updateViewport)
@@ -663,7 +670,7 @@ export default function App() {
                       </>
                     ) : (
                       <>
-                        {!previewFullscreen && <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>}
+                        {previewFullscreen ? <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button> : <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>}
                         {lessonData && lessonData.starter_code && !code.trim() ? <p>{lessonData.starter_code}</p> : <p>Résultat de l'exécution…</p>}
                       </>
                     )}
@@ -749,7 +756,7 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  {!previewFullscreen && <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>}
+                  {previewFullscreen ? <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button> : <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>}
                   {lessonData && lessonData.starter_code && !code.trim() ? <p>{lessonData.starter_code}</p> : <p>Résultat de l'exécution…</p>}
                 </>
               )}
