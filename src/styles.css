@@ -829,3 +829,13 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .lesson-locked { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--line); }
 .lesson-locked h2 { margin: 0; font-size: 1.4rem; }
 .lesson-locked p { margin: 0; max-width: 36rem; color: var(--muted); line-height: 1.6; }
+
+.lesson-video-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .85rem 0 1rem; }
+.lesson-video-chip { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; max-width: 100%; padding: .7rem .85rem; border: 1px solid var(--line); background: transparent; text-align: left; }
+.lesson-video-chip small { font-size: .65rem; letter-spacing: .08em; color: var(--muted); }
+.lesson-video-chip span { font-size: .85rem; font-weight: 600; }
+.lesson-video-chip.selected { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.lesson-video-chip.selected small { color: var(--paper); opacity: .7; }
+.lesson-video-selected { margin-top: 1rem; }
+.lesson-video-selected p { margin: 0 0 .65rem; }
+.lesson-video-selected .youtube-button { display: inline-flex; align-items: center; min-height: 42px; margin-top: .7rem; padding: .65rem 1rem; background: #e62117; color: #fff; font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
