@@ -662,15 +662,21 @@ export default function App() {
                           style={{ width: '100%', height: '100%', border: 'none', background: 'white' }}
                           title="Aperçu du code"
                         />
-                        {previewFullscreen ? (
-                          <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button>
-                        ) : (
-                          <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>
-                        )}
+                        <div className="preview-toolbar">
+                          {previewFullscreen ? (
+                            <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button>
+                          ) : (
+                            <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>
+                          )}
+                        </div>
                       </>
                     ) : (
                       <>
-                        {previewFullscreen ? <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button> : <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>}
+                        <div className="preview-toolbar">
+                          <div className="preview-toolbar">
+                    {previewFullscreen ? <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button> : <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>}
+                  </div>
+                        </div>
                         {lessonData && lessonData.starter_code && !code.trim() ? <p>{lessonData.starter_code}</p> : <p>Résultat de l'exécution…</p>}
                       </>
                     )}
@@ -748,11 +754,13 @@ export default function App() {
               {previewContent ? (
                 <>
                   <iframe srcDoc={previewContent} title="Aperçu du code" />
-                  {previewFullscreen ? (
-                    <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button>
-                  ) : (
-                    <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>
-                  )}
+                  <div className="preview-toolbar">
+                    {previewFullscreen ? (
+                      <button onClick={() => setPreviewFullscreen(false)} className="preview-expand preview-fullscreen-close"><Minimize2 size={14}/><span>Quitter le plein écran</span></button>
+                    ) : (
+                      <button onClick={() => setPreviewFullscreen(true)} className="preview-expand preview-fullscreen-btn"><Maximize2 size={14}/><span>Plein écran</span></button>
+                    )}
+                  </div>
                 </>
               ) : (
                 <>
