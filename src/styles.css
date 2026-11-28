@@ -370,18 +370,21 @@ button,a,label{user-select:none;-webkit-user-select:none}
 .dock:before{content:'';position:absolute;left:5px;top:5px;width:94px;height:58px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
 .dock.dock-home:before{transform:translate3d(0,0,0);width:94px}
 .dock.dock-lesson:before{transform:translate3d(97px,0,0);width:94px}
-.dock.dock-page-settings:before{transform:translate3d(194px,0,0);width:58px}
+.dock.dock-downloads:before{transform:translate3d(194px,0,0);width:94px}
+.dock.dock-page-settings:before{transform:translate3d(291px,0,0);width:58px}
 .dock-switch{padding:0;gap:3px;position:relative;z-index:1}
 .dock-switch:before{display:none!important}
 .dock-switch button{width:94px;height:58px;background:transparent!important}
+.dock .dock-downloads{position:relative;z-index:1;height:58px;width:94px;min-width:94px;background:transparent!important}
 .dock .dock-settings{position:relative;z-index:1;height:58px;width:58px;min-width:58px;background:transparent!important}
 .dock button.selected{background:transparent!important;color:var(--paper)!important}
-.dock-settings.selected{background:transparent!important}
+.dock-settings.selected,.dock-downloads.selected{background:transparent!important}
 @media(max-width:760px){
  .dock:before{width:86px}
  .dock.dock-home:before{transform:translate3d(0,0,0);width:86px}
  .dock.dock-lesson:before{transform:translate3d(89px,0,0);width:86px}
- .dock.dock-page-settings:before{transform:translate3d(178px,0,0);width:58px}
+ .dock.dock-downloads:before{transform:translate3d(178px,0,0);width:86px}
+ .dock.dock-page-settings:before{transform:translate3d(267px,0,0);width:58px}
  .dock-switch button{width:86px}
 }
 .profile-signin{justify-content:center;margin:22px auto 0}
