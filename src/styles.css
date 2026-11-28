@@ -942,6 +942,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
  .lesson-rich-content td{display:grid;grid-template-columns:minmax(90px,36%) minmax(0,1fr);gap:10px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);font-size:calc(12px * var(--lesson-scale,1));min-width:0}
  .lesson-rich-content td:last-child{border-bottom:0}
  .lesson-rich-content td:before{content:attr(data-label);font-size:10px;font-weight:700;letter-spacing:.03em;color:var(--muted);overflow-wrap:anywhere}
+  .lesson-rich-content td > * { overflow-wrap: anywhere; word-break: normal; hyphens: auto; text-indent: 0; }
  .lesson-rich-content th{display:none}
  .lesson-tools{right:max(10px,env(safe-area-inset-right,0px));gap:3px}
  .lesson-tools .theme-fixed,.lesson-tools .text-size-button{min-width:34px;min-height:38px;padding:7px!important}
