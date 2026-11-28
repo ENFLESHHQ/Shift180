@@ -606,3 +606,36 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
   .settings-container { display: none !important; }
   .settings-mobile { display: block !important; }
 }
+
+/* Responsive finishing details: touch targets, safe areas and overflow */
+@media (max-width: 1023px) {
+  .shell { overflow-x: clip; padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  .months, .days { min-width: 0; }
+  .month, .day { min-width: 0; }
+  .day { min-height: 68px; }
+  .dock { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .dock button { min-height: 48px; }
+  .lesson-mobile article { width: 100%; }
+  .lesson-mobile .course-header { min-width: 0; }
+  .lesson-mobile .course-header > span { text-align: center; }
+}
+@media (max-width: 759px) {
+  .shell { padding-left: 16px; padding-right: 16px; }
+  .hero, .landing-grid { gap: 28px; }
+  .months { gap: 0; }
+  .month { padding: 14px 10px 12px; min-height: 108px; }
+  .month .number { font-size: 24px; }
+  .days { gap: 6px; }
+  .day { min-height: 64px; padding: 9px 8px; }
+  .day span { font-size: 18px; }
+  .day small { font-size: 8px; }
+  .dock { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .lesson-mobile article { padding: 18px; }
+  .lesson-mobile article h2 { font-size: clamp(26px, 7vw, 34px); }
+  .lesson-mobile article p { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .dock button { padding: 0 9px; gap: 5px; font-size: 8px; }
+  .dock-settings { min-width: 52px !important; width: 52px !important; }
+  .day span { font-size: 16px; }
+}
