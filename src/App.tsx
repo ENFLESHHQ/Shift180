@@ -63,10 +63,21 @@ function renderSafeLessonHtml(html: string, terms: GlossaryTerm[], open: (term: 
 const completionDatesKey = 'shift180:completed-at'
 function readCompletionDates(): Record<string, string> { try { return JSON.parse(localStorage.getItem(completionDatesKey) || '{}') as Record<string, string> } catch { return {} } }
 function localDateStamp(value: Date): string { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Brazzaville', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value); const part = (type: string) => parts.find(item => item.type === type)?.value ?? '00'; return part('year') + '-' + part('month') + '-' + part('day') }
-function canAccessCourseDay(dayNumber: number, completedDays: number[], completionDates: Record<string, string>, _todayStamp = localDateStamp(new Date())): boolean {
+function canAccessCourseDay(
+  dayNumber: number,
+  completedDays: number[],
+  completionDates: Record<string, string>,
+  todayStamp = localDateStamp(new Date())
+): boolean {
   if (completedDays.includes(dayNumber) || dayNumber === 1) return true
-  if (dayNumber < 1 || dayNumber > 180 || !completedDays.includes(dayNumber - 1)) return false
-  return true
+  if (dayNumber < 1 || dayNumber > 180) return false
+  if (!completedDays.includes(dayNumber - 1)) return false
+  // Règle pédagogique : le jour N se débrouille à partir du lendemain
+  // de la validation du jour N-1 (heure locale Africa/Brazzaville).
+  const prevCompletedAt = completionDates[String(dayNumber - 1)]
+  if (!prevCompletedAt) return false
+  const prevDayStamp = localDateStamp(new Date(prevCompletedAt))
+  return prevDayStamp < todayStamp
 }
 function getLessonBlocks(content: unknown): LessonBlock[] {
   if (Array.isArray(content)) return content as LessonBlock[]
@@ -197,6 +208,7 @@ export default function App() {
   const [lessonLoading, setLessonLoading] = useState(false)
   const [checkedChecklist, setCheckedChecklist] = useState<Record<number, boolean>>({})
   const [consoleMessage, setConsoleMessage] = useState('En attente d’une action.')
+  const [consoleLogs, setConsoleLogs] = useState<{ level: 'log' | 'error' | 'warn'; message: string }[]>([])
 
   async function syncProgress(userId: string, localDays = readProgress()) {
     if (!supabase) return
@@ -229,7 +241,7 @@ export default function App() {
     if (!syncFailed) { localStorage.removeItem(pendingKey); localStorage.removeItem(checklistPendingKey) }
   }
 
-  useEffect(() => { setSelectedVideoId(null) }, [day])
+  useEffect(() => { setSelectedVideoId(null); setConsoleLogs([]); setConsoleMessage('En attente d’une action.') }, [day])
 
   useEffect(() => {
     const timer = window.setInterval(() => setCourseDate(localDateStamp(new Date())), 60_000)
@@ -330,6 +342,19 @@ export default function App() {
     })
   }, [view, lessonData])
   useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
+
+  // Capture des messages console.log/console.error/console.warn envoyés depuis l'iframe IDE
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'ide-console') {
+        setConsoleLogs(prev => [...prev, event.data])
+        const { level, message } = event.data
+        setConsoleMessage(`${level.toUpperCase()}: ${message}`)
+      }
+    }
+    window.addEventListener('message', handleMessage)
+    return () => window.removeEventListener('message', handleMessage)
+  }, [])
 
   useEffect(() => {
     const client = supabase
@@ -478,11 +503,37 @@ export default function App() {
 
   function runCode() {
     try {
+      setConsoleLogs([])
       setConsoleMessage('Exécution…')
-      setPreviewContent(code)
-      setConsoleMessage('Exécuté avec succès — voir Aperçu')
+
+      const html = `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aperçu IDE</title><style>body{font-family:'Space Grotesk',sans-serif;margin:0;padding:20px;background:#e8e8e2;color:#171717}</style></head>
+<body>
+${code}
+<script>
+(function(){
+  const origLog = console.log.bind(console)
+  const origError = console.error.bind(console)
+  const origWarn = console.warn.bind(console)
+  function send(level, args){
+    const message = args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ')
+    window.parent.postMessage({ type: 'ide-console', level, message }, '*')
+  }
+  console.log = function(...args){ origLog(...args); send('log', args) }
+  console.error = function(...args){ origError(...args); send('error', args) }
+  console.warn = function(...args){ origWarn(...args); send('warn', args) }
+  window.onerror = function(msg, url, line, col){ send('error', [String(msg) + ' (ligne ' + String(line) + ')']); return false }
+})();
+</script>
+</body>
+</html>`
+
+      setPreviewContent(html)
+      setConsoleMessage('Exécuté — voir la console ci-dessous')
     } catch (err) {
       setConsoleMessage('Erreur : ' + (err instanceof Error ? err.message : String(err)))
+      setConsoleLogs([{ level: 'error', message: err instanceof Error ? err.message : String(err) }])
     }
   }
 
@@ -867,7 +918,7 @@ export default function App() {
                       </>
                     )}
                   </div>
-                  <div className="console"><small>CONSOLE</small><p>{consoleMessage}</p></div>
+                  <div className="console"><small>CONSOLE</small>{consoleLogs.length > 0 ? consoleLogs.map((log, i) => <p key={i} style={{ color: log.level === 'error' ? '#b00020' : log.level === 'warn' ? '#b45309' : 'var(--muted)' }}>{log.level.toUpperCase()}: {log.message}</p>) : <p>{consoleMessage}</p>}</div>
                 </div>
               </div>
             )}
@@ -961,7 +1012,7 @@ export default function App() {
                 </>
               )}
             </div>
-            <div className="console"><small>CONSOLE</small><p>{consoleMessage}</p></div>
+            <div className="console"><small>CONSOLE</small>{consoleLogs.length > 0 ? consoleLogs.map((log, i) => <p key={i} style={{ color: log.level === 'error' ? '#b00020' : log.level === 'warn' ? '#b45309' : 'var(--muted)' }}>{log.level.toUpperCase()}: {log.message}</p>) : <p>{consoleMessage}</p>}</div>
           </div>
         </div>
       )}
