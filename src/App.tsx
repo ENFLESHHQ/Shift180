@@ -178,6 +178,9 @@ export default function App() {
     for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.checklist_state && typeof row.checklist_state === 'object') serverChecklistByDay.set(n, row.checklist_state as Record<number, boolean>) }
     const serverCompletedAtByDay = new Map<number, string>()
     for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.completed_at) serverCompletedAtByDay.set(n, row.completed_at) }
+    const completionDates = readCompletionDates()
+    for (const [dayNumber, completedAt] of serverCompletedAtByDay) completionDates[String(dayNumber)] = completedAt
+    localStorage.setItem(completionDatesKey, JSON.stringify(completionDates))
     const pendingChecklist = readChecklistPending()
     for (const [dayNumber, state] of serverChecklistByDay) if (!pendingChecklist[String(dayNumber)]) localStorage.setItem('shift180:checklist:' + dayNumber, JSON.stringify(state))
     const pending = readPending()
@@ -534,7 +537,7 @@ export default function App() {
   }
 
   const total = done.length
-  let currentDay = 1; while (currentDay <= 180 && done.includes(currentDay)) currentDay = Math.min(180, currentDay + 1)
+  let currentDay = 1; while (currentDay <= 180 && done.includes(currentDay)) currentDay++; currentDay = Math.min(180, currentDay)
   const doneSet = new Set(done)
   let consecutive = 0
   for (let n = Math.max(0, ...done); n > 0 && doneSet.has(n); n--) consecutive++
@@ -776,14 +779,16 @@ export default function App() {
             <>
               <h2>{lessonData.title}</h2>
               {lessonData.summary && <p>{lessonData.summary}</p>}
-              {lessonBlocks.map((block, index) => {
+              {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml)}</div> : lessonBlocks.map((block, index) => {
                 if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
                 if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
                 if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>;
                 if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>;
                 return null;
               })}
-              {lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
+              {lessonGlossary.length > 0 && <section className="lesson-glossary"><h3>Lexique du jour</h3>{lessonGlossary.map(term => <p key={term.term}><button className="glossary-word" onClick={() => setGlossaryTerm(term)}>{term.term}</button> — {term.definition}</p>)}</section>}
+              {lessonVideos.length > 0 && <section className="lesson-videos"><h3>Vidéos complémentaires</h3>{lessonVideos.map(video => /^[A-Za-z0-9_-]{6,}$/.test(video.videoId) ? <div className="lesson-video" key={video.videoId}><p><small>{video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'}</small><strong>{video.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + video.videoId} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a href={'https://www.youtube.com/watch?v=' + video.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE ↗</a></div> : null)}</section>}
+              {lessonVideos.length === 0 && lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
               {lessonData.checklist.length > 0 && (
                 <div className="lesson-checklist">
                   <small>POINTS DE VALIDATION</small>
@@ -795,6 +800,10 @@ export default function App() {
                   ))}
                 </div>
               )}
+              <div className="lesson-completion">
+                {!dayAccessible && <p>Le jour {String(day).padStart(3, '0')} se débloquera le lendemain de la validation du jour précédent.</p>}
+                <button type="button" disabled={done.includes(day) || !dayAccessible || !checklistComplete} onClick={() => mark(day)}>{done.includes(day) ? 'JOUR VALIDÉ ✓' : 'VALIDER LE JOUR'}</button>
+              </div>
             </>
           )}
         </article>
