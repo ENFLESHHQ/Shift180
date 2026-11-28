@@ -380,14 +380,29 @@ button,a,label{user-select:none;-webkit-user-select:none}
 .dock button.selected{background:transparent!important;color:var(--paper)!important}
 .dock-settings.selected,.dock-downloads.selected{background:transparent!important}
 @media(max-width:760px){
- .dock{padding:3px;width:100%;overflow:hidden}
- .dock:before{width:25%;height:52px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
- .dock.dock-home:before{transform:translate3d(0,0,0);width:25%}
- .dock.dock-lesson:before{transform:translate3d(25%,0,0);width:25%}
- .dock.dock-downloads:before{transform:translate3d(50%,0,0);width:25%}
- .dock.dock-page-settings:before{transform:translate3d(75%,0,0);width:25%}
- .dock-switch{display:flex;padding:0;gap:2px;justify-content:space-between;width:100%}
- .dock-switch button{flex:1;width:100%!important;height:48px!important}
+ /* Keep the tablet navigation language on phones: compact floating frame,
+    four equal tabs, and the same animated active tile. */
+ .dock{
+   width:min(395px,calc(100vw - 24px));
+   padding:5px;
+   gap:0;
+   bottom:calc(12px + env(safe-area-inset-bottom,0px));
+   overflow:hidden;
+ }
+ .dock:before{
+   left:5px;
+   top:5px;
+   width:calc((100% - 19px)/4);
+   height:58px;
+   transform:translate3d(0,0,0);
+   transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);
+ }
+ .dock.dock-home:before{transform:translate3d(0,0,0);width:calc((100% - 19px)/4)}
+ .dock.dock-lesson:before{transform:translate3d(calc((100% - 19px)/4 + 3px),0,0);width:calc((100% - 19px)/4)}
+ .dock.dock-downloads:before{transform:translate3d(calc(2 * ((100% - 19px)/4 + 3px)),0,0);width:calc((100% - 19px)/4)}
+ .dock.dock-page-settings:before{transform:translate3d(calc(3 * ((100% - 19px)/4 + 3px)),0,0);width:calc((100% - 19px)/4)}
+ .dock-switch{display:flex;padding:0;gap:3px;justify-content:space-between;width:100%}
+ .dock-switch button{flex:1;min-width:0;width:auto!important;height:58px!important;padding:0!important;justify-content:center}
  .dock-switch button svg{width:18px;height:18px}
  .shell{overflow-x:hidden}
 }
