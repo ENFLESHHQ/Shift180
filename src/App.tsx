@@ -57,7 +57,6 @@ function localDateStamp(value: Date): string { const parts = new Intl.DateTimeFo
 function canAccessCourseDay(dayNumber: number, completedDays: number[], completionDates: Record<string, string>, todayStamp = localDateStamp(new Date())): boolean {
   if (completedDays.includes(dayNumber) || dayNumber === 1) return true
   if (dayNumber < 1 || dayNumber > 180 || !completedDays.includes(dayNumber - 1)) return false
-  const previousDate = completionDates[String(dayNumber - 1)]
   return true
 }
 function getLessonBlocks(content: unknown): LessonBlock[] {
