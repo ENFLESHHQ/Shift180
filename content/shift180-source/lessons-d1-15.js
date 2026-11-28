@@ -34,7 +34,7 @@ pc:{ figs:['f12','devtools'], steps:[
 x:['Observer les requêtes d\'un vrai site avec F12 → Réseau : nommer 3 requêtes et leurs statuts','Expliquer client / serveur / DNS / statut HTTP avec tes mots, à voix haute','Modifier le starter (texte + bouton) puis Exécuter : lire la console','Écrire 3 exemples d\'erreur : 404 (page inexistante), 500 (serveur), une faute de frappe dans l\'URL']},
 2:{t:`<div class="keepnote">🎯 Aujourd'hui : la grammaire du HTML — la balise, ses types, la structure minimale obligatoire. 30 balises suffisent pour 90 % d'une page.</div>
 <h3>1. Définition — ce que le HTML est, ce qu'il n'est pas</h3>
-<ul><li>Le HTML (<i>HyperText Markup Language</i>) est un <b>langage de description de données</b>, et non un langage de programmation : il ne contient pas de logique d'exécution, il <b>décrit</b> la structure.</li>
+<ul><li>Le HTML (<i>HyperText Markup Language</i>) est un <b>langage de description de données</b> — il décrit la structure sans logique d'exécution, ce n'est <b>pas un langage de programmation</b>.</li>
 <li>Il est <b>figé</b> : une fois le document chargé, il ne répond à aucune action de l'utilisateur sur le contenu — c'est le métier de JS (jour 23). Le HTML est un texte balisé.</li>
 <li>Son vocabulaire : un système de <b>balisage</b> qui structure le document.</li></ul>
 <h3>2. La balise — définition et types</h3>
@@ -225,7 +225,7 @@ s:`<!-- Page de profil — J7 : structure à compléter -->\n<header>\n  <h1>Emm
 x:['Écrire d\'abord l\'analyse (3 questions) en commentaire, PUIS coder','Compléter le squelette en une page de profil complète','Ancres internes (Bio/Compétences/Contact) qui fonctionnent au clic','Formulaire complet avec labels liés, name, type=email, required','Auto-évaluation sur grille /10 : écrire ta note dans un commentaire']},
 8:{t:`<div class="keepnote">🎯 CSS entre en scène : la couche de PRESENTATION. On a fait structure (HTML) — on habille.</div>
 <h3>1. Définition et phrase d'une règle CSS</h3>
-<p><b>Définition.</b> CSS (<i>Cascading Style Sheets</i>, feuilles de style en cascade) : un langage de présentation qui décrit le rendu du HTML. Attention : ne pas confondre <b>attribut HTML</b> (ex : <code>href</code>, dans la balise) et <b>propriété CSS</b> (ex : <code=color</code>, dans une règle).</p>
+<p><b>Définition.</b> CSS (<i>Cascading Style Sheets</i>, feuilles de style en cascade) : un <b>langage de présentation</b> qui décrit le rendu du HTML. Attention : ne pas confondre <b>attribut HTML</b> (ex : <code>href</code>, dans la balise) et <b>propriété CSS</b> (ex : <code>color</code>, dans une règle).</p>
 <pre><code>sélecteur {
   propriété: valeur;
   autre-propriété: autre-valeur;
