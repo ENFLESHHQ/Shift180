@@ -35,7 +35,7 @@ Les anciens blocs structurés `blocks` restent pris en charge pour les leçons c
 - Les validations demandent que tous les éléments obligatoires de la checklist soient cochés.
 - La progression locale est conservée et synchronisée avec Supabase. Les dates de validation sont enregistrées pour appliquer le délai quotidien.
 
-La règle d’accès est également appliquée par la politique RLS de `learning_days` et de `learning_checklist_items`, pas uniquement par les boutons de l’interface.
+L’interface applique la progression séquentielle en mode hors ligne, sans compte. En mode compte, les politiques RLS de `learning_days` et `learning_checklist_items` vérifient aussi le jour précédent et sa date de validation. Le contenu publié reste lisible par la clé publique pour permettre le mode offline ; la règle de progression est donc un verrou pédagogique, pas un paywall.
 
 ## Publication
 
