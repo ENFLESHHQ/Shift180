@@ -14,11 +14,17 @@
       table.setAttribute('data-wrapped', 'true');
     });
   }
+  // Run immediately, on DOMContentLoaded, and periodically
   if (document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', wrapTables);
   } else {
     wrapTables();
   }
+  // Also run after a short delay to catch React-rendered content
+  setTimeout(wrapTables, 100);
+  setTimeout(wrapTables, 500);
+  setTimeout(wrapTables, 1000);
+  // MutationObserver for dynamically added content
   new MutationObserver(wrapTables).observe(document.body, {childList: true, subtree: true});
 })();
 </script></body></html>
