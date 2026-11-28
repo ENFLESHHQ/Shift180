@@ -157,9 +157,20 @@ function isValidEmail(value: string): boolean {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(saved) ? saved as View : 'landing' })
+  const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','settings','profile','auth','credits','report','downloads'].includes(saved) ? saved as View : 'landing' })
   const popNavigation = useRef(false)
-  const [creditsFrom, setCreditsFrom] = useState<View>('landing')
+  const [creditsFrom, setCreditsFrom] = useState<View>(() => {
+    const saved = localGet('credits-from', null)
+    return saved && ['landing','home','lesson','settings','profile','auth','report','downloads'].includes(saved) ? saved as View : 'landing'
+  })
+  const [reportFrom, setReportFrom] = useState<View>(() => {
+    const saved = localGet('report-from', null)
+    return saved && ['landing','home','lesson','settings','profile','auth','credits','downloads'].includes(saved) ? saved as View : 'settings'
+  })
+  const [downloadsFrom, setDownloadsFrom] = useState<View>(() => {
+    const saved = localGet('downloads-from', null)
+    return saved && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(saved) ? saved as View : 'home'
+  })
   const [authFrom, setAuthFrom] = useState<View>('landing')
   const [reportName, setReportName] = useState('')
   const [reportEmail, setReportEmail] = useState('')
@@ -188,8 +199,10 @@ export default function App() {
   const [allPublishedDays, setAllPublishedDays] = useState<Array<{ day_number: number; title: string; month_number: number }>>([])
   const [downloadingDays, setDownloadingDays] = useState<Set<number>>(new Set())
   const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'account' | 'about'>('general')
-  const [profileFrom, setProfileFrom] = useState<View>('home')
-  const [downloadsFrom, setDownloadsFrom] = useState<View>('settings')
+  const [profileFrom, setProfileFrom] = useState<View>(() => {
+    const saved = localGet('profile-from', null)
+    return saved && ['landing','home','lesson','settings','auth','credits','report','downloads'].includes(saved) ? saved as View : 'home'
+  })
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => { const saved = localGet('theme', null); return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system' })
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const [showThemePicker, setShowThemePicker] = useState(false)
@@ -282,7 +295,7 @@ export default function App() {
     const handleBack = (event: PopStateEvent) => {
       const previous = event.state?.shift180View as View | undefined
       popNavigation.current = true
-      setView(previous && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(previous) ? previous : 'home')
+      setView(previous && ['landing','home','lesson','settings','profile','auth','credits','report','downloads'].includes(previous) ? previous : 'home')
     }
     window.addEventListener('popstate', handleBack)
     return () => window.removeEventListener('popstate', handleBack)
@@ -307,7 +320,7 @@ export default function App() {
     const onPageShow = () => {
       sessionSet('resume-state', '1', user?.id ?? null)
       const saved = sessionGet('view', user?.id ?? null)
-      if (saved && ['home','lesson','settings','profile','auth','credits','report'].includes(saved)) setView(saved as View)
+      if (saved && ['home','lesson','settings','profile','auth','credits','report','downloads'].includes(saved)) setView(saved as View)
     }
     window.addEventListener('pagehide', savePosition)
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -385,11 +398,23 @@ export default function App() {
       const linkReturn = localGet('oauth-link-return', sessionUser?.id ?? null)
       if (sessionUser) {
         setMode('account'); localSet(modeKey, 'account', sessionUser.id)
+        const savedProfileFrom = localGet('profile-from', sessionUser.id)
+        if (savedProfileFrom && ['landing','home','lesson','settings','auth','credits','report','downloads'].includes(savedProfileFrom)) setProfileFrom(savedProfileFrom as View)
+        const savedDownloadsFrom = localGet('downloads-from', sessionUser.id)
+        if (savedDownloadsFrom && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(savedDownloadsFrom)) setDownloadsFrom(savedDownloadsFrom as View)
+        const savedCreditsFrom = localGet('credits-from', sessionUser.id)
+        if (savedCreditsFrom && ['landing','home','lesson','settings','profile','auth','report','downloads'].includes(savedCreditsFrom)) setCreditsFrom(savedCreditsFrom as View)
+        const savedReportFrom = localGet('report-from', sessionUser.id)
+        if (savedReportFrom && ['landing','home','lesson','settings','profile','auth','credits','downloads'].includes(savedReportFrom)) setReportFrom(savedReportFrom as View)
         if (linkReturn === 'google' || linkReturn === 'github') {
           setView('profile')
           setAuthMessage(language === 'fr' ? (linkReturn === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (linkReturn === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
           window.setTimeout(() => localRemove('oauth-link-return', sessionUser.id), 1800)
-        } else { const restored = sessionGet('view', sessionUser?.id ?? null); if (!restored || restored === 'landing') setView('home') }
+        } else {
+          const restored = localGet('last-view', sessionUser.id) || sessionGet('view', sessionUser.id)
+          if (!restored || restored === 'landing') setView('home')
+          else if (['home','lesson','settings','profile','auth','credits','report','downloads'].includes(restored)) setView(restored as View)
+        }
         void syncProgress(sessionUser.id)
       }
     })
@@ -403,6 +428,14 @@ export default function App() {
       }
       if (event === 'SIGNED_IN') {
         setMode('account'); localSet(modeKey, 'account', uid)
+        const savedProfileFrom = localGet('profile-from', uid)
+        if (savedProfileFrom && ['landing','home','lesson','settings','auth','credits','report','downloads'].includes(savedProfileFrom)) setProfileFrom(savedProfileFrom as View)
+        const savedDownloadsFrom = localGet('downloads-from', uid)
+        if (savedDownloadsFrom && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(savedDownloadsFrom)) setDownloadsFrom(savedDownloadsFrom as View)
+        const savedCreditsFrom = localGet('credits-from', uid)
+        if (savedCreditsFrom && ['landing','home','lesson','settings','profile','auth','report','downloads'].includes(savedCreditsFrom)) setCreditsFrom(savedCreditsFrom as View)
+        const savedReportFrom = localGet('report-from', uid)
+        if (savedReportFrom && ['landing','home','lesson','settings','profile','auth','credits','downloads'].includes(savedReportFrom)) setReportFrom(savedReportFrom as View)
         const pendingLink = localGet('pending-link', uid)
         if (pendingLink === 'google' || pendingLink === 'github') {
           localSet('oauth-link-return', pendingLink, uid)
@@ -413,7 +446,11 @@ export default function App() {
           setView('profile')
           setAuthMessage(language === 'fr' ? (linkReturn === 'google' ? 'Compte Google associé.' : 'Compte GitHub associé.') : (linkReturn === 'google' ? 'Google account linked.' : 'GitHub account linked.'))
           window.setTimeout(() => localRemove('oauth-link-return', uid), 1800)
-        } else { const saved = localGet('last-view', uid) || sessionGet('view', uid); if (saved === 'auth' || saved === 'landing' || !saved) setView('home') }
+        } else {
+          const saved = localGet('last-view', uid) || sessionGet('view', uid)
+          if (saved === 'auth' || saved === 'landing' || !saved) setView('home')
+          else if (['home','lesson','settings','profile','credits','report','downloads'].includes(saved)) setView(saved as View)
+        }
       }
       if (session?.user) setTimeout(() => void syncProgress(session.user.id, readProgress(session.user.id)), 0)
     })
@@ -673,11 +710,54 @@ ${code}
     } finally { setBusy(false) }
   }
 
-  function openCredits(from: View) { setCreditsFrom(from); setView('credits') }
-  function returnFromCredits() { setView(creditsFrom) }
-  function openDownloads(from: View) { setDownloadsFrom(from); setView('downloads') }
-  function returnFromDownloads() { setView(downloadsFrom) }
-  function openReport() { setReportName(user?.user_metadata?.full_name || ''); setReportEmail(user?.email || ''); setReportText(''); setReportImage(null); setReportStatus(''); setReportWebsite(''); setView('report') }
+  function openCredits(from: View) {
+    setCreditsFrom(from)
+    localSet('credits-from', from, user?.id ?? null)
+    setView('credits')
+  }
+  function returnFromCredits() {
+    localRemove('credits-from', user?.id ?? null)
+    setCreditsFrom('landing')
+    setView(creditsFrom)
+  }
+  function openDownloads(from: View) {
+    const origin = from === 'downloads' ? downloadsFrom : from
+    setDownloadsFrom(origin)
+    localSet('downloads-from', origin, user?.id ?? null)
+    setView('downloads')
+  }
+  function returnFromDownloads() {
+    const origin = downloadsFrom
+    localRemove('downloads-from', user?.id ?? null)
+    setDownloadsFrom('home')
+    setView(origin)
+  }
+  function openReport(from: View = view) {
+    setReportFrom(from)
+    localSet('report-from', from, user?.id ?? null)
+    setReportName(user?.user_metadata?.full_name || '')
+    setReportEmail(user?.email || '')
+    setReportText('')
+    setReportImage(null)
+    setReportStatus('')
+    setReportWebsite('')
+    setView('report')
+  }
+  function returnFromReport() {
+    localRemove('report-from', user?.id ?? null)
+    setReportFrom('settings')
+    setView(reportFrom)
+  }
+  function openProfile(from: View = view) {
+    setProfileFrom(from)
+    localSet('profile-from', from, user?.id ?? null)
+    setView('profile')
+  }
+  function returnFromProfile() {
+    localRemove('profile-from', user?.id ?? null)
+    setProfileFrom('home')
+    setView(profileFrom)
+  }
   function chooseOffline() { setMode('offline'); localSet(modeKey, 'offline', user?.id ?? null); setOfflineInfo(false); setView('home') }
   function chooseAccount() { setAuthFrom(view); setAuthMode('login'); setAuthStep(1); setAuthMessage(''); setView('auth') }
   async function submitAuth(e: FormEvent) {
@@ -938,7 +1018,7 @@ ${code}
   const SettingsAccount = () => (
     <div className="settings-section">
       <h2>Compte</h2>
-      <button type="button" className="setting-row setting-row-action" onClick={() => { setProfileFrom('settings'); setView('profile'); }}>
+      <button type="button" className="setting-row setting-row-action" onClick={() => openProfile('settings')}>
         <div><strong>Profil</strong><p>Nom, statut de sauvegarde et providers.</p></div>
         <span className="setting-action">OUVRIR</span>
       </button>
@@ -1185,7 +1265,7 @@ ${code}
   )}
 </section>)}
     {view === 'auth' && <section className="lesson"><button className="back" onClick={() => setView(authFrom)}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">COMPTE ENFLESH</p><h1>{authMode === 'signup' ? 'Créer un compte' : 'Connexion'}<em>.</em></h1><article className="auth-card">{authMode === 'signup' && <div className="email-start">PARCOURS E-MAIL · ÉTAPE {authStep} / 4</div>}{authMode === 'signup' ? <form className="auth-form" noValidate onSubmit={submitAuth}><small>ÉTAPE {authStep} / 4</small>{authStep === 1 && <label>Nom et prénom<input required autoComplete="name" value={fullName} onChange={e => { setFullName(e.target.value); setAuthMessage('') }}/></label>}{authStep === 2 && <label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label>}{authStep === 3 && <><label>Mot de passe<input type="password" required minLength={6} autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setAuthMessage('') }}/></label><label>Confirmer le mot de passe<input type="password" required minLength={6} value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setAuthMessage('') }}/></label></>}{authStep === 4 && <p>Tout y est, accéder. Ton compte conservera ta progression et la synchronisera entre tes appareils.</p>}<button className="primary" disabled={busy}>{busy ? 'EN COURS…' : authStep < 4 ? 'CONTINUER' : 'TOUT Y EST, ACCÉDER'}</button></form> : <form className="auth-form" noValidate onSubmit={submitAuth}><label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label><label>Mot de passe<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'SE CONNECTER'}</button></form>}{authMessage && <p role="status" className="auth-message">{authMessage}</p>}<div className="provider-list"><small>OU CONTINUER AVEC</small><button onClick={() => void providerLogin('google')}><ExternalLink size={15}/> GOOGLE</button><button onClick={() => void providerLogin('github')}><Github size={15}/> GITHUB</button></div><button className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthStep(1); setAuthMessage('') }}>{authMode === 'login' ? 'Créer un compte par e-mail' : 'Déjà un compte ? Se connecter'}</button></article></section>}
-    {view === 'profile' && <section className="lesson"><button className="back" onClick={() => setView(profileFrom)}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">ESPACE PERSONNEL</p><h1>Profil<em>.</em></h1><article className="profile-card"><div className="avatar">{(avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture) ? <img src={avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt="" /> : user?.user_metadata?.full_name?.slice(0,1) || user?.email?.slice(0,1) || 'S'}</div><h2>{user?.user_metadata?.full_name || user?.email || 'Utilisateur hors ligne'}</h2>{user && <label className="avatar-upload">CHANGER LA PHOTO<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={busy}/></label>}{user && <><button className="text-button" onClick={() => { setProfileName(user.user_metadata?.full_name || ''); setProfileEdit(v => !v); setAuthMessage('') }}>{profileEdit ? 'ANNULER' : 'MODIFIER LE PROFIL'}</button>{profileEdit && <form className="auth-form profile-edit" noValidate onSubmit={saveProfile}><label>Nom complet<input required value={profileName} onChange={e => { setProfileName(e.target.value); setAuthMessage('') }}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'ENREGISTRER'}</button></form>}</>}<p>Statut de sauvegarde : <strong>{user ? 'Synchronisation par compte' : 'Cache local / Offline'}</strong></p>{!user && <button className="primary profile-signin" onClick={chooseAccount}>SE CONNECTER À UN COMPTE</button>}{user && <><p>Adresse : {user.email}</p><p>Authentification : {user.app_metadata?.provider || 'Compte Enflesh'}</p><button className={'primary link-provider ' + (hasProvider('google') ? 'provider-linked' : '')} disabled={busy || hasProvider('google')} onClick={() => void providerLogin('google', true)}>{hasProvider('google') ? 'GOOGLE LIÉ' : 'LIER GOOGLE'}</button><button className={'primary link-provider ' + (hasProvider('github') ? 'provider-linked' : '')} disabled={busy || hasProvider('github')} onClick={() => void providerLogin('github', true)}>{hasProvider('github') ? 'GITHUB LIÉ' : 'LIER GITHUB'}</button>{authMessage && <p className="auth-message">{authMessage}</p>}</>}{user && <button className="primary profile-signout" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button>}<button className="text-button" onClick={() => setView('settings')}>PARAMÈTRES DU COMPTE</button></article></section>}
+    {view === 'profile' && <section className="lesson"><button className="back" onClick={returnFromProfile}><ChevronLeft size={16}/> RETOUR</button><p className="eyebrow">ESPACE PERSONNEL</p><h1>Profil<em>.</em></h1><article className="profile-card"><div className="avatar">{(avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture) ? <img src={avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt="" /> : user?.user_metadata?.full_name?.slice(0,1) || user?.email?.slice(0,1) || 'S'}</div><h2>{user?.user_metadata?.full_name || user?.email || 'Utilisateur hors ligne'}</h2>{user && <label className="avatar-upload">CHANGER LA PHOTO<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={busy}/></label>}{user && <><button className="text-button" onClick={() => { setProfileName(user.user_metadata?.full_name || ''); setProfileEdit(v => !v); setAuthMessage('') }}>{profileEdit ? 'ANNULER' : 'MODIFIER LE PROFIL'}</button>{profileEdit && <form className="auth-form profile-edit" noValidate onSubmit={saveProfile}><label>Nom complet<input required value={profileName} onChange={e => { setProfileName(e.target.value); setAuthMessage('') }}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'ENREGISTRER'}</button></form>}</>}<p>Statut de sauvegarde : <strong>{user ? 'Synchronisation par compte' : 'Cache local / Offline'}</strong></p>{!user && <button className="primary profile-signin" onClick={chooseAccount}>SE CONNECTER À UN COMPTE</button>}{user && <><p>Adresse : {user.email}</p><p>Authentification : {user.app_metadata?.provider || 'Compte Enflesh'}</p><button className={'primary link-provider ' + (hasProvider('google') ? 'provider-linked' : '')} disabled={busy || hasProvider('google')} onClick={() => void providerLogin('google', true)}>{hasProvider('google') ? 'GOOGLE LIÉ' : 'LIER GOOGLE'}</button><button className={'primary link-provider ' + (hasProvider('github') ? 'provider-linked' : '')} disabled={busy || hasProvider('github')} onClick={() => void providerLogin('github', true)}>{hasProvider('github') ? 'GITHUB LIÉ' : 'LIER GITHUB'}</button>{authMessage && <p className="auth-message">{authMessage}</p>}</>}{user && <button className="primary profile-signout" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button>}<button className="text-button" onClick={() => setView('settings')}>PARAMÈTRES DU COMPTE</button></article></section>}
     {view === 'settings' && <section className="settings-view">
   {(isDesktop || isTablet) ? (
     <div className="settings-container">
@@ -1220,7 +1300,7 @@ ${code}
       <SettingsAbout />
     </article>
   )}
-</section>}{view === 'report' && <section className="lesson report-page"><button className="back" onClick={() => setView('settings')}><ChevronLeft size={16}/> RETOUR AUX PARAMÈTRES</button><p className="eyebrow">ENFLESH / CONTACT</p><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required autoComplete="name" value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
+</section>}{view === 'report' && <section className="lesson report-page"><button className="back" onClick={returnFromReport}><ChevronLeft size={16}/> {reportFrom === 'settings' ? 'RETOUR AUX PARAMÈTRES' : 'RETOUR'}</button><p className="eyebrow">ENFLESH / CONTACT</p><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required autoComplete="name" value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
     {view === 'credits' && (
       <section className="lesson credits-page">
         <header className="course-header"><button className="back" onClick={returnFromCredits}><ChevronLeft size={16}/> RETOUR</button></header>
@@ -1319,7 +1399,7 @@ ${code}
           </section>
 
           <div className="credits-footer">
-            <button className="credits-back-btn" onClick={returnFromCredits}><ChevronLeft size={14}/> RETOUR AUX PARAMÈTRES</button>
+            <button className="credits-back-btn" onClick={returnFromCredits}><ChevronLeft size={14}/> {creditsFrom === 'settings' ? 'RETOUR AUX PARAMÈTRES' : 'RETOUR'}</button>
             <a href="https://github.com/emmanuelbilombosilaho" target="_blank" rel="noopener noreferrer" className="credits-link">GITHUB EMMANUEL BILOMBO-SILAHO →</a>
           </div>
         </article>
@@ -1371,7 +1451,7 @@ ${code}
         </article>
       </section>
     )}
-    {!isDesktop && isTablet && ['home','lesson','settings','downloads'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : view === 'downloads' ? 'dock-downloads' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : view === 'downloads' ? 'downloads-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/></button><button className={'dock-downloads ' + (view === 'downloads' ? 'selected' : '')} onClick={() => openDownloads(view)} aria-label="Téléchargements hors-ligne"><Download size={18}/></button><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></div></nav>}
+    {!isDesktop && ['home','lesson','settings','downloads'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : view === 'downloads' ? 'dock-downloads' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : view === 'downloads' ? 'downloads-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/></button><button className={'dock-downloads ' + (view === 'downloads' ? 'selected' : '')} onClick={() => openDownloads(view)} aria-label="Téléchargements hors-ligne"><Download size={18}/></button><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></div></nav>}
     {showThemePicker && <div className="modal-backdrop" onClick={() => setShowThemePicker(false)}><section className="modal theme-picker-modal" onClick={e => e.stopPropagation()}><small>APPARENCE / THÈME</small><h2>Choisir un thème</h2><div className="theme-picker-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}><Sun size={18}/> CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}><Moon size={18}/> SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}><Settings size={18}/> SYSTÈME</button></div><button className="text-button" onClick={() => setShowThemePicker(false)}>FERMER</button></section></div>}
     {lockedDayNotice !== null && <div className="modal-backdrop" onClick={() => setLockedDayNotice(null)}><section className="modal locked-day-modal" role="dialog" aria-modal="true" aria-labelledby="locked-day-title" onClick={e => e.stopPropagation()}><small>PARCOURS / JOUR {String(lockedDayNotice).padStart(3, '0')}</small><h2 id="locked-day-title">Ce jour est encore verrouillé.</h2><p>Pour accéder au jour {lockedDayNotice}, termine d’abord le jour {Math.max(1, lockedDayNotice - 1)}. Dès qu’il est validé, le jour suivant se débloque immédiatement.</p><button className="primary" onClick={() => { const previous = Math.max(1, lockedDayNotice - 1); setDay(previous); setView('lesson'); setLockedDayNotice(null) }}>ALLER AU JOUR {String(Math.max(1, lockedDayNotice - 1)).padStart(3, '0')}</button><button className="text-button" onClick={() => setLockedDayNotice(null)}>FERMER</button></section></div>}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}

@@ -367,23 +367,23 @@ button,a,label{user-select:none;-webkit-user-select:none}
 
 /* Shared navigation selection rail: one continuous fill across all three tabs. */
 .dock{padding:5px;gap:3px;isolation:isolate;position:fixed}
-.dock:before{content:'';position:absolute;left:5px;top:5px;width:80px;height:58px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
-.dock.dock-home:before{transform:translate3d(0,0,0);width:80px}
-.dock.dock-lesson:before{transform:translate3d(83px,0,0);width:80px}
-.dock.dock-downloads:before{transform:translate3d(166px,0,0);width:80px}
-.dock.dock-page-settings:before{transform:translate3d(249px,0,0);width:80px}
+.dock:before{content:'';position:absolute;left:5px;top:5px;width:94px;height:58px;background:var(--ink);z-index:0;pointer-events:none;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);will-change:transform,width}
+.dock.dock-home:before{transform:translate3d(0,0,0);width:94px}
+.dock.dock-lesson:before{transform:translate3d(97px,0,0);width:94px}
+.dock.dock-downloads:before{transform:translate3d(194px,0,0);width:94px}
+.dock.dock-page-settings:before{transform:translate3d(291px,0,0);width:94px}
 .dock-switch{display:flex;padding:0;gap:3px;position:relative;z-index:1}
 .dock-switch:before{display:none!important}
-.dock-switch button{width:80px;height:58px;background:transparent!important}
-.dock .dock-downloads{position:relative;z-index:1;height:58px;width:80px;min-width:80px;background:transparent!important}
-.dock .dock-settings{position:relative;z-index:1;height:58px;width:80px;min-width:80px;background:transparent!important}
+.dock-switch button{width:94px;height:58px;background:transparent!important}
+.dock .dock-downloads{position:relative;z-index:1;height:58px;width:94px;min-width:94px;background:transparent!important}
+.dock .dock-settings{position:relative;z-index:1;height:58px;width:94px;min-width:94px;background:transparent!important}
 .dock button.selected{background:transparent!important;color:var(--paper)!important}
 .dock-settings.selected,.dock-downloads.selected{background:transparent!important}
-@media(max-width:1023px){
+@media(max-width:760px){
  /* Keep the tablet navigation language on phones: compact floating frame,
     four equal tabs, and the same animated active tile. */
  .dock{
-   width:min(262px,calc(100vw - 24px));
+   width:min(395px,calc(100vw - 24px));
    padding:5px;
    gap:0;
    bottom:calc(12px + env(safe-area-inset-bottom,0px));
@@ -396,14 +396,13 @@ button,a,label{user-select:none;-webkit-user-select:none}
    height:58px;
    transform:translate3d(0,0,0);
    transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);
-   will-change:transform,width;
  }
  .dock.dock-home:before{transform:translate3d(0,0,0);width:calc((100% - 19px)/4)}
  .dock.dock-lesson:before{transform:translate3d(calc(100% + 3px),0,0);width:calc((100% - 19px)/4)}
  .dock.dock-downloads:before{transform:translate3d(calc(200% + 6px),0,0);width:calc((100% - 19px)/4)}
  .dock.dock-page-settings:before{transform:translate3d(calc(300% + 9px),0,0);width:calc((100% - 19px)/4)}
- .dock-switch{display:flex;padding:0;gap:0;justify-content:space-between;width:100%}
- .dock-switch button{flex:1;min-width:0;width:25%!important;height:58px!important;padding:0!important;justify-content:center}
+ .dock-switch{display:flex;padding:0;gap:3px;justify-content:space-between;width:100%}
+ .dock-switch button{flex:1;min-width:0;width:auto!important;height:58px!important;padding:0!important;justify-content:center}
  .dock-switch button svg{width:18px;height:18px}
  .shell{overflow-x:hidden}
 }
@@ -775,11 +774,11 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
     transform: translateX(-50%) !important;
     display: grid !important;
-    grid-template-columns: 76px 76px 52px !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     grid-auto-flow: row !important;
     gap: 3px !important;
     align-items: stretch !important;
-    width: max-content !important;
+    width: min(317px, calc(100vw - 20px)) !important;
     max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
     padding: 5px !important;
     box-sizing: border-box !important;
@@ -823,8 +822,9 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
   }
   .dock-switch button:nth-child(1) { grid-column: 1 !important; }
   .dock-switch button:nth-child(2) { grid-column: 2 !important; }
+  .dock-switch button.dock-downloads { grid-column: 3 !important; }
   .dock .dock-settings {
-    grid-column: 3 !important;
+    grid-column: 4 !important;
     padding: 0 !important;
   }
   .dock-switch button.selected,
@@ -835,7 +835,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 }
 @media (max-width: 359px) {
   .dock {
-    grid-template-columns: 68px 68px 48px !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
   .dock-switch button {
     padding: 0 5px !important;
@@ -854,7 +854,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     position: absolute !important;
     left: 5px !important;
     top: 5px !important;
-    width: 76px !important;
+    width: calc((100% - 19px) / 4) !important;
     height: 58px !important;
     background: var(--ink) !important;
     z-index: 0 !important;
@@ -866,26 +866,30 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
   }
   .dock.dock-home::before {
     transform: translate3d(0,0,0) !important;
-    width: 76px !important;
+    width: calc((100% - 19px) / 4) !important;
   }
   .dock.dock-lesson::before {
-    transform: translate3d(79px,0,0) !important;
-    width: 76px !important;
+    transform: translate3d(calc(100% + 3px),0,0) !important;
+    width: calc((100% - 19px) / 4) !important;
+  }
+  .dock.dock-downloads::before {
+    transform: translate3d(calc(200% + 6px),0,0) !important;
+    width: calc((100% - 19px) / 4) !important;
   }
   .dock.dock-page-settings::before {
-    transform: translate3d(158px,0,0) !important;
-    width: 52px !important;
+    transform: translate3d(calc(300% + 9px),0,0) !important;
+    width: calc((100% - 19px) / 4) !important;
   }
 }
 @media (max-width: 359px) {
-  .dock.dock-home::before { width: 68px !important; }
+  .dock.dock-home::before { width: calc((100% - 19px) / 4) !important; }
   .dock.dock-lesson::before {
-    transform: translate3d(71px,0,0) !important;
-    width: 68px !important;
+    transform: translate3d(calc(100% + 3px),0,0) !important;
+    width: calc((100% - 19px) / 4) !important;
   }
   .dock.dock-page-settings::before {
-    transform: translate3d(142px,0,0) !important;
-    width: 48px !important;
+    transform: translate3d(calc(300% + 9px),0,0) !important;
+    width: calc((100% - 19px) / 4) !important;
   }
 }
 
@@ -964,21 +968,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
   border:1px solid var(--line);
   border-radius:8px;
   background:var(--paper);
-  /* Scroll indicator */
-  position:relative;
 }
-.table-wrapper::after{
-  content:'';
-  position:absolute;
-  bottom:0;
-  right:0;
-  width:40px;
-  height:100%;
-  background:linear-gradient(to left, var(--paper), transparent);
-  pointer-events:none;
-  opacity:0.6;
-}
-.table-wrapper:focus-within::after{opacity:0}
 .table-wrapper table{
   width:max-content;
   min-width:100%;
@@ -987,7 +977,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .table-wrapper th,.table-wrapper td{
   white-space:nowrap;
   padding:.55rem .7rem;
-  border:1px solid var(--line);
+  border:1px solid var(--line-strong);
   text-align:left;
   min-width:max-content;
 }
@@ -1008,6 +998,18 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .lesson-tools .text-size-button:not(:disabled):hover,.lesson-tools .theme-fixed:hover{background:var(--ink)!important;color:var(--paper)!important}
 .course-header .lesson-tools{right:max(12px,env(safe-area-inset-right,0px))}
 @media(max-width:760px){
+ .lesson-rich-content{--line-strong:color-mix(in srgb,var(--ink) 50%,var(--paper))}
+ .table-wrapper{
+   border-color:var(--line-strong);
+   border-radius:6px;
+   overscroll-behavior-x:contain;
+   scrollbar-width:thin;
+   scrollbar-color:var(--line-strong) color-mix(in srgb,var(--paper) 90%,var(--ink));
+ }
+ .table-wrapper::-webkit-scrollbar{height:6px}
+ .table-wrapper::-webkit-scrollbar-track{background:color-mix(in srgb,var(--paper) 90%,var(--ink));border-radius:999px}
+ .table-wrapper::-webkit-scrollbar-thumb{background:var(--line-strong);border:1px solid var(--paper);border-radius:999px}
+ .table-wrapper th,.table-wrapper td{padding:.45rem .55rem}
  .lesson-tools{right:max(10px,env(safe-area-inset-right,0px));gap:3px}
  .lesson-tools .theme-fixed,.lesson-tools .text-size-button{min-width:34px;min-height:38px;padding:7px!important}
  .course-header{padding-right:126px}
