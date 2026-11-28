@@ -746,3 +746,48 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     font-size: 8px !important;
   }
 }
+
+
+/* Restore the sliding fill indicator on the fixed three-column mobile dock.
+   The indicator is absolutely positioned, so it never changes tab geometry. */
+@media (max-width: 759px) {
+  .dock::before {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    left: 5px !important;
+    top: 5px !important;
+    width: 76px !important;
+    height: 58px !important;
+    background: var(--ink) !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    opacity: 1 !important;
+    transform: translate3d(0, 0, 0) !important;
+    transition: transform .42s cubic-bezier(.22,.8,.22,1), width .42s cubic-bezier(.22,.8,.22,1) !important;
+    will-change: transform, width;
+  }
+  .dock.dock-home::before {
+    transform: translate3d(0,0,0) !important;
+    width: 76px !important;
+  }
+  .dock.dock-lesson::before {
+    transform: translate3d(79px,0,0) !important;
+    width: 76px !important;
+  }
+  .dock.dock-page-settings::before {
+    transform: translate3d(158px,0,0) !important;
+    width: 52px !important;
+  }
+}
+@media (max-width: 359px) {
+  .dock.dock-home::before { width: 68px !important; }
+  .dock.dock-lesson::before {
+    transform: translate3d(71px,0,0) !important;
+    width: 68px !important;
+  }
+  .dock.dock-page-settings::before {
+    transform: translate3d(142px,0,0) !important;
+    width: 48px !important;
+  }
+}
