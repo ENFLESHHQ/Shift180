@@ -398,9 +398,9 @@ button,a,label{user-select:none;-webkit-user-select:none}
    transition:transform .42s cubic-bezier(.22,.8,.22,1),width .42s cubic-bezier(.22,.8,.22,1);
  }
  .dock.dock-home:before{transform:translate3d(0,0,0);width:calc((100% - 19px)/4)}
- .dock.dock-lesson:before{transform:translate3d(calc((100% - 19px)/4 + 3px),0,0);width:calc((100% - 19px)/4)}
- .dock.dock-downloads:before{transform:translate3d(calc(2 * ((100% - 19px)/4 + 3px)),0,0);width:calc((100% - 19px)/4)}
- .dock.dock-page-settings:before{transform:translate3d(calc(3 * ((100% - 19px)/4 + 3px)),0,0);width:calc((100% - 19px)/4)}
+ .dock.dock-lesson:before{transform:translate3d(calc(100% + 3px),0,0);width:calc((100% - 19px)/4)}
+ .dock.dock-downloads:before{transform:translate3d(calc(200% + 6px),0,0);width:calc((100% - 19px)/4)}
+ .dock.dock-page-settings:before{transform:translate3d(calc(300% + 9px),0,0);width:calc((100% - 19px)/4)}
  .dock-switch{display:flex;padding:0;gap:3px;justify-content:space-between;width:100%}
  .dock-switch button{flex:1;min-width:0;width:auto!important;height:58px!important;padding:0!important;justify-content:center}
  .dock-switch button svg{width:18px;height:18px}
