@@ -23,14 +23,15 @@ function getLessonHtml(content: unknown): string | null { return content && type
 function getLessonGlossary(content: unknown): GlossaryTerm[] { return content && typeof content === 'object' && 'glossary' in content && Array.isArray((content as { glossary?: unknown }).glossary) ? (content as { glossary: GlossaryTerm[] }).glossary : [] }
 const safeLessonTags = new Set('div p h1 h2 h3 h4 h5 h6 small strong b em i u s sup br hr ul ol li table thead tbody tfoot tr th td pre code blockquote figure figcaption details summary a svg rect circle ellipse line polyline polygon path text tspan g article aside main nav header footer section form label button input textarea select option audio source img carte magnet title'.split(' '))
 const safeLessonAttrs = new Set('class id role aria-label aria-hidden viewBox xmlns width height fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray marker-end opacity transform x y x1 y1 x2 y2 cx cy r rx ry d points text-anchor font-size font-weight colspan rowspan scope align alt src type name value placeholder rows cols min max step checked disabled controls selected loading title data-tab for'.split(' '))
-function renderSafeLessonHtml(html: string): ReactNode {
+function renderSafeLessonHtml(html: string, terms: GlossaryTerm[], open: (term: GlossaryTerm) => void): ReactNode {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
-  const renderNode = (node: Node, key: string): ReactNode => {
-    if (node.nodeType === Node.TEXT_NODE) return node.textContent
+  const renderNode = (node: Node, key: string, allowGlossary = true): ReactNode => {
+    if (node.nodeType === Node.TEXT_NODE) return allowGlossary && terms.length ? renderGlossaryText(node.textContent || '', terms, open) : node.textContent
     if (node.nodeType !== Node.ELEMENT_NODE) return null
     const el = node as Element, tag = el.tagName.toLowerCase()
     if (tag === 'script' || tag === 'style') return el.parentElement && (el.parentElement.tagName.toLowerCase() === 'pre' || el.parentElement.tagName.toLowerCase() === 'code') ? el.outerHTML : createElement('pre', { key, className: 'lesson-source' }, createElement('code', null, el.outerHTML))
-    const children = Array.from(el.childNodes).map((child, i) => renderNode(child, key + '-' + i))
+    const skipGlossary = !allowGlossary || ['a', 'button', 'code', 'pre', 'textarea', 'svg', 'script', 'style'].includes(tag)
+    const children = Array.from(el.childNodes).map((child, i) => renderNode(child, key + '-' + i, !skipGlossary))
     if (!safeLessonTags.has(tag)) return children
     const renderTag = tag === 'form' || tag === 'carte' || tag === 'magnet' ? 'div' : tag === 'lineargradient' ? 'linearGradient' : tag === 'clippath' ? 'clipPath' : tag
     const props: Record<string, unknown> = { key }
@@ -769,7 +770,7 @@ export default function App() {
                   <>
                     <h2>{lessonData.title}</h2>
                     {lessonData.summary && !/^Cours détaillé du jour \d+, importé depuis Shift180 personnel\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
-                    {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml)}</div> : lessonBlocks.map((block, index) => {
+                    {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml, lessonGlossary, setGlossaryTerm)}</div> : lessonBlocks.map((block, index) => {
                       if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
                       if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
                       if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>;
@@ -871,7 +872,7 @@ export default function App() {
             <>
               <h2>{lessonData.title}</h2>
               {lessonData.summary && !/^Cours détaillé du jour \d+, importé depuis Shift180 personnel\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
-              {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml)}</div> : lessonBlocks.map((block, index) => {
+              {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml, lessonGlossary, setGlossaryTerm)}</div> : lessonBlocks.map((block, index) => {
                 if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
                 if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
                 if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>;
