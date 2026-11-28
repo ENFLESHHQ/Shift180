@@ -781,7 +781,7 @@ export default function App() {
                   {visibleDays.map(n => (
                     <button key={n} className={'lesson-nav-item ' + (done.includes(n) ? 'done ' : '') + (n === day ? 'active' : '')} disabled={!canAccessCourseDay(n, done, completionDates)} onClick={() => { if (canAccessCourseDay(n, done, completionDates)) setDay(n) }}>
                       <span className="day-num">{String(n).padStart(3, '0')}</span>
-                      <span className="day-status">{done.includes(n) ? '✓ Validé' : 'Jour'}</span>
+                      <span className="day-status">{done.includes(n) ? '✓ Validé' : canAccessCourseDay(n, done, completionDates, courseDate) ? 'Jour' : 'Verrouillé'}</span>
                     </button>
                   ))}
                 </div>
