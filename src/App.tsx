@@ -894,7 +894,7 @@ export default function App() {
               )}
               <div className="lesson-completion">
                 {!dayAccessible && <p>Le jour {String(day).padStart(3, '0')} se débloquera le lendemain de la validation du jour précédent.</p>}
-                <button type="button" disabled={done.includes(day) || !dayAccessible || !checklistComplete} onClick={() => mark(day)}>{done.includes(day) ? 'JOUR VALIDÉ ✓' : 'VALIDER LE JOUR'}</button>
+                <button type="button" disabled={done.includes(day) || !dayAccessible || !checklistComplete} onClick={() => mark(day)}>{done.includes(day) ? 'JOUR VALIDÉ' : 'VALIDER LE JOUR'}</button>
               </div>
             </>
           )}
