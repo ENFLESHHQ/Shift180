@@ -876,6 +876,6 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
  .lesson article{padding:16px}
  .lesson article h2,.lesson .lesson-rich-content h2{font-size:calc(27px * var(--lesson-scale,1))}
 }
-.day.unlocked:not(.done){background:#B6F36B!important;color:#171717!important;border-color:#171717!important}
+.day.unlocked:not(.done){background:#D4FF72!important;color:#171717!important;border-color:#171717!important}
 .day.unlocked:not(.done) small{color:#33451f!important}
 .day.unlocked:not(.done) svg{color:#171717}
