@@ -815,3 +815,5 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .lesson-completion button { min-height: 44px; width: 100%; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 700; }
 .lesson-completion button:disabled { opacity: .45; cursor: not-allowed; }
 .day:disabled,.lesson-nav-item:disabled { opacity: .38; cursor: not-allowed; }
+
+.course-access-note { margin: -.35rem 0 1rem; color: var(--muted); font-size: .85rem; line-height: 1.5; }
