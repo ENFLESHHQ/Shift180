@@ -793,7 +793,7 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 }
 
 /* Imported Shift180 lesson content and original inline video catalogue */
-.lesson-rich-content { line-height: 1.75; overflow-wrap: anywhere; }
+.lesson-rich-content { line-height: 1.75; overflow-wrap: anywhere; --card: #f8f7f1; --board: #efeee7; --peach: #f1d4c2; --peach-ink: #5c3827; --peach-strong: #d99670; --sky: #d7e8ef; --sky-ink: #244756; --mint: #d9eadb; --mint-ink: #2d5237; --mint-strong: #8ab894; --brand: #dedbf2; --brand-strong: #8b80cb; --butter: #f4e6b7; --butter-ink: #695319; --line-strong: #a5a59c; }
 .lesson-rich-content h1,.lesson-rich-content h2,.lesson-rich-content h3,.lesson-rich-content h4 { margin: 1.25em 0 .55em; line-height: 1.25; }
 .lesson-rich-content p { margin: .75em 0; }
 .lesson-rich-content table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; margin: 1rem 0; }
@@ -823,3 +823,5 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .lesson-rich-content .lesson-source { white-space: pre-wrap; overflow-wrap: anywhere; padding: .8rem; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
 .lesson-rich-content button { cursor: default; }
 .lesson-rich-content input,.lesson-rich-content select,.lesson-rich-content textarea { max-width: 100%; }
+
+.shell.dark .lesson-rich-content { --card: #242424; --board: #202020; --peach: #4b3328; --peach-ink: #f3d4c2; --peach-strong: #d99670; --sky: #263c45; --sky-ink: #d7e8ef; --mint: #293b2c; --mint-ink: #d9eadb; --mint-strong: #8ab894; --brand: #353149; --brand-strong: #b0a7e7; --butter: #443b25; --butter-ink: #f4e6b7; --line-strong: #66665f; }
