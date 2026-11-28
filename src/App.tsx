@@ -351,6 +351,10 @@ export default function App() {
       setLessonLoading(true)
       setLessonData(null)
       try { setCheckedChecklist(JSON.parse(localStorage.getItem('shift180:checklist:' + day) || '{}') as Record<number, boolean>) } catch { setCheckedChecklist({}) }
+      if (!canAccessCourseDay(day, readProgress(), readCompletionDates(), courseDate)) {
+        if (!cancelled) setLessonLoading(false)
+        return
+      }
       const cached = await getCachedLesson(day)
       if (cached && !cancelled) { setLessonData(cached); setCode(sessionStorage.getItem('shift180:editor-code:' + day) ?? cached.starter_code ?? '// Ton espace de pratique\n') }
       if (supabase && navigator.onLine) {
@@ -368,7 +372,7 @@ export default function App() {
     }
     void loadLesson()
     return () => { cancelled = true }
-  }, [view, day])
+  }, [view, day, courseDate])
 
   useEffect(() => {
     if (!monthView) return
@@ -681,7 +685,7 @@ export default function App() {
             <button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button>
             <div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div>
             <h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>
-            {courseMode === 'reading' ? (
+            {!dayAccessible ? <div className="lesson-locked"><LockKeyhole size={22}/><h2>Leçon verrouillée</h2><p>Valide le jour précédent. Le jour suivant se débloque le lendemain.</p></div> : courseMode === 'reading' ? (
               <article>
                 <small>LECTURE / 01</small>
                 {lessonLoading && <p>Chargement de la leçon…</p>}
@@ -783,7 +787,7 @@ export default function App() {
       <header className="course-header"><button className="back" onClick={() => setView('home')}><ChevronLeft size={16}/> RETOUR</button><span>JOUR {String(day).padStart(3, '0')} / 180</span><button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button></header>
       <div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div>
       <h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>
-      {courseMode === 'reading' ? (
+      {!dayAccessible ? <div className="lesson-locked"><LockKeyhole size={22}/><h2>Leçon verrouillée</h2><p>Valide le jour précédent. Le jour suivant se débloque le lendemain.</p></div> : courseMode === 'reading' ? (
         <article>
           <small>LECTURE / 01</small>
           {lessonLoading && <p>Chargement de la leçon…</p>}
