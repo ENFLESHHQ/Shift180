@@ -1222,7 +1222,7 @@ ${code}
     {hasDesktopSidebar && (
       <aside className={`app-sidebar ${sidebarOpen ? 'open' : 'collapsed'}`} role="navigation" aria-label="Navigation principale">
         <div className="sidebar-header">
-          <div className="brand" aria-label="Shift180"><img src="/shift180-app-icon.svg" alt="" /><span>SHIFT180</span></div>
+          <div className="brand" aria-label="Shift180"><img src="/shift180-logo.png?v=20261130-3" alt="" /><span>SHIFT180</span></div>
         </div>
         <nav className="sidebar-nav">
           <button className={view === 'home' ? 'active' : ''} onClick={() => setView('home')} title="Accueil">
@@ -1250,7 +1250,7 @@ ${code}
         <div className="app-header-side app-header-left">
           {headerShowsBrand ? (
             <button className="app-brand" onClick={() => setView('home')} aria-label="Shift180 — accueil">
-              <img src="/shift180-app-icon.svg" alt="" />
+              <img src="/shift180-logo.png?v=20261130-3" alt="" />
               <span>SHIFT180</span>
             </button>
           ) : headerShowsBack ? (
@@ -1287,7 +1287,7 @@ ${code}
       </header>
     )}
     {view === 'landing' && <section className="landing">
-      <header className="top"><a className="brand global-brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer"><img src="/shift180-logo-concept.svg" alt="Shift180 — Enflesh" /></a><span>PROJET 001 · 2026—</span></header>
+      <header className="top"><a className="brand global-brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer"><img src="/shift180-logo.png?v=20261130-3" alt="Shift180 — Enflesh" /></a><span>PROJET 001 · 2026—</span></header>
       <div className="landing-grid"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>180 jours.<br/><em>Un changement.</em></h1><p className="landing-copy">Un jour / Une leçon / Un aimant.<br/>Un parcours d’apprentissage construit par Enflesh.</p><div className="landing-links"><a href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><Github size={16}/> DÉPÔT DU PROJET</a><a href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer">GITHUB ENFLESH </a><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH </a><button onClick={() => openCredits('landing')}>CRÉDITS </button></div></div><div className="entry-panel"><small>CHOISIR UN MODE</small><button className="entry" onClick={() => setOfflineInfo(true)}><span>01</span><strong>Continuer hors ligne</strong><ChevronLeft className="entry-arrow" size={18}/></button><button className="entry" onClick={chooseAccount}><span>02</span><strong>Synchroniser avec un compte</strong><ChevronLeft className="entry-arrow" size={18}/></button><p>Ta progression locale peut être conservée lors du passage au compte.</p></div></div>
       <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
     </section>}

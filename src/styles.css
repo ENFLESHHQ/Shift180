@@ -1491,3 +1491,14 @@ iframe { max-width: 100%; }
   .shell.has-sidebar .app-header{margin-left:0;padding-left:0}
   .shell.has-sidebar .app-header::after{left:0}
 }
+
+/* Shift180 new PNG mark: preserve the complete filled logo and its gradients. */
+.shell.dark .landing .global-brand img{filter:none!important}
+.app-sidebar .brand img,
+.app-brand img{
+  background:transparent!important;
+  padding:0!important;
+  border:0!important;
+  object-fit:contain;
+  filter:none!important;
+}

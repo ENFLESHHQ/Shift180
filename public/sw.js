@@ -1,5 +1,5 @@
-const CACHE_NAME = 'shift180-shell-v1';
-const APP_SHELL = ['/', '/index.html'];
+const CACHE_NAME = 'shift180-shell-v2';
+const APP_SHELL = ['/', '/index.html', '/shift180-logo.png?v=20261130-3', '/icon-192.png?v=20261130-3', '/apple-touch-icon.png?v=20261130-3'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
