@@ -14,7 +14,8 @@
 
 ## Fichiers
 - `public/shift180-logo-concept.svg` : logo global existant, conservé.
-- `public/shift180-app-icon.svg` : icône vectorielle, source principale.
-- `public/shift180-app-icon.png` : export PNG 1024 × 1024 pour les plateformes qui le demandent.
+- `public/shift180-logo.png` : icône PNG principale, utilisée sans conversion pour préserver les dégradés et effets.
+- `public/icon-192.png` et `public/apple-touch-icon.png` : exports PNG destinés aux icônes PWA et iOS.
+- `public/shift180-app-icon.svg` : simple conteneur de compatibilité qui affiche le PNG, sans redessiner le logo.
 
 L’icône est une version dérivée du logo global, pas une identité concurrente.
