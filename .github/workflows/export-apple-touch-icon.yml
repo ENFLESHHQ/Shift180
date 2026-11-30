@@ -1,10 +1,9 @@
-name: Export Apple touch icon
+name: Install and export PNG app icons
 on:
   push:
     branches: [main]
     paths:
-      - "public/shift180-logo.png"
-      - ".github/workflows/export-apple-touch-icon.yml"
+      - "public/shift180-logo.png.base64"
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,22 +12,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Resize PNG logo for iOS
+      - name: Install supplied PNG icon
         run: |
+          base64 --decode public/shift180-logo.png.base64 > public/shift180-logo.png
+          cp public/shift180-logo.png public/icon-192.png
           python -m pip install --quiet pillow
           python - <<'PY'
           from PIL import Image
           logo = Image.open("public/shift180-logo.png").convert("RGBA")
           logo.resize((180, 180), Image.Resampling.LANCZOS).save("public/apple-touch-icon.png", optimize=True)
           PY
-      - name: Commit generated icon
+          rm public/shift180-logo.png.base64
+      - name: Commit PNG icon files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/apple-touch-icon.png
+          git add public/shift180-logo.png public/icon-192.png public/apple-touch-icon.png
+          git rm --cached --ignore-unmatch public/shift180-logo.png.base64 || true
           if git diff --cached --quiet; then
-            echo "Apple touch icon is already current."
+            echo "PNG app icons are already current."
           else
-            git commit -m "Regenerate Apple touch icon from PNG logo"
+            git commit -m "Install new Shift180 PNG app icon"
             git push
           fi
