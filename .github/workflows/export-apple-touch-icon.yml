@@ -3,8 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "public/shift180-app-icon.svg"
-      - "public/favicon.svg"
+      - "public/shift180-logo.png"
       - ".github/workflows/export-apple-touch-icon.yml"
   workflow_dispatch:
 permissions:
@@ -14,10 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install SVG renderer
-        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
-      - name: Render current app icon
-        run: rsvg-convert --background-color "#E8E8E2" --width 180 --height 180 public/shift180-app-icon.svg --output public/apple-touch-icon.png
+      - name: Resize PNG logo for iOS
+        run: |
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          from PIL import Image
+          logo = Image.open("public/shift180-logo.png").convert("RGBA")
+          logo.resize((180, 180), Image.Resampling.LANCZOS).save("public/apple-touch-icon.png", optimize=True)
+          PY
       - name: Commit generated icon
         run: |
           git config user.name "github-actions[bot]"
@@ -26,6 +29,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Apple touch icon is already current."
           else
-            git commit -m "Regenerate Apple touch icon from app logo"
+            git commit -m "Regenerate Apple touch icon from PNG logo"
             git push
           fi
