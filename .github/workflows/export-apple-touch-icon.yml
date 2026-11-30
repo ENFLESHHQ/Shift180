@@ -1,10 +1,9 @@
-name: Export Apple touch icon
+name: Generate Shift180 app icons
 on:
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - "public/shift180-app-icon.svg"
-      - "public/favicon.svg"
       - ".github/workflows/export-apple-touch-icon.yml"
   workflow_dispatch:
 permissions:
@@ -14,18 +13,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install SVG renderer
-        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
-      - name: Render current app icon
-        run: rsvg-convert --background-color "#E8E8E2" --width 180 --height 180 public/shift180-app-icon.svg --output public/apple-touch-icon.png
-      - name: Commit generated icon
+      - name: Install SVG renderer and image tooling
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin python3-pil
+      - name: Generate platform icon sizes
+        run: |
+          rsvg-convert --width 512 --height 512 public/shift180-app-icon.svg --output /tmp/shift180-512.png
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          source = Image.open('/tmp/shift180-512.png').convert('RGBA')
+          source.resize((512, 512), Image.Resampling.LANCZOS).save('public/icon-512.png', optimize=True)
+          source.resize((192, 192), Image.Resampling.LANCZOS).save('public/icon-192.png', optimize=True)
+          source.resize((180, 180), Image.Resampling.LANCZOS).save('public/apple-touch-icon.png', optimize=True)
+          source.resize((32, 32), Image.Resampling.LANCZOS).save('public/favicon-32.png', optimize=True)
+          # Maskable icons need their full artwork inside the platform safe zone.
+          maskable = Image.new('RGBA', (512, 512), (9, 10, 13, 255))
+          artwork = source.resize((410, 410), Image.Resampling.LANCZOS)
+          maskable.alpha_composite(artwork, ((512 - 410) // 2, (512 - 410) // 2))
+          maskable.save('public/maskable-512.png', optimize=True)
+          PY
+      - name: Commit generated icons
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/apple-touch-icon.png
+          git add public/icon-192.png public/icon-512.png public/maskable-512.png public/apple-touch-icon.png public/favicon-32.png
           if git diff --cached --quiet; then
-            echo "Apple touch icon is already current."
+            echo "All app icon exports are already current."
           else
-            git commit -m "Regenerate Apple touch icon from app logo"
+            git commit -m "Generate Shift180 platform icon assets"
             git push
           fi
