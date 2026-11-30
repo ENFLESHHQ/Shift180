@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shift180-shell-v1';
+const CACHE_NAME = 'shift180-shell-v2-icon-refresh';
 const APP_SHELL = ['/', '/index.html'];
 
 self.addEventListener('install', event => {
@@ -18,8 +18,6 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-
-  // App navigations: prefer the network, fall back to the cached app shell.
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then(response => {
       if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put('/index.html', response.clone()));
@@ -27,9 +25,6 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match('/index.html')));
     return;
   }
-
-  // Cache built JS/CSS, icons and other same-origin static assets. Never cache
-  // API/auth requests; lesson records are stored explicitly in IndexedDB.
   if (url.pathname.startsWith('/rest/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/functions/')) return;
   event.respondWith(caches.match(request).then(cached => {
     const network = fetch(request).then(response => {
