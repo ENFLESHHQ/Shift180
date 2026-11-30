@@ -8,14 +8,8 @@
   "theme_color": "#e8e8e2",
   "icons": [
     {
-      "src": "/shift180-logo.png?v=20261130-4",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/apple-touch-icon.png?v=20261130-4",
-      "sizes": "180x180",
+      "src": "/shift180-logo.png?v=20261130-5",
+      "sizes": "64x64",
       "type": "image/png",
       "purpose": "any"
     }

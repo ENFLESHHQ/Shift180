@@ -31,7 +31,7 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: '/shift180-logo.png?v=20261130-4', sizes: '192x192', type: 'image/png', purpose: 'any' }
+          { src: '/shift180-logo.png?v=20261130-5', sizes: '64x64', type: 'image/png', purpose: 'any' }
         ]
       },
       workbox: {
