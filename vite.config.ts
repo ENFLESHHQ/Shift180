@@ -19,7 +19,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['shift180-logo.png', 'apple-touch-icon.png'],
+      includeAssets: ['shift180-logo.png', 'apple-touch-icon.png', 'favicon-32.png', 'favicon-16.png'],
       manifestFilename: 'site.webmanifest',
       manifest: {
         name: 'Shift180 — Enflesh',
