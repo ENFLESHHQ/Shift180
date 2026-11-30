@@ -1,6 +1,6 @@
 import { createElement, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
-import { BookOpen, Check, ChevronLeft, Download, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, Download, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2, Monitor, Download as DownloadIcon } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, publicContentClient, supabaseConfigured } from './lib/supabase'
 import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStatus, getFailedSyncCount, checkAndEvictIfNeeded, listCachedLessonDays, removeCachedLesson, clearAllCachedLessons } from './lib/lessonCache'
@@ -984,6 +984,84 @@ ${code}
   const isTablet = viewportWidth >= 760 && viewportWidth < 1024
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
+  // --- Installation PWA (bouton dans Paramètres + popup tutoriel iOS) ---
+  type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
+  const [deferredPrompt, setDeferredPrompt] = useState<InstallPromptEvent | null>(null)
+  const [installState, setInstallState] = useState<'available' | 'installed' | 'unsupported'>('unsupported')
+  const [showInstallTuto, setShowInstallTuto] = useState(false)
+  const [showInstallInvite, setShowInstallInvite] = useState(false)
+  // iOS : Safari n'émet pas beforeinstallprompt → on guide l'utilisateur avec le tuto.
+  const isIOSStandalone = typeof window !== 'undefined' && ('standalone' in navigator ? (navigator as any).standalone === true : false)
+  const isIOSBrowser = typeof window !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent) && !isIOSStandalone
+  const isMacSafari = typeof navigator !== 'undefined' && /Macintosh/.test(navigator.userAgent) && !/iPad|iPhone|iPod/.test(navigator.userAgent)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const standalone = 'standalone' in navigator ? (navigator as any).standalone === true : false
+    const mqStandalone = window.matchMedia('(display-mode: standalone)').matches
+    if (standalone || mqStandalone) { setInstallState('installed'); return }
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault()
+      setDeferredPrompt(e as InstallPromptEvent)
+      setInstallState('available')
+    }
+    const onInstalled = () => { setInstallState('installed'); setDeferredPrompt(null) }
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    // Sur iOS, beforeinstallprompt n'existe jamais : on considère l'install possible via le tuto.
+    if (/iPad|iPhone|iPod/.test(navigator.userAgent)) setInstallState('available')
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+  const runInstall = async () => {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt()
+      const choice = await deferredPrompt.userChoice
+      if (choice.outcome === 'accepted') { setInstallState('installed'); setDeferredPrompt(null) }
+      return
+    }
+    // Android/Chrome sans événement, ou toute autre plateforme : on tente le dialog natif ; sinon on ouvre le tuto.
+    setShowInstallTuto(true)
+  }
+  const installRowLabel = language === 'fr' ? 'Installer l’application' : 'Install the app'
+  const installRowDesc =
+    installState === 'installed'
+      ? (language === 'fr' ? 'Shift180 est déjà sur cet appareil.' : 'Shift180 is already on this device.')
+      : (language === 'fr'
+        ? 'Ajoute Shift180 à ton écran d’accueil ou ton bureau pour y accéder hors connexion.'
+        : 'Add Shift180 to your home screen or desktop for offline access.')
+  const installButtonLabel =
+    installState === 'installed'
+      ? (language === 'fr' ? 'DÉJÀ INSTALLÉE' : 'INSTALLED')
+      : (language === 'fr' ? 'INSTALLER' : 'INSTALL')
+
+  // Invitation unique sur l'accueil, après connexion ou passage en mode hors ligne.
+  // Mémorisée par appareil pour ne pas relancer la pop-up à chaque visite.
+  useEffect(() => {
+    if (view !== 'home' || installState !== 'available') return
+    const scope = user?.id ?? null
+    if (localGet('install-invite-dismissed', scope)) return
+    if (sessionGet('install-invite-shown', scope)) return
+    const timer = window.setTimeout(() => {
+      if (sessionGet('install-invite-shown', scope)) return
+      sessionSet('install-invite-shown', '1', scope)
+      setShowInstallInvite(true)
+    }, 900)
+    return () => window.clearTimeout(timer)
+  }, [view, installState, user?.id])
+  const closeInstallInvite = (never = false) => {
+    const scope = user?.id ?? null
+    sessionSet('install-invite-shown', '1', scope)
+    if (never) localSet('install-invite-dismissed', '1', scope)
+    setShowInstallInvite(false)
+  }
+  const openSettingsForInstall = () => {
+    closeInstallInvite()
+    setSettingsCategory('general')
+    setView('settings')
+  }
+
   // Settings components (macOS-style sidebar layout)
   const SettingsGeneral = () => (
     <div className="settings-section">
@@ -1002,6 +1080,19 @@ ${code}
           <div className="switch"><button onClick={() => { void checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) }) }}>{storageQuota.percentage > 80 ? 'Nettoyer le cache' : 'OK'}</button></div>
         </div>
       )}
+      <div className="setting-row">
+        <div><strong>{installRowLabel}</strong><p>{installRowDesc}</p></div>
+        <div className="switch">
+          <button
+            className={installState === 'installed' ? 'selected' : 'install-pwa-btn'}
+            onClick={() => { if (installState !== 'installed') void runInstall() }}
+            disabled={installState === 'installed'}
+            aria-label={installRowLabel}
+          >
+            {installState === 'installed' ? null : <DownloadIcon size={14}/>} {installButtonLabel}
+          </button>
+        </div>
+      </div>
     </div>
   )
 
@@ -1460,6 +1551,57 @@ ${code}
     {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>GLOSSAIRE / LEÇON {String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{glossaryTerm.definition}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
     {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
     {cropPreview && <div className="modal-backdrop" onClick={() => { setCropPreview(null); setCropFile(null) }}><section className="modal crop-modal" onClick={e => e.stopPropagation()}><small>{language === 'fr' ? 'PHOTO DE PROFIL / RECADRAGE' : 'PROFILE PHOTO / CROP'}</small><h2>{language === 'fr' ? 'Recadre au format carré.' : 'Crop to a square.'}</h2><div className="crop-square"><img src={cropPreview} alt="" style={{ objectPosition: cropX + '% ' + cropY + '%' }}/></div><label className="crop-range">{language === 'fr' ? 'Position horizontale' : 'Horizontal position'}<input type="range" min="0" max="100" value={cropX} onChange={e => setCropX(Number(e.target.value))}/></label><label className="crop-range">{language === 'fr' ? 'Position verticale' : 'Vertical position'}<input type="range" min="0" max="100" value={cropY} onChange={e => setCropY(Number(e.target.value))}/></label><div className="crop-actions"><button className="text-button" onClick={() => { setCropPreview(null); setCropFile(null) }}>{language === 'fr' ? 'ANNULER' : 'CANCEL'}</button><button className="primary" disabled={busy} onClick={() => void saveCroppedAvatar()}>{busy ? (language === 'fr' ? 'EN COURS…' : 'PROCESSING…') : (language === 'fr' ? 'UTILISER LA PHOTO' : 'USE PHOTO')}</button></div></section></div>}
-    
+
+    {/* Invitation d'installation, affichée une fois sur l'accueil (connexion / mode hors ligne) */}
+    {showInstallInvite && <div className="modal-backdrop install-invite-backdrop" onClick={() => closeInstallInvite()}>
+      <section className="modal install-invite-modal" role="dialog" aria-modal="true" aria-labelledby="install-invite-title" onClick={e => e.stopPropagation()}>
+        <div className="install-invite-icon"><Monitor size={22}/></div>
+        <small>{language === 'fr' ? 'APPLICATION SHIFT180' : 'SHIFT180 APP'}</small>
+        <h2 id="install-invite-title">{language === 'fr' ? 'Garde Shift180 avec toi.' : 'Keep Shift180 with you.'}</h2>
+        <p>{language === 'fr'
+          ? 'Installe Shift180 sur ton écran d’accueil ou ton bureau : accès direct, sans barre d’adresse, et tes leçons téléchargées restent consultables hors connexion.'
+          : 'Install Shift180 on your home screen or desktop: direct access, no address bar, and your downloaded lessons stay available offline.'}</p>
+        <p className="install-invite-hint">{language === 'fr'
+          ? 'Tu la retrouveras aussi dans Paramètres → Général → Installer l’application.'
+          : 'You will also find it in Settings → General → Install the app.'}</p>
+        <button className="primary" onClick={() => { closeInstallInvite(); void runInstall() }}>{language === 'fr' ? 'INSTALLER MAINTENANT' : 'INSTALL NOW'}</button>
+        <button className="text-button install-invite-settings" onClick={openSettingsForInstall}>{language === 'fr' ? 'VOIR DANS LES PARAMÈTRES' : 'SEE IN SETTINGS'}</button>
+        <div className="install-invite-footer">
+          <button className="text-button" onClick={() => closeInstallInvite()}>{language === 'fr' ? 'PLUS TARD' : 'LATER'}</button>
+          <button className="text-button install-invite-never" onClick={() => closeInstallInvite(true)}>{language === 'fr' ? 'NE PLUS AFFICHER' : 'DON’T SHOW AGAIN'}</button>
+        </div>
+      </section>
+    </div>}
+
+    {/* Popup tutoriel d'installation PWA sur iOS (basé sur tes captures) */}
+    {showInstallTuto && <div className="modal-backdrop install-tuto-backdrop" onClick={() => setShowInstallTuto(false)}>
+      <section className="modal install-tuto-modal" onClick={e => e.stopPropagation()}>
+        <small>{language === 'fr' ? 'INSTALLER SHIFT180' : 'INSTALL SHIFT180'}</small>
+        <h2>{isMacSafari
+          ? (language === 'fr' ? 'Ajouter au Dock (macOS)' : 'Add to Dock (macOS)')
+          : (language === 'fr' ? 'Ajouter sur l’écran d’accueil (iOS)' : 'Add to Home Screen (iOS)')}</h2>
+        <p>{isMacSafari
+          ? (language === 'fr'
+            ? 'Sur Mac, Safari installe Shift180 dans le Dock. Voici les étapes :'
+            : 'On Mac, Safari installs Shift180 in the Dock. Follow these steps:')
+          : (language === 'fr'
+            ? 'Sur iPhone / iPad, Shift180 s’installe via Safari, pas l’App Store. Voici les étapes :'
+            : 'On iPhone / iPad, install Shift180 via Safari, not the App Store. Follow these steps:')}</p>
+        <div className="install-tuto-steps">
+          {isMacSafari ? (<>
+            <div className="tuto-step"><div className="tuto-step-num">1</div><div className="tuto-step-text"><strong>{language === 'fr' ? 'Ouvre Shift180 dans Safari' : 'Open Shift180 in Safari'}</strong><p>{language === 'fr' ? 'Utilise bien Safari : Chrome et Firefox sur Mac ne proposent pas l’ajout au Dock.' : 'Use Safari: Chrome and Firefox on Mac do not offer Add to Dock.'}</p></div></div>
+            <div className="tuto-step"><div className="tuto-step-num">2</div><div className="tuto-step-text"><strong>{language === 'fr' ? 'Menu Fichier' : 'File menu'}</strong><p>{language === 'fr' ? 'Dans la barre de menus, clique sur “Fichier”.' : 'In the menu bar, click “File”.'}</p></div></div>
+            <div className="tuto-step"><div className="tuto-step-num">3</div><div className="tuto-step-text"><strong>{language === 'fr' ? 'Ajouter au Dock' : 'Add to Dock'}</strong><p>{language === 'fr' ? 'Choisis “Ajouter au Dock”, puis confirme : l’icône Shift180 rejoint ton Dock.' : 'Choose “Add to Dock”, then confirm: the Shift180 icon joins your Dock.'}</p></div></div>
+          </>) : (<>
+            <div className="tuto-step"><div className="tuto-step-img pos-top"><img src="/_tuto/step1.png" alt="Étape 1"/></div><div className="tuto-step-text"><strong>{language === 'fr' ? '1. Ouvre le menu' : '1. Open the menu'}</strong><p>{language === 'fr' ? 'Appuie sur l’icône de partage (la flèche qui monte) en bas de Safari.' : 'Tap the share icon (upward arrow) at the bottom of Safari.'}</p></div></div>
+            <div className="tuto-step"><div className="tuto-step-img pos-center"><img src="/_tuto/step2.png" alt="Étape 2"/></div><div className="tuto-step-text"><strong>{language === 'fr' ? '2. Choisis l’écran d’accueil' : '2. Choose Home Screen'}</strong><p>{language === 'fr' ? 'Dans le menu qui s’affiche, sélectionne “Sur l’écran d’accueil”.' : 'In the menu that appears, select “Add to Home Screen”.'}</p></div></div>
+            <div className="tuto-step"><div className="tuto-step-img pos-center"><img src="/_tuto/step3.png" alt="Étape 3"/></div><div className="tuto-step-text"><strong>{language === 'fr' ? '3. Valide le nom' : '3. Confirm the name'}</strong><p>{language === 'fr' ? 'L’app s’appellera “Shift180”. Appuie sur “Ajouter” (bleu) en haut à droite.' : 'The app will be named “Shift180”. Tap “Add” (blue) at the top right.'}</p></div></div>
+            <div className="tuto-step"><div className="tuto-step-img pos-bottom"><img src="/_tuto/step4.png" alt="Étape 4"/></div><div className="tuto-step-text"><strong>{language === 'fr' ? '4. Retrouve l’icône' : '4. Find the icon'}</strong><p>{language === 'fr' ? 'L’icône Shift180 apparaît sur ton écran d’accueil, comme une vraie app.' : 'The Shift180 icon appears on your Home Screen, like a real app.'}</p></div></div>
+          </>)}
+        </div>
+        <div className="tuto-note"><p>{language === 'fr' ? 'Une fois installée, Shift180 s’ouvre sans barre d’adresse et fonctionne hors connexion (tes leçons téléchargées restent disponibles).' : 'Once installed, Shift180 opens without the address bar and works offline (your downloaded lessons stay available).'}</p></div>
+        <button className="primary" onClick={() => setShowInstallTuto(false)}>{language === 'fr' ? 'COMPRIS, MERCI' : 'GOT IT, THANKS'}</button>
+      </section>
+    </div>}
   </main>
 }

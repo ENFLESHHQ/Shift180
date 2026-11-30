@@ -1282,3 +1282,54 @@ iframe { max-width: 100%; }
   .download-all-btn,
   .clear-all-btn { min-height: 44px; }
 }
+
+@media (max-width: 759px) {
+  .downloads-page .setting-row-action > div:first-child,
+  .settings-mobile .setting-row-action > div:first-child { max-width: none; min-width: auto; }
+}
+
+/* --- Bouton Installer la PWA (Paramètres > Général) --- */
+.install-pwa-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:0;font-size:9px;letter-spacing:.1em;cursor:pointer;padding:8px 12px;min-height:44px;transition:background .2s,color .2s,border-color .2s}
+.install-pwa-btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:var(--ink)}
+.install-pwa-btn:active{transform:translateY(1px)}
+.install-pwa-btn svg{width:14px;height:14px}
+.install-pwa-btn.selected{background:var(--ink);color:var(--paper);border-color:var(--ink);cursor:default}
+
+/* --- Popup tutoriel installation iOS --- */
+.install-tuto-backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.install-tuto-modal{background:var(--paper);color:var(--ink);border:1px solid var(--line);width:min(92vw,420px);max-height:92dvh;overflow-y:auto;padding:22px 20px;position:relative}
+.install-tuto-modal small{font-size:9px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin:0 0 10px;display:block}
+.install-tuto-modal h2{font-size:20px;letter-spacing:-.02em;margin:0 0 14px}
+.install-tuto-modal p{font-size:12px;line-height:1.6;color:var(--ink);margin:0 0 16px}
+.install-tuto-steps{display:flex;flex-direction:column;gap:14px;margin-bottom:14px}
+.tuto-step{display:flex;gap:14px;align-items:flex-start}
+.tuto-step-img{flex:0 0 92px;aspect-ratio:9/16;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line);overflow:hidden;position:relative}
+.tuto-step-img img{width:100%;height:100%;object-fit:cover;display:block}
+.tuto-step-img.pos-center img{object-position:50% 50%}
+.tuto-step-img.pos-bottom img{object-position:50% 100%}
+.tuto-step-img.pos-top img{object-position:50% 0%}
+.tuto-step-text{flex:1}
+.tuto-step-text strong{display:block;font-size:12px;letter-spacing:.1em;color:var(--ink);margin-bottom:4px}
+.tuto-step-text p{font-size:10.5px;line-height:1.5;color:var(--muted);margin:0}
+.tuto-step-num{flex:0 0 34px;height:34px;display:grid;place-items:center;border:1px solid var(--ink);font-size:13px;font-weight:600;color:var(--ink)}
+.tuto-note{font-size:10.5px;line-height:1.55;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+
+/* --- Invitation d'installation sur l'accueil --- */
+.install-invite-modal{background:var(--paper);color:var(--ink);border:1px solid var(--line);width:min(92vw,400px);max-height:92dvh;overflow-y:auto;padding:24px 22px 18px;text-align:left}
+.install-invite-icon{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--ink);margin-bottom:14px}
+.install-invite-icon svg{width:22px;height:22px}
+.install-invite-modal small{font-size:9px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:6px}
+.install-invite-modal h2{font-size:22px;letter-spacing:-.02em;line-height:1.2;margin:0 0 10px}
+.install-invite-modal p{font-size:12.5px;line-height:1.6;color:var(--muted);margin:0 0 12px}
+.install-invite-modal .install-invite-hint{font-size:11px;line-height:1.5;color:var(--ink);border-left:2px solid var(--ink);padding-left:10px;margin-bottom:18px}
+.install-invite-modal .primary{width:100%;justify-content:center}
+.install-invite-settings{display:block;width:100%;margin-top:10px;text-align:center}
+.install-invite-footer{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.install-invite-footer .text-button{margin:0;font-size:9.5px}
+.install-invite-never{color:var(--muted)}
+.install-invite-never:hover{color:var(--ink)}
+@media(max-width:759px){
+  .install-invite-modal{padding:22px 18px 16px}
+  .install-invite-modal h2{font-size:20px}
+  .install-invite-footer{flex-direction:column;align-items:flex-start;gap:4px}
+}
