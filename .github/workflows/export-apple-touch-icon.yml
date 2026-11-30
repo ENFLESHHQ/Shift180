@@ -41,5 +41,6 @@ jobs:
             echo "All app icon exports are already current."
           else
             git commit -m "Generate Shift180 platform icon assets"
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push
           fi
