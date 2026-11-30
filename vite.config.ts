@@ -19,15 +19,15 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'shift180-app-icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png'],
+      includeAssets: ['favicon.svg', 'favicon-32.png', 'shift180-app-icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png'],
       manifestFilename: 'site.webmanifest',
       manifest: {
         name: 'Shift180 — Enflesh',
         short_name: 'Shift180',
         description: 'Un jour / Une leçon / Un aimant.',
         lang: 'fr',
-        theme_color: '#e8e8e2',
-        background_color: '#e8e8e2',
+        theme_color: '#090a0d',
+        background_color: '#090a0d',
         display: 'standalone',
         start_url: '/',
         icons: [
