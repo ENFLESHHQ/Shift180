@@ -2,14 +2,12 @@ name: Generate Shift180 PNG icon sizes
 on:
   push:
     branches: [main]
-    paths:
-      - "public/shift180-logo.png"
-      - "public/shift180-logo.png.base64"
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   export:
+    if: github.event.head_commit.message != 'Generate platform PNG icon sizes'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
