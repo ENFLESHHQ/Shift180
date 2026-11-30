@@ -4,9 +4,8 @@ const REPORT_TO = 'emmanuel.bilombosilaho@gmail.com'
 
 const allowedOrigin = (origin: string | null) => !!origin && (
   origin === 'https://shift180.pages.dev' ||
-  origin === 'http://localhost:3000' ||
-  origin === 'http://127.0.0.1:3000' ||
-  /^https:\/\/[a-z0-9-]+\.shift180\.pages\.dev$/.test(origin)
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
+  /^https:\/\/([a-z0-9-]+\.)?shift180\.pages\.dev$/.test(origin)
 )
 
 function corsHeaders(origin: string | null) {

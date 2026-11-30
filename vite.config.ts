@@ -19,17 +19,23 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'shift180-app-icon.svg'],
+      includeAssets: ['favicon.svg', 'shift180-app-icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png'],
       manifestFilename: 'site.webmanifest',
       manifest: {
         name: 'Shift180 — Enflesh',
         short_name: 'Shift180',
         description: 'Un jour / Une leçon / Un aimant.',
+        lang: 'fr',
         theme_color: '#e8e8e2',
         background_color: '#e8e8e2',
         display: 'standalone',
         start_url: '/',
-        icons: [{ src: '/shift180-app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+        icons: [
+          { src: '/shift180-app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
       },
       workbox: {
         skipWaiting: true,

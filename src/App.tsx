@@ -705,8 +705,11 @@ ${code}
       if (error) throw error
       setReportStatus(fr ? 'Signalement envoyé. Merci de nous avoir aidés à améliorer Shift180.' : 'Report sent. Thank you for helping us improve Shift180.')
       setReportText(''); setReportImage(null)
-    } catch {
-      setReportStatus(fr ? 'Le signalement n’a pas pu être envoyé. Réessaie dans un instant.' : 'The report could not be sent. Please try again in a moment.')
+    } catch (error) {
+      const status = (error as { context?: Response } | null)?.context?.status
+      setReportStatus(status === 503
+        ? (fr ? 'Le service d’envoi des signalements n’est pas encore configuré. Réessaie plus tard.' : 'The report email service is not configured yet. Please try again later.')
+        : (fr ? 'Le signalement n’a pas pu être envoyé. Réessaie dans un instant.' : 'The report could not be sent. Please try again in a moment.'))
     } finally { setBusy(false) }
   }
 
@@ -990,10 +993,21 @@ ${code}
   const [installState, setInstallState] = useState<'available' | 'installed' | 'unsupported'>('unsupported')
   const [showInstallTuto, setShowInstallTuto] = useState(false)
   const [showInstallInvite, setShowInstallInvite] = useState(false)
-  // iOS : Safari n'émet pas beforeinstallprompt → on guide l'utilisateur avec le tuto.
+  // Choix du guide d'installation selon la plateforme réelle.
+  // Chrome/Edge émettent beforeinstallprompt ; Safari (iOS/macOS) et Firefox non.
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
   const isIOSStandalone = typeof window !== 'undefined' && ('standalone' in navigator ? (navigator as any).standalone === true : false)
-  const isIOSBrowser = typeof window !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent) && !isIOSStandalone
-  const isMacSafari = typeof navigator !== 'undefined' && /Macintosh/.test(navigator.userAgent) && !/iPad|iPhone|iPod/.test(navigator.userAgent)
+  // iPadOS 13+ se présente comme « Macintosh » : on le repère grâce à l'écran tactile.
+  const isIPadOS = /Macintosh/.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1
+  const isIOSBrowser = typeof window !== 'undefined' && (/iPad|iPhone|iPod/.test(ua) || isIPadOS) && !isIOSStandalone
+  const isMacDesktop = /Macintosh/.test(ua) && !isIPadOS
+  // Safari = aucun moteur tiers (Chrome, Chromium, Edge, Firefox…) dans l'UA.
+  const isSafariBrowser = /^((?!chrome|chromium|crios|fxios|edg|android|firefox).)*safari/i.test(ua)
+  const isMacSafari = isMacDesktop && isSafariBrowser
+  const isFirefoxBrowser = /firefox|fxios/i.test(ua)
+  const isAndroid = /Android/i.test(ua)
+  // 'ios' : iPhone/iPad · 'mac' : Safari macOS · 'firefox' : pas d'installation desktop · 'android' : Chrome Android · 'desktop' : Chrome/Edge/Brave.
+  const installGuide: 'ios' | 'mac' | 'firefox' | 'android' | 'desktop' = isIOSBrowser ? 'ios' : isMacSafari ? 'mac' : isFirefoxBrowser ? 'firefox' : isAndroid ? 'android' : 'desktop'
   useEffect(() => {
     if (typeof window === 'undefined') return
     const standalone = 'standalone' in navigator ? (navigator as any).standalone === true : false
@@ -1007,8 +1021,8 @@ ${code}
     const onInstalled = () => { setInstallState('installed'); setDeferredPrompt(null) }
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
     window.addEventListener('appinstalled', onInstalled)
-    // Sur iOS, beforeinstallprompt n'existe jamais : on considère l'install possible via le tuto.
-    if (/iPad|iPhone|iPod/.test(navigator.userAgent)) setInstallState('available')
+    // Sur iOS / iPadOS, beforeinstallprompt n'existe jamais : l'install reste possible via le guide.
+    if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) setInstallState('available')
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
       window.removeEventListener('appinstalled', onInstalled)
@@ -1035,6 +1049,69 @@ ${code}
     installState === 'installed'
       ? (language === 'fr' ? 'DÉJÀ INSTALLÉE' : 'INSTALLED')
       : (language === 'fr' ? 'INSTALLER' : 'INSTALL')
+
+  // Contenu du guide d'installation, adapté à la plateforme détectée.
+  const isFr = language === 'fr'
+  const installTutoContent = (() => {
+    if (installGuide === 'ios') return {
+      title: isFr ? 'Ajouter sur l’écran d’accueil (iOS)' : 'Add to Home Screen (iOS)',
+      intro: isFr
+        ? 'Sur iPhone / iPad, Shift180 s’installe via Safari, pas l’App Store. Voici les étapes :'
+        : 'On iPhone / iPad, install Shift180 via Safari, not the App Store. Follow these steps:',
+      steps: [
+        { img: '/_tuto/step1.png', pos: 'top', strong: isFr ? '1. Ouvre le menu' : '1. Open the menu', text: isFr ? 'Appuie sur l’icône de partage (la flèche qui monte) en bas de Safari.' : 'Tap the share icon (upward arrow) at the bottom of Safari.' },
+        { img: '/_tuto/step2.png', pos: 'center', strong: isFr ? '2. Choisis l’écran d’accueil' : '2. Choose Home Screen', text: isFr ? 'Dans le menu qui s’affiche, sélectionne “Sur l’écran d’accueil”.' : 'In the menu that appears, select “Add to Home Screen”.' },
+        { img: '/_tuto/step3.png', pos: 'center', strong: isFr ? '3. Valide le nom' : '3. Confirm the name', text: isFr ? 'L’app s’appellera “Shift180”. Appuie sur “Ajouter” (bleu) en haut à droite.' : 'The app will be named “Shift180”. Tap “Add” (blue) at the top right.' },
+        { img: '/_tuto/step4.png', pos: 'bottom', strong: isFr ? '4. Retrouve l’icône' : '4. Find the icon', text: isFr ? 'L’icône Shift180 apparaît sur ton écran d’accueil, comme une vraie app.' : 'The Shift180 icon appears on your Home Screen, like a real app.' },
+      ],
+    } as { title: string; intro: string; steps: { img?: string; pos?: string; strong: string; text: string }[] }
+    if (installGuide === 'mac') return {
+      title: isFr ? 'Ajouter au Dock (macOS)' : 'Add to Dock (macOS)',
+      intro: isFr
+        ? 'Sur Mac, Safari installe Shift180 dans le Dock. Voici les étapes :'
+        : 'On Mac, Safari installs Shift180 in the Dock. Follow these steps:',
+      steps: [
+        { strong: isFr ? 'Ouvre Shift180 dans Safari' : 'Open Shift180 in Safari', text: isFr ? 'Utilise bien Safari : Chrome et Firefox sur Mac ne proposent pas l’ajout au Dock.' : 'Use Safari: Chrome and Firefox on Mac do not offer Add to Dock.' },
+        { strong: isFr ? 'Menu Fichier' : 'File menu', text: isFr ? 'Dans la barre de menus, clique sur “Fichier”.' : 'In the menu bar, click “File”.' },
+        { strong: isFr ? 'Ajouter au Dock' : 'Add to Dock', text: isFr ? 'Choisis “Ajouter au Dock”, puis confirme : l’icône Shift180 rejoint ton Dock.' : 'Choose “Add to Dock”, then confirm: the Shift180 icon joins your Dock.' },
+      ],
+    }
+    if (installGuide === 'android') return {
+      title: isFr ? 'Installer sur Android' : 'Install on Android',
+      intro: isFr
+        ? 'Chrome installe Shift180 comme une application. Voici comment :'
+        : 'Chrome installs Shift180 as an app. Here is how:',
+      steps: [
+        { strong: isFr ? '1. Ouvre le menu' : '1. Open the menu', text: isFr ? 'Appuie sur les trois points ⋮ en haut à droite de Chrome.' : 'Tap the three dots ⋮ at the top right of Chrome.' },
+        { strong: isFr ? '2. Installe l’application' : '2. Install the app', text: isFr ? 'Choisis « Installer l’application » (ou « Ajouter à l’écran d’accueil »).' : 'Choose “Install app” (or “Add to Home screen”).' },
+        { strong: isFr ? '3. Retrouve l’icône' : '3. Find the icon', text: isFr ? 'L’icône Shift180 apparaît sur ton écran d’accueil ou dans tes applications.' : 'The Shift180 icon appears on your Home screen or in your apps.' },
+      ],
+    }
+    if (installGuide === 'firefox') return {
+      title: isFr ? 'Installer Shift180 sur cet ordinateur' : 'Install Shift180 on this computer',
+      intro: isFr
+        ? 'Firefox sur ordinateur n’installe pas encore les applications web. Utilise Chrome ou Edge pour installer Shift180.'
+        : 'Firefox on desktop does not install web apps yet. Use Chrome or Edge to install Shift180.',
+      steps: [
+        { strong: isFr ? 'Ouvre Shift180 dans Chrome ou Edge' : 'Open Shift180 in Chrome or Edge', text: isFr ? 'Copie l’adresse de cette page et ouvre-la dans Chrome ou Edge.' : 'Copy this page’s address and open it in Chrome or Edge.' },
+        { strong: isFr ? 'Relance l’installation' : 'Start the install again', text: isFr ? 'Reviens ici puis clique à nouveau sur “Installer l’application”.' : 'Come back here and click “Install the app” again.' },
+      ],
+    }
+    return {
+      title: isFr ? 'Installer sur cet ordinateur' : 'Install on this computer',
+      intro: isFr
+        ? 'Chrome et Edge installent Shift180 comme une vraie application. Voici comment :'
+        : 'Chrome and Edge install Shift180 as a real app. Here is how:',
+      steps: [
+        { strong: isFr ? '1. Ouvre le menu du navigateur' : '1. Open the browser menu', text: isFr ? 'Clique sur les trois points ⋮ en haut à droite de Chrome ou Edge.' : 'Click the three dots ⋮ at the top right of Chrome or Edge.' },
+        { strong: isFr ? '2. Installe l’application' : '2. Install the app', text: isFr ? 'Choisis « Installer Shift180… » (ou « Installer l’application »), puis confirme.' : 'Choose “Install Shift180…” (or “Install app”), then confirm.' },
+        { strong: isFr ? '3. Épingle l’icône' : '3. Pin the icon', text: isFr ? 'L’icône apparaît dans ton menu Démarrer, ton bureau ou ta barre des tâches.' : 'The icon appears in your Start menu, desktop, or taskbar.' },
+      ],
+    }
+  })()
+  const installTutoNote = installGuide === 'firefox'
+    ? (isFr ? 'Astuce : une fois dans Chrome ou Edge, une icône d’installation apparaît aussi à droite de la barre d’adresse.' : 'Tip: once in Chrome or Edge, an install icon also appears at the right of the address bar.')
+    : (isFr ? 'Une fois installée, Shift180 s’ouvre sans barre d’adresse et fonctionne hors connexion (tes leçons téléchargées restent disponibles).' : 'Once installed, Shift180 opens without the address bar and works offline (your downloaded lessons stay available).')
 
   // Invitation unique sur l'accueil, après connexion ou passage en mode hors ligne.
   // Mémorisée par appareil pour ne pas relancer la pop-up à chaque visite.
@@ -1612,33 +1689,21 @@ ${code}
       </section>
     </div>}
 
-    {/* Popup tutoriel d'installation PWA sur iOS (basé sur tes captures) */}
+    {/* Guide d'installation PWA, adapté à la plateforme (iOS / macOS / Chrome-Edge / Firefox) */}
     {showInstallTuto && <div className="modal-backdrop install-tuto-backdrop" onClick={() => setShowInstallTuto(false)}>
       <section className="modal install-tuto-modal" onClick={e => e.stopPropagation()}>
         <small>{language === 'fr' ? 'INSTALLER SHIFT180' : 'INSTALL SHIFT180'}</small>
-        <h2>{isMacSafari
-          ? (language === 'fr' ? 'Ajouter au Dock (macOS)' : 'Add to Dock (macOS)')
-          : (language === 'fr' ? 'Ajouter sur l’écran d’accueil (iOS)' : 'Add to Home Screen (iOS)')}</h2>
-        <p>{isMacSafari
-          ? (language === 'fr'
-            ? 'Sur Mac, Safari installe Shift180 dans le Dock. Voici les étapes :'
-            : 'On Mac, Safari installs Shift180 in the Dock. Follow these steps:')
-          : (language === 'fr'
-            ? 'Sur iPhone / iPad, Shift180 s’installe via Safari, pas l’App Store. Voici les étapes :'
-            : 'On iPhone / iPad, install Shift180 via Safari, not the App Store. Follow these steps:')}</p>
+        <h2>{installTutoContent.title}</h2>
+        <p>{installTutoContent.intro}</p>
         <div className="install-tuto-steps">
-          {isMacSafari ? (<>
-            <div className="tuto-step"><div className="tuto-step-num">1</div><div className="tuto-step-text"><strong>{language === 'fr' ? 'Ouvre Shift180 dans Safari' : 'Open Shift180 in Safari'}</strong><p>{language === 'fr' ? 'Utilise bien Safari : Chrome et Firefox sur Mac ne proposent pas l’ajout au Dock.' : 'Use Safari: Chrome and Firefox on Mac do not offer Add to Dock.'}</p></div></div>
-            <div className="tuto-step"><div className="tuto-step-num">2</div><div className="tuto-step-text"><strong>{language === 'fr' ? 'Menu Fichier' : 'File menu'}</strong><p>{language === 'fr' ? 'Dans la barre de menus, clique sur “Fichier”.' : 'In the menu bar, click “File”.'}</p></div></div>
-            <div className="tuto-step"><div className="tuto-step-num">3</div><div className="tuto-step-text"><strong>{language === 'fr' ? 'Ajouter au Dock' : 'Add to Dock'}</strong><p>{language === 'fr' ? 'Choisis “Ajouter au Dock”, puis confirme : l’icône Shift180 rejoint ton Dock.' : 'Choose “Add to Dock”, then confirm: the Shift180 icon joins your Dock.'}</p></div></div>
-          </>) : (<>
-            <div className="tuto-step"><div className="tuto-step-img pos-top"><img src="/_tuto/step1.png" alt="Étape 1"/></div><div className="tuto-step-text"><strong>{language === 'fr' ? '1. Ouvre le menu' : '1. Open the menu'}</strong><p>{language === 'fr' ? 'Appuie sur l’icône de partage (la flèche qui monte) en bas de Safari.' : 'Tap the share icon (upward arrow) at the bottom of Safari.'}</p></div></div>
-            <div className="tuto-step"><div className="tuto-step-img pos-center"><img src="/_tuto/step2.png" alt="Étape 2"/></div><div className="tuto-step-text"><strong>{language === 'fr' ? '2. Choisis l’écran d’accueil' : '2. Choose Home Screen'}</strong><p>{language === 'fr' ? 'Dans le menu qui s’affiche, sélectionne “Sur l’écran d’accueil”.' : 'In the menu that appears, select “Add to Home Screen”.'}</p></div></div>
-            <div className="tuto-step"><div className="tuto-step-img pos-center"><img src="/_tuto/step3.png" alt="Étape 3"/></div><div className="tuto-step-text"><strong>{language === 'fr' ? '3. Valide le nom' : '3. Confirm the name'}</strong><p>{language === 'fr' ? 'L’app s’appellera “Shift180”. Appuie sur “Ajouter” (bleu) en haut à droite.' : 'The app will be named “Shift180”. Tap “Add” (blue) at the top right.'}</p></div></div>
-            <div className="tuto-step"><div className="tuto-step-img pos-bottom"><img src="/_tuto/step4.png" alt="Étape 4"/></div><div className="tuto-step-text"><strong>{language === 'fr' ? '4. Retrouve l’icône' : '4. Find the icon'}</strong><p>{language === 'fr' ? 'L’icône Shift180 apparaît sur ton écran d’accueil, comme une vraie app.' : 'The Shift180 icon appears on your Home Screen, like a real app.'}</p></div></div>
-          </>)}
+          {installTutoContent.steps.map((step, index) => (
+            <div className="tuto-step" key={index}>
+              {step.img && <div className={`tuto-step-img pos-${step.pos}`}><img src={step.img} alt={`Étape ${index + 1}`}/></div>}
+              <div className="tuto-step-text"><strong>{step.strong}</strong><p>{step.text}</p></div>
+            </div>
+          ))}
         </div>
-        <div className="tuto-note"><p>{language === 'fr' ? 'Une fois installée, Shift180 s’ouvre sans barre d’adresse et fonctionne hors connexion (tes leçons téléchargées restent disponibles).' : 'Once installed, Shift180 opens without the address bar and works offline (your downloaded lessons stay available).'}</p></div>
+        <div className="tuto-note"><p>{installTutoNote}</p></div>
         <button className="primary" onClick={() => setShowInstallTuto(false)}>{language === 'fr' ? 'COMPRIS, MERCI' : 'GOT IT, THANKS'}</button>
       </section>
     </div>}
