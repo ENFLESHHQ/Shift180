@@ -12,14 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install supplied PNG icon
+      - name: Install supplied PNG icon and resize for platforms
         run: |
-          base64 --decode public/shift180-logo.png.base64 > public/shift180-logo.png
-          cp public/shift180-logo.png public/icon-192.png
+          base64 --decode public/shift180-logo.png.base64 > /tmp/shift180-source.png
           python -m pip install --quiet pillow
           python - <<'PY'
           from PIL import Image
-          logo = Image.open("public/shift180-logo.png").convert("RGBA")
+          source = Image.open("/tmp/shift180-source.png").convert("RGBA")
+          logo = source.resize((192, 192), Image.Resampling.LANCZOS)
+          logo.save("public/shift180-logo.png", optimize=True)
+          logo.save("public/icon-192.png", optimize=True)
           logo.resize((180, 180), Image.Resampling.LANCZOS).save("public/apple-touch-icon.png", optimize=True)
           PY
           rm public/shift180-logo.png.base64
