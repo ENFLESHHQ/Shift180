@@ -1134,14 +1134,18 @@ ${code}
     </div>
   )
 
-  const hasDesktopSidebar = isDesktop && ['home', 'lesson', 'settings'].includes(view)
+  const hasDesktopSidebar = isDesktop && ['home', 'lesson', 'settings', 'downloads'].includes(view)
+  // Sur PC, le logo vit dans la barre latérale : pas de marque en double dans le header.
+  // La marque n'apparaît donc dans le header que sur mobile (pas de barre latérale).
+  const headerShowsBrand = !hasDesktopSidebar && ['home', 'settings'].includes(view)
+  const headerShowsBack = !['home', 'settings'].includes(view)
   const shellClass = (dark ? 'shell dark' : 'shell') + (hasDesktopSidebar ? ' has-sidebar' : '')
   const sidebarCollapsedClass = hasDesktopSidebar && !sidebarOpen ? ' sidebar-collapsed' : ''
   return <main className={shellClass + sidebarCollapsedClass}>
     {hasDesktopSidebar && (
       <aside className={`app-sidebar ${sidebarOpen ? 'open' : 'collapsed'}`} role="navigation" aria-label="Navigation principale">
         <div className="sidebar-header">
-          <div className="brand" aria-label="Shift180"><img src={dark ? "/shift180-app-icon-darkmode.svg" : "/shift180-app-icon.svg"} alt="" /><span>SHIFT180</span></div>
+          <div className="brand" aria-label="Shift180"><img src="/shift180-app-icon.svg" alt="" /><span>SHIFT180</span></div>
         </div>
         <nav className="sidebar-nav">
           <button className={view === 'home' ? 'active' : ''} onClick={() => setView('home')} title="Accueil">
@@ -1167,12 +1171,12 @@ ${code}
     {view !== 'landing' && !previewFullscreen && (
       <header className="app-header" role="banner">
         <div className="app-header-side app-header-left">
-          {['home', 'settings', 'downloads'].includes(view) ? (
+          {headerShowsBrand ? (
             <button className="app-brand" onClick={() => setView('home')} aria-label="Shift180 — accueil">
               <img src="/shift180-app-icon.svg" alt="" />
               <span>SHIFT180</span>
             </button>
-          ) : (
+          ) : headerShowsBack ? (
             <button className="app-back" onClick={() => {
               if (view === 'lesson') setView('home')
               else if (view === 'profile') returnFromProfile()
@@ -1182,7 +1186,7 @@ ${code}
               else if (view === 'downloads') returnFromDownloads()
               else setView('home')
             }}><ChevronLeft size={16}/> RETOUR</button>
-          )}
+          ) : null}
         </div>
         <div className={`app-header-title${view === 'home' ? ' title-home' : ''}`}>
           {view === 'lesson' ? <>JOUR {String(day).padStart(3, '0')}<span> / 180</span></>

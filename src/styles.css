@@ -547,7 +547,8 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
     border-bottom: 1px solid var(--line);
   }
   .app-sidebar .brand { font-size: 14px; font-weight: 700; gap: 10px; }
-  .app-sidebar .brand img { width: 32px; height: 32px; }
+  .app-sidebar .brand img { width: 32px; height: 32px; flex: 0 0 32px; background: var(--green); padding: 2px; border: 1px solid var(--ink); }
+  .app-sidebar .brand span { display: inline; opacity: 1; margin: 0; color: var(--ink); letter-spacing: .08em; }
   .app-sidebar.collapsed .brand span { display: none; }
 
   .sidebar-nav { flex: 1; padding: 16px 8px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
@@ -1346,7 +1347,7 @@ iframe { max-width: 100%; }
 .app-header{
   position:sticky;
   top:0;
-  z-index:15;
+  z-index:40;
   display:grid;
   grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
   align-items:center;
@@ -1354,9 +1355,7 @@ iframe { max-width: 100%; }
   margin:0 calc(-1 * var(--shell-x)) 18px;
   padding:calc(10px + env(safe-area-inset-top,0px)) var(--shell-x) 10px;
   min-height:60px;
-  background:color-mix(in srgb,var(--paper) 94%,transparent);
-  -webkit-backdrop-filter:blur(14px) saturate(140%);
-  backdrop-filter:blur(14px) saturate(140%);
+  background:var(--paper);
   border-bottom:1px solid var(--line);
   color:var(--ink);
   transition:background-color .25s ease,border-color .25s ease;
