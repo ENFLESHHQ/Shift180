@@ -19,7 +19,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'shift180-app-icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png'],
+      includeAssets: ['shift180-logo.png', 'apple-touch-icon.png'],
       manifestFilename: 'site.webmanifest',
       manifest: {
         name: 'Shift180 — Enflesh',
@@ -31,10 +31,7 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: '/shift180-app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: '/shift180-logo.png?v=20261130-4', sizes: '192x192', type: 'image/png', purpose: 'any' }
         ]
       },
       workbox: {
