@@ -15,9 +15,9 @@ Projet `Shift180` — région `eu-west-1` — référence `yivntxzdlnsakbxwbzta`
 Les migrations sont versionnées dans `supabase/migrations/`. Le bucket privé `avatars` accepte les images JPG/PNG/WebP jusqu’à 5 Mo, dans un dossier propre à chaque utilisateur.
 
 ## Assets de marque
-- `public/shift180-logo.png` : icône PNG principale (dégradés et effets conservés)
-- `public/icon-192.png` : icône PWA 192 × 192
-- `public/apple-touch-icon.png` : icône iOS (PNG)
+- `public/shift180-logo.png` : icône PNG principale (source raster à conserver, sans conversion SVG)
+- `public/apple-touch-icon.png` : icône iOS 180 × 180 générée par redimensionnement PNG
+- `public/shift180-app-icon.svg` : conteneur de compatibilité qui affiche le PNG, sans vectoriser le dessin
 
 ## Déploiement
 Production publiée via Cloudflare Pages depuis `ENFLESHHQ/Shift180`, branche `main`. Les variables publiques `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` sont configurées dans les environnements Production et Preview. GitHub Pages n’est pas utilisé.
