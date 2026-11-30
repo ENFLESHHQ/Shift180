@@ -23,5 +23,8 @@
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^0.21.1",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "serialize-javascript": "^7.1.4"
   }
 }
