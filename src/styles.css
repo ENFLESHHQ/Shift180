@@ -1,4 +1,4 @@
-:root{font-family:'Space Grotesk',sans-serif;color:#171717;background:#e8e8e2;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#171717;--paper:#e8e8e2;--line:rgba(23,23,23,.24);--muted:#77786f}*{box-sizing:border-box}body{margin:0}button,a,input{font:inherit}button{cursor:pointer;color:inherit}a{color:inherit;text-decoration:none}.shell{max-width:1600px;min-height:100vh;margin:auto;padding:32px clamp(24px,4vw,80px) 120px;position:relative}
+:root{font-family:'Space Grotesk',sans-serif;color:#171717;background:#e8e8e2;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#171717;--paper:#e8e8e2;--line:rgba(23,23,23,.24);--muted:#77786f;--green:#d4ff72;--green-ink:#171717;--green-deep:#7fae1a}*{box-sizing:border-box}body{margin:0}button,a,input{font:inherit}button{cursor:pointer;color:inherit}a{color:inherit;text-decoration:none}.shell{max-width:1600px;min-height:100vh;margin:auto;padding:32px clamp(24px,4vw,80px) 120px;position:relative}
 
 /* Charte graphique: angles vifs (sharp corners) — pas de border-radius sauf avatars circulaires */
 *, *::before, *::after { border-radius: 0 !important; }
@@ -80,7 +80,7 @@
 .modal p{font-size:13px;line-height:1.7;max-width:460px}
 .modal .primary{margin-top:22px}
 .graph-modal svg{width:100%;height:auto;margin:15px 0}
-.shell.dark{--ink:#e8e8e2;--paper:#171717;--line:rgba(232,232,226,.25);--muted:#a5a59c;background:#171717;color:#e8e8e2}
+.shell.dark{--ink:#e8e8e2;--paper:#171717;--line:rgba(232,232,226,.25);--muted:#a5a59c;--green:#cdf36b;--green-ink:#171717;--green-deep:#a9d53f;background:#171717;color:#e8e8e2}
 .shell.dark .month.active{outline-color:var(--ink)}
 @media(max-width:760px){.landing-grid{grid-template-columns:1fr;gap:38px;padding:42px 0}.landing h1{font-size:clamp(58px,16vw,90px)}.entry-panel{padding:18px}.ide-grid{grid-template-columns:1fr}.editor,.preview{min-height:300px}.course-header{gap:10px}.course-switch{margin-top:26px}.profile-pill{max-width:56%}.setting-row{align-items:flex-start}.setting-row p{max-width:210px}}
 
@@ -1332,4 +1332,163 @@ iframe { max-width: 100%; }
   .install-invite-modal{padding:22px 18px 16px}
   .install-invite-modal h2{font-size:20px}
   .install-invite-footer{flex-direction:column;align-items:flex-start;gap:4px}
+}
+
+/* ==========================================================================
+   HEADER GLOBAL PERSISTANT (sticky) + TRIO BLANC / NOIR / VERT ENFLESH
+   ========================================================================== */
+
+/* Largeur de gouttière réutilisée par le header full-bleed. */
+.shell{--shell-x:clamp(24px,4vw,80px)}
+@media(max-width:760px){.shell{--shell-x:20px}}
+
+/* --- Header --- */
+.app-header{
+  position:sticky;
+  top:0;
+  z-index:15;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+  margin:0 calc(-1 * var(--shell-x)) 18px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) var(--shell-x) 10px;
+  min-height:60px;
+  background:color-mix(in srgb,var(--paper) 94%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  backdrop-filter:blur(14px) saturate(140%);
+  border-bottom:1px solid var(--line);
+  color:var(--ink);
+  transition:background-color .25s ease,border-color .25s ease;
+}
+.app-header::after{content:'';position:absolute;left:var(--shell-x);bottom:-1px;width:64px;height:3px;background:var(--green)}
+.app-header-side{display:flex;align-items:center;min-width:0}
+.app-header-left{justify-content:flex-start}
+.app-header-right{justify-content:flex-end}
+
+/* Marque : plaque verte autour de l'icône. */
+.app-brand{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--ink);background:transparent;padding:3px 10px 3px 3px;font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--ink);transition:background-color .2s ease}
+.app-brand img{width:30px;height:30px;flex:0 0 30px;display:block;background:var(--green);padding:2px;border:1px solid var(--ink)}
+.app-brand:hover{background:var(--green);color:var(--green-ink)}
+.app-brand:active{transform:translateY(1px)}
+
+/* Retour : bouton vert du trio. */
+.app-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;background:var(--green);color:var(--green-ink);border:1px solid var(--green-ink);font-size:10px;font-weight:600;letter-spacing:.12em;transition:background-color .2s ease,color .2s ease,transform .15s ease}
+.app-back:hover{background:var(--green-ink);color:var(--green)}
+.app-back:active{transform:translateY(1px)}
+
+.app-header-title{font-size:10px;font-weight:600;letter-spacing:.16em;white-space:nowrap;color:var(--ink);text-align:center}
+.app-header-title span{opacity:.45}
+/* Sur accueil, le nom est déjà dans la marque à gauche : on masque le titre central
+   dès que la plaque affiche le nom (>=760px) pour éviter la redondance. */
+@media (min-width:760px){.app-header .title-home{visibility:hidden}}
+
+.app-theme{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--ink);background:transparent;color:var(--ink);transition:background-color .2s ease,color .2s ease}
+.app-theme:hover{background:var(--green);color:var(--green-ink)}
+
+/* Outils de lecture : désormais dans le header, plus de position fixe. */
+.app-header .lesson-tools{position:static!important;top:auto;right:auto;gap:4px;z-index:auto}
+.app-header .lesson-tools .theme-fixed,
+.app-header .lesson-tools .text-size-button{position:static!important;inset:auto!important;min-width:36px;min-height:38px;padding:8px!important;border:1px solid var(--ink)!important;box-shadow:none}
+.app-header .lesson-tools .theme-fixed:hover,
+.app-header .lesson-tools .text-size-button:not(:disabled):hover{background:var(--green)!important;color:var(--green-ink)!important}
+
+/* Pastille profil : contenue dans le header. */
+.app-header .profile-pill{max-width:min(46vw,280px);border-color:var(--ink)}
+.app-header .profile-pill:hover{background:var(--green);border-color:var(--ink);color:var(--green-ink)}
+
+@media(max-width:759px){
+  .app-header{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;min-height:54px;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}
+  .app-header::after{width:44px}
+  .app-brand{padding:2px}
+  .app-brand span{display:none}
+  .app-brand img{width:32px;height:32px;flex-basis:32px}
+  .app-back{min-height:38px;padding:8px 11px}
+  .app-header-title{font-size:9px;letter-spacing:.12em;overflow:hidden;text-overflow:ellipsis}
+  .app-theme{width:38px;height:38px}
+  .app-header .profile-pill{max-width:44vw;padding:6px 9px}
+  .app-header .lesson-tools .theme-fixed,
+  .app-header .lesson-tools .text-size-button{min-width:32px;min-height:34px;padding:6px!important}
+}
+@media(max-width:359px){
+  .app-header{gap:4px}
+  .app-back span{display:none}
+}
+
+/* --- Trio : le vert devient la couleur d'état du produit --- */
+/* Barres de progression */
+.bar i{background:var(--green)!important}
+.month.active .bar i{background:var(--green-ink)!important}
+
+/* Accueil : étiquette PROGRESSION et mois actif */
+.home-stat>small:first-child{display:inline-block;background:var(--green);color:var(--green-ink);padding:5px 9px;font-weight:700;letter-spacing:.14em}
+.month.active{background:var(--green)!important;border-color:var(--green-ink)!important;color:var(--green-ink)!important;outline:1px solid var(--green-ink);outline-offset:-1px}
+.month.active .number,.month.active>span{color:var(--green-ink)!important}
+.month.active small,.month.active .month-description,.month.active .month-count{color:#33431b!important}
+.shell.dark .month.active small,.shell.dark .month.active .month-description,.shell.dark .month.active .month-count{color:#33431b!important}
+.month:not(.active):hover{background:color-mix(in srgb,var(--green) 24%,transparent)}
+
+/* Titres de section avec tick vert */
+.section h2{position:relative;padding-left:15px}
+.section h2::before{content:'';position:absolute;left:0;top:50%;width:7px;height:7px;background:var(--green);transform:translateY(-50%)}
+
+/* Jours */
+.day.unlocked:not(.done){background:var(--green)!important;color:var(--green-ink)!important;border-color:var(--green-ink)!important}
+.day.unlocked:not(.done) small{color:#33431b!important}
+.day.unlocked:not(.done) svg{color:var(--green-ink)}
+.day.current:not(.done){box-shadow:inset 0 0 0 2px var(--green)}
+.day.done{background:var(--ink);color:var(--paper)}
+.day.done small{color:var(--paper);opacity:.7}
+
+/* Contrôles sélectionnés */
+.course-switch button.selected,
+.switch button.selected,
+.theme-options button.selected,
+.theme-picker-options button.selected{background:var(--green)!important;color:var(--green-ink)!important;border-color:var(--green-ink)!important}
+
+/* Navigation latérale : l'élément actif reprend le vert de la marque. */
+.sidebar-nav button.active,
+.shell.dark .sidebar-nav button.active{background:var(--green)!important;color:var(--green-ink)!important}
+
+/* Dock : l'indicateur actif passe au vert */
+.dock:before{background:var(--green)!important}
+.dock .dock-switch button.selected,
+.shell.dark .dock .dock-switch button.selected,
+.dock button.selected,
+.shell.dark .dock button.selected,
+.dock .dock-settings.selected,
+.shell.dark .dock .dock-settings.selected,
+.dock .dock-downloads.selected,
+.shell.dark .dock .dock-downloads.selected{background:var(--green)!important;color:var(--green-ink)!important}
+
+/* Champs et coches */
+.lesson-check-item input{accent-color:var(--green-deep)}
+.auth-form input:focus-visible,
+.auth-form textarea:focus-visible,
+.editor textarea:focus-visible{outline:2px solid var(--green-deep)}
+.shell ::selection{background:var(--green);color:var(--green-ink)}
+.shell .ide-grid textarea::selection,
+.shell .editor textarea::selection,
+.shell .ide-grid [contenteditable="true"]::selection{background:var(--green);color:var(--green-ink)}
+
+/* Boutons primaires : la teinte verte au survol */
+.primary:hover:not(:disabled){background:var(--green)!important;color:var(--green-ink)!important;outline:1px solid var(--green-ink);outline-offset:-1px}
+
+/* Header public (landing) : même tick vert */
+.top{position:relative}
+.top::after{content:'';position:absolute;left:0;bottom:-1px;width:54px;height:3px;background:var(--green)}
+
+/* Aucun contenu ne passe plus derrière un contrôle flottant. */
+.lesson{padding-top:0}
+.lesson:has(.back),.lesson:has(.theme-fixed){padding-top:0}
+.back,.theme-fixed{position:static!important}
+.course-header{display:none!important}
+
+/* Le shell doit rester le conteneur de défilement : `hidden` casserait le sticky. */
+.shell{overflow-x:clip!important}
+
+/* Header aligné sur le contenu quand la barre latérale desktop est présente. */
+@media (min-width:1024px){
+  .shell.has-sidebar .app-header{margin-left:0;padding-left:0}
+  .shell.has-sidebar .app-header::after{left:0}
 }
