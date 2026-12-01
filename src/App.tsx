@@ -627,14 +627,6 @@ export default function App() {
     return () => { cancelled = true }
   }, [view, day, courseDate, user?.id])
 
-  useEffect(() => {
-    if (!monthView) return
-    let timer = window.setTimeout(() => setMonthView(false), 3000)
-    const reset = () => { window.clearTimeout(timer); timer = window.setTimeout(() => setMonthView(false), 3000) }
-    window.addEventListener('scroll', reset, { passive: true })
-    return () => { window.clearTimeout(timer); window.removeEventListener('scroll', reset) }
-  }, [monthView, month])
-
   function toggleChecklistItem(position: number) { const next = { ...checkedChecklist, [position]: !checkedChecklist[position] }; setCheckedChecklist(next); localSet('checklist:' + day, JSON.stringify(next), user?.id ?? null); const pending = readChecklistPending(user?.id ?? null); pending[String(day)] = next; localSet(checklistPendingKey, JSON.stringify(pending), user?.id ?? null); if (user && supabase) void syncProgress(user.id, done) }
 
   function runCode() {
@@ -966,9 +958,10 @@ ${code}
   let consecutive = 0
   for (let n = Math.max(0, ...done); n > 0 && doneSet.has(n); n--) consecutive++
   const completionDates = Object.keys(completionDatesState).length ? completionDatesState : readCompletionDates(user?.id ?? null)
-  const miniGraph = buildProgressGraph(done, completionDates, 260, 48, courseDate)
+  const miniGraph = buildProgressGraph(done, completionDates, 520, 150, courseDate)
   const detailGraph = buildProgressGraph(done, completionDates, 520, 160, courseDate)
   const miniLastPoint = miniGraph.points[miniGraph.points.length - 1]
+  const detailLastPoint = detailGraph.points[detailGraph.points.length - 1]
   const activeDetailPoints = detailGraph.points.filter(pt => pt.added > 0)
   const activeMiniPoints = miniGraph.points.filter(pt => pt.added > 0)
   const lessonBlocks = getLessonBlocks(lessonData?.lesson_content)
@@ -1319,9 +1312,41 @@ ${code}
       <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
     </section>}
     {view === 'home' && <>
-      <section className="hero home-hero"><aside className="stat home-stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{miniGraph.calendarStreak > 0 ? `${miniGraph.calendarStreak} JOURS DE SUITE · ${consecutive} PARCOURS` : `${consecutive} JOURS CONSÉCUTIFS / PARCOURS`}</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><line x1="4" y1="42" x2="256" y2="42" stroke="currentColor" strokeOpacity=".16" strokeWidth="1"/><path d={miniGraph.areaPath} fill="currentColor" opacity=".08"/><path d={miniGraph.path} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"/>{activeMiniPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="2.2" fill="currentColor" opacity=".75"/>)}{miniLastPoint && total > 0 && <circle cx={miniLastPoint.x} cy={miniLastPoint.y} r="3.4" fill="var(--green-deep)" stroke="var(--ink)" strokeWidth="1"/>}</svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
+      <section className="hero home-hero"><aside className="stat home-stat">
+        <div className="home-stat-body">
+          <small className="home-stat-label">PROGRESSION</small>
+          <strong>{String(total).padStart(3, '0')}<span> / 180</span></strong>
+          <div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div>
+          <small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small>
+          <small>{miniGraph.calendarStreak > 0 ? `${miniGraph.calendarStreak} JOURS DE SUITE · ${consecutive} PARCOURS` : `${consecutive} JOURS CONSÉCUTIFS / PARCOURS`}</small>
+        </div>
+        <button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression">
+          <svg viewBox="0 0 520 150" role="img" aria-label="Courbe d’évolution de la progression">
+            <defs>
+              <linearGradient id="home-graph-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--green)" stopOpacity=".5"/>
+                <stop offset="100%" stopColor="var(--green)" stopOpacity="0"/>
+              </linearGradient>
+            </defs>
+            <g stroke="currentColor" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5">
+              <line x1="6" y1="47" x2="514" y2="47"/>
+              <line x1="6" y1="75" x2="514" y2="75"/>
+              <line x1="6" y1="104" x2="514" y2="104"/>
+            </g>
+            <line x1="6" y1="132" x2="514" y2="132" stroke="currentColor" strokeOpacity=".3" strokeWidth="1"/>
+            <path d={miniGraph.areaPath} fill="url(#home-graph-fill)"/>
+            <path d={miniGraph.path} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/>
+            {activeMiniPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="3.2" fill="currentColor" opacity=".85"/>)}
+            {miniLastPoint && total > 0 && <>
+              <circle cx={miniLastPoint.x} cy={miniLastPoint.y} r="11" fill="var(--green)" opacity=".2"/>
+              <circle cx={miniLastPoint.x} cy={miniLastPoint.y} r="5" fill="var(--green)" stroke="currentColor" strokeWidth="1.6"/>
+            </>}
+          </svg>
+          <span className="graph-mini-meta"><span>{miniGraph.startLabel}</span><span className="graph-mini-link">GRAPHIQUE / DÉTAILS</span><span>{miniGraph.endLabel}</span></span>
+        </button>
+      </aside></section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small className="month-description">{monthDescriptions[m - 1]}</small><small className="month-count">{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
-      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) { setDay(n); setView('lesson') } else { setLockedDayNotice(n) } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
+      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><div className="view-switch"><button className={!monthView ? 'selected' : ''} onClick={() => setMonthView(false)}>SEMAINE</button><button className={monthView ? 'selected' : ''} onClick={() => setMonthView(true)}>TOUT LE MOIS</button></div></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) { setDay(n); setView('lesson') } else { setLockedDayNotice(n) } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
     {view === 'lesson' && (
     <section className={`lesson lesson-text-size-${lessonTextSize} ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
@@ -1689,7 +1714,7 @@ ${code}
     {lockedDayNotice !== null && <div className="modal-backdrop" onClick={() => setLockedDayNotice(null)}><section className="modal locked-day-modal" role="dialog" aria-modal="true" aria-labelledby="locked-day-title" onClick={e => e.stopPropagation()}><small>PARCOURS / JOUR {String(lockedDayNotice).padStart(3, '0')}</small><h2 id="locked-day-title">Ce jour est encore verrouillé.</h2><p>Pour accéder au jour {lockedDayNotice}, termine d’abord le jour {Math.max(1, lockedDayNotice - 1)}. Dès qu’il est validé, le jour suivant se débloque immédiatement.</p><button className="primary" onClick={() => { const previous = Math.max(1, lockedDayNotice - 1); setDay(previous); setView('lesson'); setLockedDayNotice(null) }}>ALLER AU JOUR {String(Math.max(1, lockedDayNotice - 1)).padStart(3, '0')}</button><button className="text-button" onClick={() => setLockedDayNotice(null)}>FERMER</button></section></div>}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     
-    {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160"><line x1="6" y1="80" x2="514" y2="80" stroke="currentColor" strokeOpacity=".12" strokeDasharray="3 3"/><line x1="6" y1="141" x2="514" y2="141" stroke="currentColor" strokeOpacity=".2"/><path d={detailGraph.areaPath} fill="currentColor" opacity=".08"/><path d={detailGraph.path} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>{activeDetailPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="4" fill="var(--green)" stroke="var(--ink)" strokeWidth="1.5"><title>{`${pt.label} : ${pt.total} validé(s) (+${pt.added})`}</title></circle>)}</svg><div className="graph-modal-axis"><span>{detailGraph.startLabel}</span><span>{detailGraph.endLabel}</span></div><div className="graph-modal-stats"><div><small>SÉRIE ACTIVE</small><strong>{detailGraph.calendarStreak} j</strong></div><div><small>AUJOURD’HUI</small><strong>+{detailGraph.todayCount}</strong></div><div><small>PARCOURS</small><strong>{consecutive} / 180</strong></div></div><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
+    {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160" role="img" aria-label="Courbe d’évolution détaillée"><defs><linearGradient id="detail-graph-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--green)" stopOpacity=".45"/><stop offset="100%" stopColor="var(--green)" stopOpacity="0"/></linearGradient></defs><g stroke="currentColor" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5"><line x1="6" y1="50" x2="514" y2="50"/><line x1="6" y1="80" x2="514" y2="80"/><line x1="6" y1="110" x2="514" y2="110"/></g><line x1="6" y1="141" x2="514" y2="141" stroke="currentColor" strokeOpacity=".3"/><path d={detailGraph.areaPath} fill="url(#detail-graph-fill)"/><path d={detailGraph.path} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>{activeDetailPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="4" fill="currentColor" opacity=".9"><title>{`${pt.label} : ${pt.total} validé(s) (+${pt.added})`}</title></circle>)}{detailLastPoint && total > 0 && <><circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="12" fill="var(--green)" opacity=".22"/><circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="5.5" fill="var(--green)" stroke="currentColor" strokeWidth="1.6"/></>}</svg><div className="graph-modal-axis"><span>{detailGraph.startLabel}</span><span>{detailGraph.endLabel}</span></div><div className="graph-modal-stats"><div><small>SÉRIE ACTIVE</small><strong>{detailGraph.calendarStreak} j</strong></div><div><small>AUJOURD’HUI</small><strong>+{detailGraph.todayCount}</strong></div><div><small>PARCOURS</small><strong>{consecutive} / 180</strong></div></div><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
     {validatedNotice !== null && <div className="modal-backdrop" onClick={() => setValidatedNotice(null)}><section className="modal day-validated-modal" role="dialog" aria-modal="true" aria-labelledby="day-validated-title" onClick={e => e.stopPropagation()}><small>PROGRESSION / JOUR {String(validatedNotice).padStart(3, '0')}</small><h2 id="day-validated-title">Jour {validatedNotice} validé.</h2><p>Ta validation est enregistrée. La courbe d’évolution s’est mise à jour sur l’accueil.</p><button className="primary" onClick={() => { setValidatedNotice(null); setView('home'); setGraphOpen(true) }}>VOIR LE GRAPHIQUE</button><button className="text-button" onClick={() => setValidatedNotice(null)}>FERMER</button></section></div>}
     {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>GLOSSAIRE / LEÇON {String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{glossaryTerm.definition}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
     {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
