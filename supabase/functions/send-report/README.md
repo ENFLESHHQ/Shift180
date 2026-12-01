@@ -4,8 +4,9 @@ The `send-report` Supabase Edge Function sends in-app reports directly to the En
 
 Configure these Edge Function secrets in the Supabase dashboard (Project Settings → Edge Functions → Secrets):
 
-- `RESEND_API_KEY`: a Resend API key
-- `SHIFT180_REPORT_FROM`: a verified sender, for example `Shift180 <reports@your-verified-domain>`
+- `RESEND_API_KEY`: a Resend API key (required)
+- `SHIFT180_REPORT_FROM`: optional verified sender, for example `Shift180 <reports@your-verified-domain>` (defaults to `Shift180 <onboarding@resend.dev>`)
+- `SHIFT180_REPORT_TO`: optional recipient inbox (defaults to `manuenrose.pro@gmail.com`)
 
 Verify the sender domain in Resend before testing. The destination inbox is configured in the function.
 

@@ -1,6 +1,6 @@
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-const REPORT_FROM = Deno.env.get('SHIFT180_REPORT_FROM')
-const REPORT_TO = 'emmanuel.bilombosilaho@gmail.com'
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')?.trim()
+const REPORT_FROM = Deno.env.get('SHIFT180_REPORT_FROM')?.trim() || 'Shift180 <onboarding@resend.dev>'
+const REPORT_TO = Deno.env.get('SHIFT180_REPORT_TO')?.trim() || 'manuenrose.pro@gmail.com'
 
 const allowedOrigin = (origin: string | null) => !!origin && (
   origin === 'https://shift180.pages.dev' ||
@@ -35,7 +35,7 @@ Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) })
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, origin)
   if (!allowedOrigin(origin)) return json({ error: 'origin_not_allowed' }, 403, origin)
-  if (!RESEND_API_KEY || !REPORT_FROM) return json({ error: 'mail_service_not_configured' }, 503, origin)
+  if (!RESEND_API_KEY) return json({ error: 'mail_service_not_configured' }, 503, origin)
 
   let payload: {
     name?: unknown; email?: unknown; message?: unknown; website?: unknown;
@@ -81,7 +81,14 @@ Deno.serve(async (request: Request) => {
       body: JSON.stringify(mail),
     })
     const result = await response.json().catch(() => ({}))
-    if (!response.ok) return json({ error: 'email_delivery_failed', provider_status: response.status }, 502, origin)
+    if (!response.ok) {
+      console.error('Resend API error:', response.status, result)
+      return json({
+        error: 'email_delivery_failed',
+        provider_status: response.status,
+        provider_message: typeof result?.message === 'string' ? result.message : undefined,
+      }, 502, origin)
+    }
     return json({ ok: true, id: result.id }, 200, origin)
   } catch {
     return json({ error: 'email_provider_unreachable' }, 502, origin)

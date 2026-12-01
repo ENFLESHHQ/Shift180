@@ -6,6 +6,7 @@ import { supabase, publicContentClient, supabaseConfigured } from './lib/supabas
 import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStatus, getFailedSyncCount, checkAndEvictIfNeeded, listCachedLessonDays, removeCachedLesson, clearAllCachedLessons } from './lib/lessonCache'
 import type { CachedLesson } from './lib/lessonCache'
 import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove, getUserScope } from './lib/storage'
+import { buildProgressGraph, localDateStamp } from './lib/progressGraph'
 
 type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
 type AuthMode = 'login' | 'signup'
@@ -68,7 +69,6 @@ function renderSafeLessonHtml(html: string, terms: GlossaryTerm[], open: (term: 
 }
 const completionDatesKey = 'completed-at'
 function readCompletionDates(userId: string | null): Record<string, string> { try { return JSON.parse(localGet(completionDatesKey, userId) || '{}') as Record<string, string> } catch { return {} } }
-function localDateStamp(value: Date): string { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Brazzaville', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value); const part = (type: string) => parts.find(item => item.type === type)?.value ?? '00'; return part('year') + '-' + part('month') + '-' + part('day') }
 function canAccessCourseDay(
   dayNumber: number,
   completedDays: number[],
@@ -112,7 +112,6 @@ function readChecklistState(userId: string | null, dayNumber: number): Record<nu
 function readPending(userId: string | null): Record<string, boolean> { try { return JSON.parse(localGet(pendingKey, userId) || '{}') as Record<string, boolean> } catch { return {} } }
 function readProgress(userId: string | null): number[] { try { return JSON.parse(localGet(progressKey, userId) || '[]') as number[] } catch { return [] } }
 function readMode(userId: string | null): 'offline' | 'account' { return localGet(modeKey, userId) === 'account' ? 'account' : 'offline' }
-function progressPath(days: number[], width: number, height: number) { const set = new Set(days); let count = 0; const points: string[] = []; for (let n = 1; n <= 180; n++) { if (set.has(n)) count++; points.push((n === 1 ? 'M' : 'L') + (n / 180 * width).toFixed(1) + ' ' + (height - count / 180 * height).toFixed(1)) } return points.join(' ') }
 
 function localizedAuthError(error: { message?: string; code?: string } | null | undefined, language: 'fr' | 'en'): string {
   const raw = (error?.message || '').toLowerCase()
@@ -179,6 +178,7 @@ export default function App() {
   const [reportStatus, setReportStatus] = useState('')
   const [reportWebsite, setReportWebsite] = useState('')
   const [done, setDone] = useState<number[]>(() => readProgress(null))
+  const [completionDatesState, setCompletionDatesState] = useState<Record<string, string>>(() => readCompletionDates(null))
   const [mode, setMode] = useState<'offline' | 'account'>(() => readMode(null))
   const [month, setMonth] = useState(1)
   const [monthView, setMonthView] = useState(false)
@@ -245,9 +245,10 @@ export default function App() {
     for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.checklist_state && typeof row.checklist_state === 'object') serverChecklistByDay.set(n, row.checklist_state as Record<number, boolean>) }
     const serverCompletedAtByDay = new Map<number, string>()
     for (const row of serverRows) { const n = dayById.get(row.learning_day_id); if (n && row.completed_at) serverCompletedAtByDay.set(n, row.completed_at) }
-    const completionDates = readCompletionDates(userId)
-    for (const [dayNumber, completedAt] of serverCompletedAtByDay) completionDates[String(dayNumber)] = completedAt
-    localSet(completionDatesKey, JSON.stringify(completionDates), userId)
+    const nextCompletionDates = readCompletionDates(userId)
+    for (const [dayNumber, completedAt] of serverCompletedAtByDay) nextCompletionDates[String(dayNumber)] = completedAt
+    localSet(completionDatesKey, JSON.stringify(nextCompletionDates), userId)
+    setCompletionDatesState({ ...nextCompletionDates })
     const pendingChecklist = readChecklistPending(userId)
     for (const [dayNumber, state] of serverChecklistByDay) if (!pendingChecklist[String(dayNumber)]) localSet('checklist:' + dayNumber, JSON.stringify(state), userId)
     const pending = readPending(userId)
@@ -476,6 +477,7 @@ export default function App() {
     // Recharger la progression si un utilisateur est connecté
     if (uid) {
       setDone(readProgress(uid))
+      setCompletionDatesState(readCompletionDates(uid))
       setMode(readMode(uid))
       setDay(Number(localGet('last-day', uid)) || 1)
       const savedTheme = localGet('theme', uid)
@@ -484,6 +486,8 @@ export default function App() {
       if (savedLang === 'fr' || savedLang === 'en') setLanguage(savedLang)
       const savedSize = Number(localGet('lesson-text-size', uid))
       if (Number.isInteger(savedSize) && savedSize >= 0 && savedSize <= 4) setLessonTextSize(savedSize)
+      setReportName(prev => prev || user?.user_metadata?.full_name || '')
+      setReportEmail(prev => prev || user?.email || '')
     }
   }, [user?.id])
 
@@ -670,12 +674,13 @@ ${code}
   }
 
   function mark(n: number) {
-    if (done.includes(n) || !canAccessCourseDay(n, done, readCompletionDates(user?.id ?? null))) return
+    const currentDates = readCompletionDates(user?.id ?? null)
+    if (done.includes(n) || !canAccessCourseDay(n, done, currentDates)) return
     const required = lessonData?.checklist.filter(item => item.required) ?? []
     if (required.some(item => !checkedChecklist[item.position])) return
-    const completionDates = readCompletionDates(user?.id ?? null)
-    completionDates[String(n)] = new Date().toISOString()
-    localSet(completionDatesKey, JSON.stringify(completionDates), user?.id ?? null)
+    const nextCompletionDates = { ...currentDates, [String(n)]: new Date().toISOString() }
+    localSet(completionDatesKey, JSON.stringify(nextCompletionDates), user?.id ?? null)
+    setCompletionDatesState(nextCompletionDates)
     const next = [...done, n].sort((a, b) => a - b)
     setDone(next); localSet(progressKey, JSON.stringify(next), user?.id ?? null)
     const pending = readPending(user?.id ?? null); pending[String(n)] = next.includes(n); localSet(pendingKey, JSON.stringify(pending), user?.id ?? null)
@@ -706,10 +711,28 @@ ${code}
       setReportStatus(fr ? 'Signalement envoyé. Merci de nous avoir aidés à améliorer Shift180.' : 'Report sent. Thank you for helping us improve Shift180.')
       setReportText(''); setReportImage(null)
     } catch (error) {
-      const status = (error as { context?: Response } | null)?.context?.status
-      setReportStatus(status === 503
-        ? (fr ? 'Le service d’envoi des signalements n’est pas encore configuré. Réessaie plus tard.' : 'The report email service is not configured yet. Please try again later.')
-        : (fr ? 'Le signalement n’a pas pu être envoyé. Réessaie dans un instant.' : 'The report could not be sent. Please try again in a moment.'))
+      const response = (error as { context?: Response } | null)?.context
+      const status = response?.status
+      let serverError = ''
+      if (response) {
+        try {
+          const payload = await response.clone().json() as { error?: string }
+          serverError = payload?.error ?? ''
+        } catch {
+          serverError = ''
+        }
+      }
+      if (status === 503 || serverError === 'mail_service_not_configured') {
+        setReportStatus(fr ? 'Le service d’envoi des signalements n’est pas encore configuré. Réessaie plus tard.' : 'The report email service is not configured yet. Please try again later.')
+      } else if (status === 400 && serverError === 'invalid_attachment') {
+        setReportStatus(fr ? 'La capture d’écran est invalide ou trop volumineuse.' : 'The screenshot attachment is invalid or too large.')
+      } else if (status === 400 && serverError === 'invalid_fields') {
+        setReportStatus(fr ? 'Vérifie ton nom, ton adresse e-mail et décris le problème en au moins 10 caractères.' : 'Check your name and email, and describe the issue in at least 10 characters.')
+      } else if (status === 502 || serverError === 'email_delivery_failed') {
+        setReportStatus(fr ? 'Le fournisseur d’e-mail a refusé l’envoi du signalement. Réessaie plus tard.' : 'The email provider rejected delivery of the report. Please try again later.')
+      } else {
+        setReportStatus(fr ? 'Le signalement n’a pas pu être envoyé. Réessaie dans un instant.' : 'The report could not be sent. Please try again in a moment.')
+      }
     } finally { setBusy(false) }
   }
 
@@ -938,8 +961,12 @@ ${code}
   const doneSet = new Set(done)
   let consecutive = 0
   for (let n = Math.max(0, ...done); n > 0 && doneSet.has(n); n--) consecutive++
-  const miniPath = progressPath(done, 260, 42)
-  const detailPath = progressPath(done, 520, 145)
+  const completionDates = Object.keys(completionDatesState).length ? completionDatesState : readCompletionDates(user?.id ?? null)
+  const miniGraph = buildProgressGraph(done, completionDates, 260, 48, courseDate)
+  const detailGraph = buildProgressGraph(done, completionDates, 520, 160, courseDate)
+  const miniLastPoint = miniGraph.points[miniGraph.points.length - 1]
+  const activeDetailPoints = detailGraph.points.filter(pt => pt.added > 0)
+  const activeMiniPoints = miniGraph.points.filter(pt => pt.added > 0)
   const lessonBlocks = getLessonBlocks(lessonData?.lesson_content)
   const lessonHtml = getLessonHtml(lessonData?.lesson_content)
   const lessonSpecificGlossary = getLessonGlossary(lessonData?.lesson_content)
@@ -964,7 +991,6 @@ ${code}
       {selectedVideo && <div className="lesson-video-selected"><p><strong>{selectedVideo.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + selectedVideo.videoId} title={selectedVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a className="youtube-button" href={'https://www.youtube.com/watch?v=' + selectedVideo.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE</a></div>}
     </section>
   ) : null
-  const completionDates = readCompletionDates(user?.id ?? null)
   const dayAccessible = canAccessCourseDay(day, done, completionDates, courseDate)
   const requiredChecklist = lessonData?.checklist.filter(item => item.required) ?? []
   const checklistComplete = requiredChecklist.every(item => !!checkedChecklist[item.position])
@@ -1292,7 +1318,7 @@ ${code}
       <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
     </section>}
     {view === 'home' && <>
-      <section className="hero home-hero"><aside className="stat home-stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{consecutive} JOURS CONSÉCUTIFS / PARCOURS</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.6"/><path d={miniPath + " L260 48 L0 48 Z"} fill="currentColor" opacity=".06"/></svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
+      <section className="hero home-hero"><aside className="stat home-stat"><small>PROGRESSION</small><strong>{String(total).padStart(3, '0')}<span> / 180</span></strong><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div><small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small><small>{miniGraph.calendarStreak > 0 ? `${miniGraph.calendarStreak} JOURS DE SUITE · ${consecutive} PARCOURS` : `${consecutive} JOURS CONSÉCUTIFS / PARCOURS`}</small><button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression"><svg viewBox="0 0 260 48" role="img"><line x1="4" y1="42" x2="256" y2="42" stroke="currentColor" strokeOpacity=".16" strokeWidth="1"/><path d={miniGraph.areaPath} fill="currentColor" opacity=".08"/><path d={miniGraph.path} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"/>{activeMiniPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="2.2" fill="currentColor" opacity=".75"/>)}{miniLastPoint && total > 0 && <circle cx={miniLastPoint.x} cy={miniLastPoint.y} r="3.4" fill="var(--green-deep)" stroke="var(--ink)" strokeWidth="1"/>}</svg><small>GRAPHIQUE / DÉTAILS </small></button></aside></section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small className="month-description">{monthDescriptions[m - 1]}</small><small className="month-count">{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
       <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><button className="text-button" onClick={() => setMonthView(v => !v)}>{monthView ? 'SEMAINE' : 'TOUT LE MOIS'}</button></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) { setDay(n); setView('lesson') } else { setLockedDayNotice(n) } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
@@ -1509,7 +1535,7 @@ ${code}
       <SettingsAbout />
     </article>
   )}
-</section>}{view === 'report' && <section className="lesson report-page"><p className="eyebrow">ENFLESH / CONTACT</p><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required autoComplete="name" value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
+</section>}{view === 'report' && <section className="lesson report-page"><p className="eyebrow">ENFLESH / CONTACT</p><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required type="text" autoComplete="name" placeholder={language === 'fr' ? 'Ton nom' : 'Your name'} value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" placeholder={language === 'fr' ? 'ton@email.com' : 'you@email.com'} value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} placeholder={language === 'fr' ? 'Explique ce qui ne fonctionne pas…' : 'Describe what went wrong…'} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
     {view === 'credits' && (
       <section className="lesson credits-page">
         <p className="eyebrow">ENFLESH / PROJET 001</p>
@@ -1663,7 +1689,7 @@ ${code}
     {lockedDayNotice !== null && <div className="modal-backdrop" onClick={() => setLockedDayNotice(null)}><section className="modal locked-day-modal" role="dialog" aria-modal="true" aria-labelledby="locked-day-title" onClick={e => e.stopPropagation()}><small>PARCOURS / JOUR {String(lockedDayNotice).padStart(3, '0')}</small><h2 id="locked-day-title">Ce jour est encore verrouillé.</h2><p>Pour accéder au jour {lockedDayNotice}, termine d’abord le jour {Math.max(1, lockedDayNotice - 1)}. Dès qu’il est validé, le jour suivant se débloque immédiatement.</p><button className="primary" onClick={() => { const previous = Math.max(1, lockedDayNotice - 1); setDay(previous); setView('lesson'); setLockedDayNotice(null) }}>ALLER AU JOUR {String(Math.max(1, lockedDayNotice - 1)).padStart(3, '0')}</button><button className="text-button" onClick={() => setLockedDayNotice(null)}>FERMER</button></section></div>}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     
-    {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160"><path d={detailPath} fill="none" stroke="currentColor" strokeWidth="2"/><path d={detailPath + " L520 160 L0 160 Z"} fill="currentColor" opacity=".06"/></svg><p>Les courbes détaillées seront alimentées par les dates réelles de validation.</p><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
+    {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160"><line x1="6" y1="80" x2="514" y2="80" stroke="currentColor" strokeOpacity=".12" strokeDasharray="3 3"/><line x1="6" y1="141" x2="514" y2="141" stroke="currentColor" strokeOpacity=".2"/><path d={detailGraph.areaPath} fill="currentColor" opacity=".08"/><path d={detailGraph.path} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>{activeDetailPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="4" fill="var(--green)" stroke="var(--ink)" strokeWidth="1.5"><title>{`${pt.label} : ${pt.total} validé(s) (+${pt.added})`}</title></circle>)}</svg><div className="graph-modal-axis"><span>{detailGraph.startLabel}</span><span>{detailGraph.endLabel}</span></div><div className="graph-modal-stats"><div><small>SÉRIE ACTIVE</small><strong>{detailGraph.calendarStreak} j</strong></div><div><small>AUJOURD’HUI</small><strong>+{detailGraph.todayCount}</strong></div><div><small>PARCOURS</small><strong>{consecutive} / 180</strong></div></div><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
     {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>GLOSSAIRE / LEÇON {String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{glossaryTerm.definition}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
     {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
     {cropPreview && <div className="modal-backdrop" onClick={() => { setCropPreview(null); setCropFile(null) }}><section className="modal crop-modal" onClick={e => e.stopPropagation()}><small>{language === 'fr' ? 'PHOTO DE PROFIL / RECADRAGE' : 'PROFILE PHOTO / CROP'}</small><h2>{language === 'fr' ? 'Recadre au format carré.' : 'Crop to a square.'}</h2><div className="crop-square"><img src={cropPreview} alt="" style={{ objectPosition: cropX + '% ' + cropY + '%' }}/></div><label className="crop-range">{language === 'fr' ? 'Position horizontale' : 'Horizontal position'}<input type="range" min="0" max="100" value={cropX} onChange={e => setCropX(Number(e.target.value))}/></label><label className="crop-range">{language === 'fr' ? 'Position verticale' : 'Vertical position'}<input type="range" min="0" max="100" value={cropY} onChange={e => setCropY(Number(e.target.value))}/></label><div className="crop-actions"><button className="text-button" onClick={() => { setCropPreview(null); setCropFile(null) }}>{language === 'fr' ? 'ANNULER' : 'CANCEL'}</button><button className="primary" disabled={busy} onClick={() => void saveCroppedAvatar()}>{busy ? (language === 'fr' ? 'EN COURS…' : 'PROCESSING…') : (language === 'fr' ? 'UTILISER LA PHOTO' : 'USE PHOTO')}</button></div></section></div>}

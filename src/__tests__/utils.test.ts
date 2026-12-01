@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest'
+import { buildProgressGraph, localDateStamp, shiftDateStamp } from '../lib/progressGraph'
 
 // ── Helpers extraits d'App.tsx (fonctions pures, testables isolément) ──
-function localDateStamp(value: Date): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Brazzaville', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value)
-  const part = (type: string) => parts.find(item => item.type === type)?.value ?? '00'
-  return part('year') + '-' + part('month') + '-' + part('day')
-}
 
 function canAccessCourseDay(
   dayNumber: number,
@@ -102,5 +98,56 @@ describe('isValidEmail', () => {
     expect(isValidEmail('pasunadresse')).toBe(false)
     expect(isValidEmail('user@')).toBe(false)
     expect(isValidEmail('@example.com')).toBe(false)
+  })
+})
+
+// ── buildProgressGraph ──────────────────────────────────────────────────────
+
+describe('buildProgressGraph', () => {
+  it('construit une courbe plate quand aucun jour n\'est validé', () => {
+    const graph = buildProgressGraph([], {}, 260, 48, '2026-12-01')
+    expect(graph.points).toHaveLength(0)
+    expect(graph.calendarStreak).toBe(0)
+    expect(graph.todayCount).toBe(0)
+    expect(graph.path).toContain('M')
+  })
+
+  it('évolue jour après jour avec les dates réelles de validation et calcule la série', () => {
+    const days = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    const dates: Record<string, string> = {
+      '1': '2026-11-28T12:00:00Z',
+      '2': '2026-11-28T12:05:00Z',
+      '3': '2026-11-28T12:10:00Z',
+      '4': '2026-11-28T12:15:00Z',
+      '5': '2026-11-28T12:20:00Z',
+      '6': '2026-11-28T12:25:00Z',
+      '7': '2026-11-28T12:30:00Z',
+      '8': '2026-11-29T21:35:00Z',
+      '9': '2026-11-30T15:51:00Z',
+      '10': '2026-12-01T07:19:00Z',
+    }
+    const graph = buildProgressGraph(days, dates, 260, 48, '2026-12-01')
+    expect(graph.mode).toBe('calendar')
+    expect(graph.calendarStreak).toBe(4)
+    expect(graph.todayCount).toBe(1)
+    expect(graph.maxTotal).toBe(10)
+    const last = graph.points[graph.points.length - 1]
+    const prev = graph.points[graph.points.length - 2]
+    expect(last.total).toBe(10)
+    expect(prev.total).toBe(9)
+    expect(last.y).toBeLessThan(prev.y)
+    expect(last.x).toBeGreaterThan(prev.x)
+  })
+
+  it('bascule en mode parcours quand aucune date n\'est enregistrée', () => {
+    const graph = buildProgressGraph([1, 2, 3], {}, 260, 48, '2026-12-01')
+    expect(graph.mode).toBe('curriculum')
+    expect(graph.maxTotal).toBe(3)
+    expect(graph.points[graph.points.length - 1].total).toBe(3)
+  })
+
+  it('décale correctement les dates calendaires', () => {
+    expect(shiftDateStamp('2026-12-01', -1)).toBe('2026-11-30')
+    expect(shiftDateStamp('2026-11-30', 1)).toBe('2026-12-01')
   })
 })
