@@ -1,7 +1,21 @@
 node_modules
 dist
-.env
-.env.local
 .DS_Store
 tsconfig.tsbuildinfo
 .playwright-mcp
+
+# Environment / local secrets — never commit real values
+.env
+.env.*
+!.env.example
+
+# Local tooling
+.wrangler/
+supabase/.temp/
+supabase/.branches/
+
+# Logs and editor files
+*.log
+npm-debug.log*
+.vscode/
+.idea/

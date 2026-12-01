@@ -78,7 +78,7 @@ s:`const K = 'note.v1';\nconst noteIn = document.querySelector('#nIn'), out = do
 x:['setItem / getItem sur un champ de note (persistance après refresh)','JSON round-trip d\'un objet à 3 clés','Un JSON corrompu : try/catch + fallback {}']},
 50:{t:`<div class="keepnote">🎯 Fetch : la passerelle vers API. Aujourd'hui, retiens : fetch renvoie une PROMISE — donc le jour 38/39 déjà t'est parvenu.</div>
 <h3>1. Read (GET)</h3>
-<pre><code>const r = await fetch('https://api.github.com/users/emmanuel/repos');
+<pre><code>const r = await fetch('https://api.github.com/users/octocat/repos');
 if (!r.ok) throw new Error('HTTP ' + r.status);           // fetch NE rejette PAS les 4xx !
 const data = await r.json();</code></pre>
 <h3>2. Write (POST)</h3>

@@ -1,2 +1,6 @@
+# Public contact form: offline users must be able to report an issue without
+# an account. Abuse is handled inside the function (origin allow-list, honeypot,
+# server-side quota). Do not enable verify_jwt blindly: it would break reporting
+# for signed-out visitors.
 [functions.send-report]
 verify_jwt = false

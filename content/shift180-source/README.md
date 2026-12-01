@@ -1,6 +1,6 @@
 # Shift180 — contenus pédagogiques transférés
 
-Copie des sources originales depuis le dépôt personnel `emmanuelbilombosilaho/Shift180`.
+Copie des sources originales du contenu pédagogique Shift180.
 
 - `lessons-d1-15.js`, `lessons-d16-30.js`, `lessons-d31-45.js`, `lessons-d46-60.js` : leçons détaillées des jours 1 à 60.
 - `data.js` : plan et titres des 180 jours.

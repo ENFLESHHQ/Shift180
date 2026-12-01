@@ -85,7 +85,7 @@ s.charAt(0) / s.at(-1)           // 'B' / 'b'</code></pre>
 <li><b>Palindrome</b> : un mot se lit-il dans les deux sens ? Compare la chaîne à son inverse (construis l'inverse en remontant la boucle, ou via <code>[...s].reverse().join('')</code>).</li>
 <li><b>Conjugaison</b> : à partir d'un verbe du 1<sup>er</sup> groupe (« chanter »), produis « je chante, tu chantes, il chante… » : sépare le radical (<code>slice(0, -2)</code>) des terminaisons <code>e, es, e, ons, ez, ent</code>.</li>
 <li><b>Lettre la plus fréquente</b> : compte chaque lettre dans un objet (<code>compteur[lettre] = (compteur[lettre] || 0) + 1</code>), puis trouve le maximum.</li></ol>`,
-s:`const brut = '  Je SUIS ICI ';\nconsole.log(brut.trim().toLowerCase());\nconst nomLg = 'Emmanuel';\nconsole.log(\`Bonjour \${12 * 2} mois de langue commune\`);\nconsole.log('a-b-c'.split('-').join(' · '));`,
+s:`const brut = '  Je SUIS ICI ';\nconsole.log(brut.trim().toLowerCase());\nconst nomLg = 'Awa';\nconsole.log(\`Bonjour \${12 * 2} mois de langue commune\`);\nconsole.log('a-b-c'.split('-').join(' · '));`,
 x:['trim/toLowerCase avant de comparer 2 inputs','Un template multiligne complet + interpolation d\'un calcul','split → traiter → join : reconstruire une phrase','padStart : afficher un chronomètre 01:05:09','Exercice 1 : valider un format "12h55" (2 chiffres + h + 2 chiffres)','Exercice 3 : palindrome (kayak, radar) O/N','Exercice 4 : conjuguer un verbe du 1er groupe (6 personnes)']},
 35:{t:`<div class="keepnote">🎯 Déstructuration : Extraire selon la FORME, pas selon la position brute. C'est le jour qui change la lisibilité de tous tes codes suivants.</div>
 <h3>1. Objet : extraire par nom</h3>
@@ -178,7 +178,7 @@ x:['Une promise resolve après 800ms puis chainée 2×','Un reject attrapé via 
 <h3>3. await sur top-level</h3>
 <p>Dans les modules modernes on peut awaiter hors fonction. Dans une plateforme comme PBD on entoure dans une async main() — compare avec la version du code de ce site.</p>
 <div class="keepnote">💡 Garde en tête : await emboîte try/catch comme les fonctions normales. <b>Un await sans try/catch est une promesse non tenue</b> — ton catch est le filet.</div>`,
-s:`async function routeList() {\n  try {\n    const r = await fetch('https://api.github.com/users/emmanuel-bilombo/repos?per_page=2');\n    const d = await r.json();\n    console.log(d.map(x => x.full_name));\n  } catch (e) { console.error('réseau/ erreur', e); }\n}\nrouteList();`,
+s:`async function routeList() {\n  try {\n    const r = await fetch('https://api.github.com/users/octocat/repos?per_page=2');\n    const d = await r.json();\n    console.log(d.map(x => x.full_name));\n  } catch (e) { console.error('réseau/ erreur', e); }\n}\nrouteList();`,
 x:['async fetch simple + erreurs via try/catch','Promise.all sur 2 fetches : comparer les temps','Un await sans try : observer unhandledrejection','Écrire une async fonction qui échoue et autorise une valeur par défaut']},
 40:{t:`<div class="keepnote">🎯 Erreurs : un code pro c'est un code qui ÉCHECISANT PROPREMENT. Aujourd'hui, on fait du filet.</div>
 <h3>1. Le trio throw/try/catch/finally</h3>

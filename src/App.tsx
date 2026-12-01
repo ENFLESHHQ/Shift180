@@ -707,25 +707,24 @@ ${code}
       const response = (error as { context?: Response } | null)?.context
       const status = response?.status
       let serverError = ''
-      let providerMessage = ''
       if (response) {
         try {
-          const payload = await response.clone().json() as { error?: string; provider_message?: string }
+          const payload = await response.clone().json() as { error?: string }
           serverError = payload?.error ?? ''
-          providerMessage = typeof payload?.provider_message === 'string' ? payload.provider_message : ''
         } catch {
           serverError = ''
         }
       }
-      const providerSuffix = providerMessage ? ` (${providerMessage})` : ''
-      if (status === 503 || serverError === 'mail_service_not_configured') {
+      if (status === 429 || serverError === 'rate_limited') {
+        setReportStatus(fr ? 'Trop de signalements envoyés. Réessaie dans une heure.' : 'Too many reports sent. Please try again in an hour.')
+      } else if (status === 503 || serverError === 'mail_service_not_configured') {
         setReportStatus(fr ? 'Le service d’envoi des signalements n’est pas encore configuré. Réessaie plus tard.' : 'The report email service is not configured yet. Please try again later.')
       } else if (status === 400 && serverError === 'invalid_attachment') {
         setReportStatus(fr ? 'La capture d’écran est invalide ou trop volumineuse.' : 'The screenshot attachment is invalid or too large.')
       } else if (status === 400 && serverError === 'invalid_fields') {
         setReportStatus(fr ? 'Vérifie ton nom, ton adresse e-mail et décris le problème en au moins 10 caractères.' : 'Check your name and email, and describe the issue in at least 10 characters.')
       } else if (status === 502 || serverError === 'email_delivery_failed') {
-        setReportStatus((fr ? 'Le fournisseur d’e-mail a refusé l’envoi du signalement. Réessaie plus tard.' : 'The email provider rejected delivery of the report. Please try again later.') + providerSuffix)
+        setReportStatus(fr ? 'Le fournisseur d’e-mail a refusé l’envoi du signalement. Réessaie plus tard.' : 'The email provider rejected delivery of the report. Please try again later.')
       } else {
         setReportStatus(fr ? 'Le signalement n’a pas pu être envoyé. Réessaie dans un instant.' : 'The report could not be sent. Please try again in a moment.')
       }
@@ -1572,10 +1571,10 @@ ${code}
               Création &amp; conception
             </h2>
             <div className="credits-person">
-              <div className="credits-avatar">EJ</div>
+              <div className="credits-avatar">S1</div>
               <div>
-                <b>Emmanuel Jeancy BILOMBO-SILAHO</b>
-                <small>Créateur de Shift180 — design, contenu pédagogique, code de la plateforme (ex-ProjetBigDev). Développeur congolais, étudiant en génie logiciel.</small>
+                <b>Enflesh / Shift180</b>
+                <small>Design, contenu pédagogique et code de la plateforme, portés par la collective Enflesh.</small>
                 <span className="credits-chip credits-chip-mint">Auteur &amp; développeur</span>
               </div>
             </div>
@@ -1592,7 +1591,7 @@ ${code}
               </div>
               <div>
                 <b>KITOKO Roland</b>
-                <small><b>Architecte solutions chez CIRAS</b> (République du Congo) — ingénieur en génie technique et enseignant. Auteur du <b>module Merise</b> (fiche d’introduction à la méthode d’analyse et de conception des systèmes d’information + cas pratique de modélisation fonctionnelle des flux) : son approche « comprendre qui échange quoi avec qui avant de coder » structure les mini-projets de la plateforme (jours 7 et 41–45). <a href="https://cg.linkedin.com/in/roland-kitoko-156018152" target="_blank" rel="noopener">LinkedIn ↗</a></small>
+                <small><b>Architecte solutions chez CIRAS</b> — ingénieur en génie technique et enseignant. Auteur du <b>module Merise</b> (fiche d’introduction à la méthode d’analyse et de conception des systèmes d’information + cas pratique de modélisation fonctionnelle des flux) : son approche « comprendre qui échange quoi avec qui avant de coder » structure les mini-projets de la plateforme (jours 7 et 41–45).</small>
                 <span className="credits-chip credits-chip-butter">Module Merise · CFI-CIRAS</span>
               </div>
             </div>
@@ -1653,13 +1652,13 @@ ${code}
             </div>
             <div className="credits-note">
               <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
-              Shift180 est publié sous licence <b>MIT</b> — utilise, modifie et partage librement en conservant la note de copyright. La version détaillée textuelle vit dans <a href="https://github.com/ENFLESHHQ/Shift180/blob/main/CREDITS.md" target="_blank" rel="noopener">CREDITS.md ↗</a>.
+              Shift180 est publié sous licence <b>source-available non commerciale</b> — copie et usage personnel ou pédagogique autorisés avec attribution à Enflesh / Shift180. Les modifications doivent être proposées au dépôt d’origine. Le texte complet vit dans <a href="https://github.com/ENFLESHHQ/Shift180/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE ↗</a>.
             </div>
           </section>
 
           <div className="credits-footer">
             <button className="credits-back-btn" onClick={returnFromCredits}><ChevronLeft size={14}/> {creditsFrom === 'settings' ? 'RETOUR AUX PARAMÈTRES' : 'RETOUR'}</button>
-            <a href="https://github.com/emmanuelbilombosilaho" target="_blank" rel="noopener noreferrer" className="credits-link">GITHUB EMMANUEL BILOMBO-SILAHO →</a>
+            <a href="https://github.com/ENFLESHHQ" target="_blank" rel="noopener noreferrer" className="credits-link">GITHUB ENFLESH →</a>
           </div>
         </article>
       </section>

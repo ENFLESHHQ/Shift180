@@ -221,7 +221,7 @@ x:['Reconstruire le squelette : header &gt; nav, main &gt; article/aside, footer
 <li>Image avec alt obligatoire + width/height — <b>1 pt</b></li>
 <li>Div utilisés uniquement en « casier visuel » — <b>1 pt</b></li></ul>
 <div class="keepnote">🙂 Méthode : n'écris pas d'un bloc. Écris la structure, teste chaque ancre, puis viens le formulaire. Pose ton aimant à 8/10 minimum — le CSS de demain l'habillera.</div>`,
-s:`<!-- Page de profil — J7 : structure à compléter -->\n<header>\n  <h1>Emmanuel</h1>\n  <nav><a href="#bio">Bio</a> · <a href="#comp">Compétences</a> · <a href="#ctc">Contact</a></nav>\n</header>\n<main>\n  <article>\n    <h2 id="bio">Bio</h2>\n    <p>Développeur en formation...</p>\n  </article>\n  <!-- TODO : section compétences, section contact avec formulaire -->\n</main>\n<footer>© 2026</footer>`,
+s:`<!-- Page de profil — J7 : structure à compléter -->\n<header>\n  <h1>Awa</h1>\n  <nav><a href="#bio">Bio</a> · <a href="#comp">Compétences</a> · <a href="#ctc">Contact</a></nav>\n</header>\n<main>\n  <article>\n    <h2 id="bio">Bio</h2>\n    <p>Développeur en formation...</p>\n  </article>\n  <!-- TODO : section compétences, section contact avec formulaire -->\n</main>\n<footer>© 2026</footer>`,
 x:['Écrire d\'abord l\'analyse (3 questions) en commentaire, PUIS coder','Compléter le squelette en une page de profil complète','Ancres internes (Bio/Compétences/Contact) qui fonctionnent au clic','Formulaire complet avec labels liés, name, type=email, required','Auto-évaluation sur grille /10 : écrire ta note dans un commentaire']},
 8:{t:`<div class="keepnote">🎯 CSS entre en scène : la couche de PRESENTATION. On a fait structure (HTML) — on habille.</div>
 <h3>1. Définition et phrase d'une règle CSS</h3>

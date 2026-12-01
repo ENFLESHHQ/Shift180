@@ -5,9 +5,9 @@
  * Usage:
  *   node scripts/import-content.js
  *
- * Ce script lit les fichiers JS du dépôt personnel (Shift180-personnel)
- * et génère un fichier `import-content.sql` contenant les INSERT pour les
- * 180 jours et leurs items de checklist.
+ * Ce script lit les fichiers JS de `content/shift180-source` (ou du dossier
+ * passé en argument) et génère un fichier `import-content.sql` contenant les
+ * INSERT pour les 180 jours et leurs items de checklist.
  *
  * Ensuite, exécute ce fichier dans l'éditeur SQL de ton dashboard Supabase.
  */
@@ -15,9 +15,9 @@
 import { readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 
-const PERSONNEL_DIR = path.resolve('../Shift180-personnel')
+const PERSONNEL_DIR = path.resolve(process.argv[2] || 'content/shift180-source')
 
-// ── Lecture des fichiers JS du dépôt personnel ──────────────────────────────
+// ── Lecture des fichiers JS du contenu pédagogique ──────────────────────────
 
 function readJsObject(filePath, varName) {
   const content = readFileSync(filePath, 'utf-8')

@@ -156,7 +156,7 @@ t:`<div class="keepnote">🎯 Fin de bloc Git : ton deviseur automatisé + portf
 <li>Cherchée seule, PR garde les méritas : relecture future, revert facile, doc de la décision.</li>
 <li>Templates, labels, milestones — plus tard. Ce soir : une PR réelle merged en local.</li></ul>
 <h3>3. Ton GitHub, entrée de portfolio</h3>
-<ul><li>Photo, bio (développeur congolais, formation fullstack), site link.</li>
+<ul><li>Photo, bio (développeur fullstack, formation fullstack), site link.</li>
 <li>Pin des meilleurs repos. Profile README dédié (repo du même nom).</li>
 <li>Contrib graph = "motivation visible" : 180 jours, elle deviendra verte.</li></ul>
 <div class="keepnote">🎉 J23 commence le JavaScript : la partie où tu deviens programmatrice, pas seulement descriptrice. Ton vocabulaire HTML/CSS est acqui.</div>`,
@@ -178,7 +178,7 @@ var   ancien = 'banni';      // à ne plus utiliser</code></pre>
 console.table(liste);           // tableau 2D — à tester ce soir
 console.error; console.warn;    // signaux visuels</code></pre>
 <div class="keepnote">💡 Garde en tête : <code>let</code> vs <code>const</code> n'est pas une querelle — la règle pro est : <b>const par défaut</b>, <code>let</code> seulement quand la re-assignation est vraiment nécessaire.</div>`,
-s:`const pays = 'Congo';\nlet age = 22;\nage = 23;             /* re-assignation autorisée avec let */\nconsole.log(pays, age);\nconsole.table([{ nom: 'Emmanuel', age }, { nom: 'Aline', age: 19 }]);`,
+s:`const pays = 'Congo';\nlet age = 22;\nage = 23;             /* re-assignation autorisée avec let */\nconsole.log(pays, age);\nconsole.table([{ nom: 'Awa', age }, { nom: 'Aline', age: 19 }]);`,
 x:['Créer 2 const et 2 let, prouver la différence avec une erreur intentée','Math de base : incrémenter un compteur de 5 en 5 (10 lignes)','console.table sur une vraie liste d\'objets','Renommer 3 variables mal nommées en camelCase porteur de sens']},
 24:{t:`<div class="keepnote">🎯 Les 7 types et les opérateurs : 90 % des bugs débutants naissent là.</div>
 <h3>1. Les types primitifs</h3>
@@ -253,7 +253,7 @@ console.log(isPrime(13));</code></pre>
 <h3>2. Paramètres, valeurs par défaut, return</h3>
 <pre><code>function salue(nom = 'invité') { return 'Salut ' + nom; }
 salue();          // 'Salut invité'
-salue('Emmanuel'); // 'Salut Emmanuel'</code></pre>
+salue('Awa'); // 'Salut Awa'</code></pre>
 <ul><li><code>return</code> coupe immédiatement la fonction.</li>
 <li>La fonction sans <code>return</code> renvoie <code>undefined</code> — utile pour l'effet de bord seul (console.log, modification DOM…).</li>
 <li><b>Une seule responsabilité</b> par fonction : si son nom contient "et", c'est 2 fonctions.</li></ul>
@@ -261,7 +261,7 @@ salue('Emmanuel'); // 'Salut Emmanuel'</code></pre>
 <ul><li>Une variable créée <code>const/let</code> dans la fonction <b>meurt</b> à la sortie — aucune fuite globale.</li>
 <li>Les paramètres sont des copies : on peut les réassigner dans la fonction sans qu'il ne change rien en dehors.</li></ul>
 <div class="keepnote">💡 Garde en tête : fonction courte (≈ &lt; 15 lignes), 1 responsabilité, verbe dans le nom. Cette discipline s'appelle la lisibilité — et la lisibilité, c'est la maintenabilité.</div>`,
-s:`function surfaceRect(w, h) { return w * h; }\nconsole.log(surfaceRect(3, 4));\nfunction salue(nom = 'invité') { return 'Salut ' + nom + ' !'; }\nconsole.log(salue(), salue('Emmanuel'));`,
+s:`function surfaceRect(w, h) { return w * h; }\nconsole.log(surfaceRect(3, 4));\nfunction salue(nom = 'invité') { return 'Salut ' + nom + ' !'; }\nconsole.log(salue(), salue('Awa'));`,
 x:['Fonction isPrime : test sur 6 nombres','Fonction max2(a, b) puis max3 via 2 appels','Fonction salue avec défaut : 2 appels dont 1 vide','Écrire une fonction qu\'on a volontairement trop grosse (15+ lignes) puis la découper en 2']},
 28:{t:`<div class="keepnote">🎯 Tableaux : la structure de données n°1. Ensuite les méthodes natives feront 80 % des tâches.</div>
 <h3>1. Créer, lire, modifier</h3>
@@ -282,8 +282,8 @@ s:`const jrs = ['HTML', 'CSS', 'JS'];\njrs.push('Git', 'SQL');\nconsole.log(jrs.
 x:['Construire une pile : push 3, pop 1, log length','Dernier élément via length-1 (jamais de magie)','includes + indexOf sur une liste','Un tableau dans un tableau : lire un double index [1][0]']},
 29:{t:`<div class="keepnote">🎯 Objets : des données nommées à clé. C'est aussi le format JSON que tu utiliseras tous les jours en 3 mois.</div>
 <h3>1. Clé/valeur</h3>
-<pre><code>const dev = { prenom: 'Emmanuel', age: 22, stack: ['HTML', 'JS'] };
-dev.prenom;             // 'Emmanuel'
+<pre><code>const dev = { prenom: 'Awa', age: 22, stack: ['HTML', 'JS'] };
+dev.prenom;             // 'Awa'
 dev['stack'];           // syntaxe à crochets (clé dynamique)
 dev.age = 23;           // muter une propriété
 dev.ville = 'Brazza';   // ajouter</code></pre>
@@ -297,7 +297,7 @@ compte.deposer(50);   // this = l'objet appelant</code></pre>
 <pre><code>JSON.stringify(obj)  → texte pour l'API / localStorage
 JSON.parse('{"a":1}')   → objet vivant</code></pre>
 <div class="keepnote">💡 Garde en tête : un <b>tableau</b> quand l'ordre et le volume comptent, un <b>objet</b> quand les <b>noms</b> comptent. Les deux sont toujours embarqués l'un dans l'autre en vrai.</div>`,
-s:`const dev = { prenom: 'Emmanuel', age: 22 };\ndev.stack = ['HTML', 'JS'];\nconsole.table([{ 'clé': 'prenom', valeur: dev.prenom }, { clé: 'taille stack', valeur: dev.stack.length }]);\nconsole.log(JSON.stringify(dev));`,
+s:`const dev = { prenom: 'Awa', age: 22 };\ndev.stack = ['HTML', 'JS'];\nconsole.table([{ 'clé': 'prenom', valeur: dev.prenom }, { clé: 'taille stack', valeur: dev.stack.length }]);\nconsole.log(JSON.stringify(dev));`,
 x:['Créer un objet profil (5 clés), lire via point ET via crochets','Méthode déposer/retirer sur un compte avec this','JSON.stringify / parse sur cet objet : aller-retour complet','Écrire un objet "utilisateur" au format JSON : que signifie une clé manquante ?']},
 30:{t:`<div class="keepnote">🎯 Série de TP-calendrier : mélange variables + conditions + boucles + fonctions + tableaux + objets. Le Mois 1 s'achève ici.</div>
 <h3>Exercice 1 — panier (10 min)</h3>
