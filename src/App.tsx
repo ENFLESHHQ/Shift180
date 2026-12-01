@@ -714,14 +714,17 @@ ${code}
       const response = (error as { context?: Response } | null)?.context
       const status = response?.status
       let serverError = ''
+      let providerMessage = ''
       if (response) {
         try {
-          const payload = await response.clone().json() as { error?: string }
+          const payload = await response.clone().json() as { error?: string; provider_message?: string }
           serverError = payload?.error ?? ''
+          providerMessage = typeof payload?.provider_message === 'string' ? payload.provider_message : ''
         } catch {
           serverError = ''
         }
       }
+      const providerSuffix = providerMessage ? ` (${providerMessage})` : ''
       if (status === 503 || serverError === 'mail_service_not_configured') {
         setReportStatus(fr ? 'Le service d’envoi des signalements n’est pas encore configuré. Réessaie plus tard.' : 'The report email service is not configured yet. Please try again later.')
       } else if (status === 400 && serverError === 'invalid_attachment') {
@@ -729,7 +732,7 @@ ${code}
       } else if (status === 400 && serverError === 'invalid_fields') {
         setReportStatus(fr ? 'Vérifie ton nom, ton adresse e-mail et décris le problème en au moins 10 caractères.' : 'Check your name and email, and describe the issue in at least 10 characters.')
       } else if (status === 502 || serverError === 'email_delivery_failed') {
-        setReportStatus(fr ? 'Le fournisseur d’e-mail a refusé l’envoi du signalement. Réessaie plus tard.' : 'The email provider rejected delivery of the report. Please try again later.')
+        setReportStatus((fr ? 'Le fournisseur d’e-mail a refusé l’envoi du signalement. Réessaie plus tard.' : 'The email provider rejected delivery of the report. Please try again later.') + providerSuffix)
       } else {
         setReportStatus(fr ? 'Le signalement n’a pas pu être envoyé. Réessaie dans un instant.' : 'The report could not be sent. Please try again in a moment.')
       }
