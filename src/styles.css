@@ -1505,6 +1505,101 @@ iframe { max-width: 100%; }
   .shell.has-sidebar .app-header::after{left:0}
 }
 
+/* ==========================================================================
+   PARAMÈTRES — « Profil » sort de la page + confort smartphone
+   ========================================================================== */
+
+/* Desktop / tablette : « Profil » ne sélectionne pas de catégorie, il ouvre la
+   page Profil. La flèche rend la sortie explicite. */
+.settings-sidebar .settings-nav-exit::after {
+  content: '→';
+  margin-left: auto;
+  font-size: 14px;
+  line-height: 1;
+  opacity: .5;
+}
+.settings-sidebar .settings-nav-exit:hover::after { opacity: 1; }
+
+@media (max-width: 759px) {
+  .settings-mobile {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+  .settings-mobile > h1 { margin: 0 0 18px; }
+
+  /* Chaque section devient une carte : lecture et ciblage tactile plus simples. */
+  .settings-mobile .settings-section {
+    gap: 0;
+    margin: 0 0 18px;
+    padding: 16px 16px 6px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink) 3%, var(--paper));
+  }
+  .settings-mobile .settings-section h2 {
+    margin: 0 0 4px;
+    font-size: 10.5px;
+    letter-spacing: .14em;
+  }
+  .settings-mobile .settings-section > .setting-row {
+    padding: 15px 0;
+    gap: 12px;
+  }
+  .settings-mobile .settings-section > .setting-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 12px;
+  }
+  .settings-mobile .setting-row strong { font-size: 14px; line-height: 1.35; }
+  .settings-mobile .setting-row p { font-size: 12px; line-height: 1.5; }
+
+  /* Contrôles pleine largeur et hauteur tactile confortable. */
+  .settings-mobile .setting-row .switch { width: 100%; }
+  .settings-mobile .setting-row .switch button { flex: 1 1 auto; }
+  .settings-mobile .setting-row .theme-options { width: 100%; }
+  .settings-mobile .setting-row .theme-options button { flex: 1 1 auto; }
+
+  /* Rangées d'action : libellé au-dessus, pastille alignée à droite. */
+  .settings-mobile .setting-row-action { align-items: flex-start; }
+  .settings-mobile .setting-row-action .setting-action {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  /* Page Crédits (désormais atteinte depuis « À propos ») : boutons pleine largeur. */
+  .credits-footer { gap: 10px; }
+  .credits-back-btn,
+  .credits-link {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  /* Titres de la page Crédits : 56px sur 334px de large, c'était illisible. */
+  .credits-page h1 {
+    font-size: clamp(30px, 10vw, 40px);
+    line-height: 1.04;
+    letter-spacing: -.03em;
+  }
+  .credits-page .credits-section h2 {
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.35;
+    letter-spacing: .08em;
+  }
+  .credits-icon { width: 18px; height: 18px; margin-top: 1px; }
+  .credits-person { gap: 10px; }
+  .credits-person b { font-size: 13px; line-height: 1.3; }
+  .credits-ref { flex: 1 1 100%; }
+  .credits-note { font-size: 12px; padding: 12px 12px; }
+  .credits-link { overflow-wrap: anywhere; }
+}
+
 /* Shift180 new PNG mark: preserve the complete filled logo and its gradients. */
 .shell.dark .landing .global-brand img{filter:none!important}
 .app-sidebar .brand img,

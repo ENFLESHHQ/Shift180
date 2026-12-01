@@ -198,7 +198,7 @@ export default function App() {
   const [cachedDays, setCachedDays] = useState<Set<number>>(new Set())
   const [allPublishedDays, setAllPublishedDays] = useState<Array<{ day_number: number; title: string; month_number: number }>>([])
   const [downloadingDays, setDownloadingDays] = useState<Set<number>>(new Set())
-  const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'account' | 'about'>('general')
+  const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'about'>('general')
   const [profileFrom, setProfileFrom] = useState<View>(() => {
     const saved = localGet('profile-from', null)
     return saved && ['landing','home','lesson','settings','auth','credits','report','downloads'].includes(saved) ? saved as View : 'home'
@@ -1207,16 +1207,13 @@ ${code}
     </div>
   )
 
-  const SettingsAccount = () => (
+  // Section « Profil » de la vue mobile : un seul point d'entrée vers la page Profil.
+  const SettingsProfile = () => (
     <div className="settings-section">
-      <h2>Compte</h2>
+      <h2>Profil</h2>
       <button type="button" className="setting-row setting-row-action" onClick={() => openProfile('settings')}>
-        <div><strong>Profil</strong><p>Nom, statut de sauvegarde et providers.</p></div>
+        <div><strong>Mon profil</strong><p>Nom, statut de sauvegarde et providers.</p></div>
         <span className="setting-action">OUVRIR</span>
-      </button>
-      <button type="button" className="setting-row setting-row-action" onClick={() => openCredits('settings')}>
-        <div><strong>Crédits</strong><p>Projet, développeur et ressources.</p></div>
-        <span className="setting-action">CONSULTER</span>
       </button>
     </div>
   )
@@ -1227,6 +1224,10 @@ ${code}
       <button type="button" className="setting-row setting-row-action" onClick={() => openReport()}>
         <div><strong>Contact / Signalement</strong><p>Signaler un problème ou un dysfonctionnement.</p></div>
         <span className="setting-action">SIGNALER</span>
+      </button>
+      <button type="button" className="setting-row setting-row-action" onClick={() => openCredits('settings')}>
+        <div><strong>Crédits</strong><p>Projet, développeur et ressources.</p></div>
+        <span className="setting-action">CONSULTER</span>
       </button>
       <button type="button" className="setting-row setting-row-action" onClick={() => window.open('https://enflesh.pages.dev', '_blank', 'noopener,noreferrer')}>
         <div><strong>À propos</strong><p>Shift180 appartient à Enflesh.</p></div>
@@ -1509,8 +1510,8 @@ ${code}
         <button className={settingsCategory === 'appearance' ? 'active' : ''} onClick={() => setSettingsCategory('appearance')}>
           <span>Apparence</span>
         </button>
-        <button className={settingsCategory === 'account' ? 'active' : ''} onClick={() => setSettingsCategory('account')}>
-          <span>Compte</span>
+        <button className="settings-nav-exit" onClick={() => openProfile('settings')}>
+          <span>Profil</span>
         </button>
         <button className={settingsCategory === 'about' ? 'active' : ''} onClick={() => setSettingsCategory('about')}>
           <span>À propos</span>
@@ -1520,7 +1521,6 @@ ${code}
         <header className="settings-header"><h1>Paramètres</h1></header>
         {settingsCategory === 'general' && <SettingsGeneral />}
         {settingsCategory === 'appearance' && <SettingsAppearance />}
-        {settingsCategory === 'account' && <SettingsAccount />}
         {settingsCategory === 'about' && <SettingsAbout />}
       </div>
     </div>
@@ -1529,7 +1529,7 @@ ${code}
       <h1>Paramètres<em>.</em></h1>
       <SettingsGeneral />
       <SettingsAppearance />
-      <SettingsAccount />
+      <SettingsProfile />
       <SettingsAbout />
     </article>
   )}
