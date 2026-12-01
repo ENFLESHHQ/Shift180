@@ -1089,6 +1089,12 @@ html:has(.shell.dark),body:has(.shell.dark){background:#171717}
 .day[aria-disabled="true"]:focus-visible,.lesson-nav-item[aria-disabled="true"]:focus-visible{opacity:.8}
 .locked-day-modal .primary{width:100%}
 .locked-day-modal .text-button{display:block;margin:14px auto 0}
+/* Confirmation après validation d'un jour. */
+.day-validated-modal{width:min(440px,100%)}
+.day-validated-modal h2{font-size:clamp(30px,6vw,40px);margin:18px 0 12px}
+.day-validated-modal p{margin:0}
+.day-validated-modal .primary{width:100%;margin-top:24px}
+.day-validated-modal .text-button{display:block;margin:14px auto 0;padding:12px}
 @media(max-width:760px){
  .months{grid-template-columns:repeat(2,minmax(0,1fr))}
  .month{min-height:164px;padding:16px 12px 12px}
@@ -1378,11 +1384,9 @@ iframe { max-width: 100%; }
 .app-header-left{justify-content:flex-start}
 .app-header-right{justify-content:flex-end}
 
-/* Marque : plaque verte autour de l'icône. */
-.app-brand{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--ink);background:transparent;padding:3px 10px 3px 3px;font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--ink);transition:background-color .2s ease}
-.app-brand img{width:30px;height:30px;flex:0 0 30px;display:block;background:var(--green);padding:2px;border:1px solid var(--ink)}
-.app-brand:hover{background:var(--green);color:var(--green-ink)}
-.app-brand:active{transform:translateY(1px)}
+/* Marque : logo et nom, sans contour ni zone cliquable. */
+.app-brand{display:inline-flex;align-items:center;gap:10px;border:0;background:transparent;padding:0;font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--ink);cursor:default;user-select:none}
+.app-brand img{width:30px;height:30px;flex:0 0 30px;display:block;background:transparent;padding:0;border:0}
 
 /* Retour : bouton vert du trio. */
 .app-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;background:var(--green);color:var(--green-ink);border:1px solid var(--green-ink);font-size:10px;font-weight:600;letter-spacing:.12em;transition:background-color .2s ease,color .2s ease,transform .15s ease}
@@ -1412,7 +1416,7 @@ iframe { max-width: 100%; }
 @media(max-width:759px){
   .app-header{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;min-height:54px;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}
   .app-header::after{width:44px}
-  .app-brand{padding:2px}
+  .app-brand{padding:0}
   .app-brand span{display:none}
   .app-brand img{width:32px;height:32px;flex-basis:32px}
   .app-back{min-height:38px;padding:8px 11px}

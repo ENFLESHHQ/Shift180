@@ -189,6 +189,7 @@ export default function App() {
   const [previewFullscreen, setPreviewFullscreen] = useState(false)
   const [previewContent, setPreviewContent] = useState<string>('')
   const [graphOpen, setGraphOpen] = useState(false)
+  const [validatedNotice, setValidatedNotice] = useState<number | null>(null)
   const [glossaryTerm, setGlossaryTerm] = useState<GlossaryTerm | null>(null)
   const [globalGlossary, setGlobalGlossary] = useState<Record<string, string>>({})
   const [offlineInfo, setOfflineInfo] = useState(false)
@@ -684,6 +685,7 @@ ${code}
     setDone(next); localSet(progressKey, JSON.stringify(next), user?.id ?? null)
     const pending = readPending(user?.id ?? null); pending[String(n)] = next.includes(n); localSet(pendingKey, JSON.stringify(pending), user?.id ?? null)
     if (user && supabase) void syncProgress(user.id, next)
+    setValidatedNotice(n)
   }
 
   async function submitReport(e: FormEvent) {
@@ -1274,10 +1276,10 @@ ${code}
       <header className="app-header" role="banner">
         <div className="app-header-side app-header-left">
           {headerShowsBrand ? (
-            <button className="app-brand" onClick={() => setView('home')} aria-label="Shift180 — accueil">
+            <div className="app-brand">
               <img src="/shift180-logo.png?v=20261130-8" alt="" />
               <span>SHIFT180</span>
-            </button>
+            </div>
           ) : headerShowsBack ? (
             <button className="app-back" onClick={() => {
               if (view === 'lesson') setView('home')
@@ -1688,6 +1690,7 @@ ${code}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     
     {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160"><line x1="6" y1="80" x2="514" y2="80" stroke="currentColor" strokeOpacity=".12" strokeDasharray="3 3"/><line x1="6" y1="141" x2="514" y2="141" stroke="currentColor" strokeOpacity=".2"/><path d={detailGraph.areaPath} fill="currentColor" opacity=".08"/><path d={detailGraph.path} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>{activeDetailPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="4" fill="var(--green)" stroke="var(--ink)" strokeWidth="1.5"><title>{`${pt.label} : ${pt.total} validé(s) (+${pt.added})`}</title></circle>)}</svg><div className="graph-modal-axis"><span>{detailGraph.startLabel}</span><span>{detailGraph.endLabel}</span></div><div className="graph-modal-stats"><div><small>SÉRIE ACTIVE</small><strong>{detailGraph.calendarStreak} j</strong></div><div><small>AUJOURD’HUI</small><strong>+{detailGraph.todayCount}</strong></div><div><small>PARCOURS</small><strong>{consecutive} / 180</strong></div></div><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
+    {validatedNotice !== null && <div className="modal-backdrop" onClick={() => setValidatedNotice(null)}><section className="modal day-validated-modal" role="dialog" aria-modal="true" aria-labelledby="day-validated-title" onClick={e => e.stopPropagation()}><small>PROGRESSION / JOUR {String(validatedNotice).padStart(3, '0')}</small><h2 id="day-validated-title">Jour {validatedNotice} validé.</h2><p>Ta validation est enregistrée. La courbe d’évolution s’est mise à jour sur l’accueil.</p><button className="primary" onClick={() => { setValidatedNotice(null); setView('home'); setGraphOpen(true) }}>VOIR LE GRAPHIQUE</button><button className="text-button" onClick={() => setValidatedNotice(null)}>FERMER</button></section></div>}
     {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>GLOSSAIRE / LEÇON {String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{glossaryTerm.definition}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
     {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
     {cropPreview && <div className="modal-backdrop" onClick={() => { setCropPreview(null); setCropFile(null) }}><section className="modal crop-modal" onClick={e => e.stopPropagation()}><small>{language === 'fr' ? 'PHOTO DE PROFIL / RECADRAGE' : 'PROFILE PHOTO / CROP'}</small><h2>{language === 'fr' ? 'Recadre au format carré.' : 'Crop to a square.'}</h2><div className="crop-square"><img src={cropPreview} alt="" style={{ objectPosition: cropX + '% ' + cropY + '%' }}/></div><label className="crop-range">{language === 'fr' ? 'Position horizontale' : 'Horizontal position'}<input type="range" min="0" max="100" value={cropX} onChange={e => setCropX(Number(e.target.value))}/></label><label className="crop-range">{language === 'fr' ? 'Position verticale' : 'Vertical position'}<input type="range" min="0" max="100" value={cropY} onChange={e => setCropY(Number(e.target.value))}/></label><div className="crop-actions"><button className="text-button" onClick={() => { setCropPreview(null); setCropFile(null) }}>{language === 'fr' ? 'ANNULER' : 'CANCEL'}</button><button className="primary" disabled={busy} onClick={() => void saveCroppedAvatar()}>{busy ? (language === 'fr' ? 'EN COURS…' : 'PROCESSING…') : (language === 'fr' ? 'UTILISER LA PHOTO' : 'USE PHOTO')}</button></div></section></div>}
