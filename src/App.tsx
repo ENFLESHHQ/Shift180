@@ -209,7 +209,8 @@ export default function App() {
   const [lessonTextSize, setLessonTextSize] = useState(() => { const saved = Number(localGet('lesson-text-size', null)); return Number.isInteger(saved) && saved >= 0 && saved <= 4 ? saved : 2 })
   useEffect(() => { localSet('lesson-text-size', String(lessonTextSize), null) }, [lessonTextSize])
   const dark = theme === 'dark' || (theme === 'system' && systemDark)
-  const [language, setLanguage] = useState<'fr' | 'en'>(() => localGet('language', null) === 'en' ? 'en' : 'fr')
+  // Messages et erreurs en français uniquement (plus de sélecteur de langue).
+  const language: 'fr' | 'en' = 'fr'
   const [cropFile, setCropFile] = useState<File | null>(null)
   const [cropPreview, setCropPreview] = useState<string | null>(null)
   const [cropX, setCropX] = useState(50)
@@ -482,8 +483,6 @@ export default function App() {
       setDay(Number(localGet('last-day', uid)) || 1)
       const savedTheme = localGet('theme', uid)
       if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') setTheme(savedTheme)
-      const savedLang = localGet('language', uid)
-      if (savedLang === 'fr' || savedLang === 'en') setLanguage(savedLang)
       const savedSize = Number(localGet('lesson-text-size', uid))
       if (Number.isInteger(savedSize) && savedSize >= 0 && savedSize <= 4) setLessonTextSize(savedSize)
       setReportName(prev => prev || user?.user_metadata?.full_name || '')
@@ -1175,10 +1174,6 @@ ${code}
       <div className="setting-row">
         <div><strong>Mode d'utilisation</strong><p>{user ? 'Compte synchronisé' : 'Progression conservée sur cet appareil'}</p></div>
         <div className="switch"><button className={mode === 'offline' ? 'selected' : ''} onClick={() => void switchOffline()}>OFFLINE</button><button className={mode === 'account' ? 'selected' : ''} onClick={chooseAccount}>COMPTE</button></div>
-      </div>
-      <div className="setting-row">
-        <div><strong>{language === 'fr' ? 'Langue des messages' : 'Message language'}</strong><p>{language === 'fr' ? 'Les messages et erreurs de compte.' : 'Account messages and errors.'}</p></div>
-        <div className="switch"><button className={language === 'fr' ? 'selected' : ''} onClick={() => { setLanguage('fr'); localSet('language', 'fr', user?.id ?? null) }}>FR</button><button className={language === 'en' ? 'selected' : ''} onClick={() => { setLanguage('en'); localSet('language', 'en', user?.id ?? null) }}>EN</button></div>
       </div>
       {storageQuota && (
         <div className="setting-row">
