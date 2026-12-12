@@ -1,5 +1,7 @@
 # Shift180 — Enflesh
 
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/enfleshhq/shift180?utm_source=readme&utm_medium=badge)
+
 **Un jour / Une leçon / Un aimant.** Shift180 est le système d’apprentissage d’Enflesh : 180 jours, 6 mois, une progression construite jour après jour.
 
 > **Licence :** ce dépôt est *source-available*, pas open source au sens OSI. La copie et l’usage personnel ou pédagogique non commercial sont autorisés avec attribution à **Enflesh / Shift180**. Toute modification doit être proposée au dépôt d’origine via une pull request. Voir [`LICENSE`](LICENSE).
