@@ -1311,7 +1311,19 @@ ${code}
       <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
     </section>}
     {view === 'home' && <>
-      <section className="hero home-hero"><aside className="stat home-stat">
+      <section className="hero home-hero">
+        <div className="home-manifesto">
+          <div className="home-kicker"><span className="home-kicker-mark"/> YOUR TRANSFORMATION / 180 DAYS</div>
+          <h1>CHANGE<br/><em>YOUR</em><br/>DIRECTION<span className="home-period">.</span></h1>
+          <p>Un jour après l’autre.<br/>Une progression qui devient visible.</p>
+          <button className="home-continue" onClick={() => { setDay(currentDay); setView('lesson') }}>
+            <span className="home-continue-index">CONTINUER / {String(currentDay).padStart(3, '0')}</span>
+            <strong>REPRENDRE MON PARCOURS</strong>
+            <span className="home-continue-arrow">↗</span>
+          </button>
+          <div className="home-manifesto-foot"><span>SHIFT180 / ENFLESH</span><span>NO SHORTCUTS. JUST PROGRESS.</span></div>
+        </div>
+        <aside className="stat home-stat">
         <div className="home-stat-body">
           <small className="home-stat-label">PROGRESSION</small>
           <strong>{String(total).padStart(3, '0')}<span> / 180</span></strong>
