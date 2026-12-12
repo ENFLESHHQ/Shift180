@@ -1,1 +1,272 @@
-The content has been copied to your clipboard. Please paste it here to complete the file creation.
+{
+  "repo_notes": [
+    {
+      "content": ""
+    }
+  ],
+  "pages": [
+    {
+      "title": "Overview",
+      "purpose": "What Shift180 is (A 180-day Full-Stack learning PWA platform developed by Enflesh, guiding learners from web development fundamentals to the creation and deployment of full-stack projects), tech stack (React+TS+Vite+Supabase+Cloudflare Pages), repo layout, and links to child pages.",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Getting Started & Configuration",
+      "purpose": "Local setup: package.json scripts, tsconfig, .env.example (VITE_SUPABASE_URL/ANON_KEY), .gitignore, supabase/config.toml.",
+      "parent": "Overview",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Product Concepts & Roadmap",
+      "purpose": "Learning model (6 months / 180 days, locking, checklists), docs/ROADMAP.md and visual identity guidelines.",
+      "parent": "Overview",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Frontend Application",
+      "purpose": "Overview of the React client: entrypoints, views, state, styling; links to children.",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "App Shell & View Routing",
+      "purpose": "src/App.tsx root component, the nine views (landing/home/lesson/auth/profile/settings/downloads/report/credits), history handling, session restoration.",
+      "parent": "Frontend Application",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Lesson View, Renderer & IDE Sandbox",
+      "purpose": "Reading mode rich HTML rendering, glossary terms, checklists; IDE mode iframe sandbox, runCode and postMessage console interception.",
+      "parent": "Frontend Application",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Progression, Unlocking & Progress Graph",
+      "purpose": "canAccessCourseDay pacing rules, streaks, buildProgressGraph SVG generation and the 180-day grid.",
+      "parent": "Frontend Application",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Offline Storage & Sync Engine",
+      "purpose": "lessonCache.ts IndexedDB caching, eviction, downloads manager, storage.ts wrappers, sync queue retry behavior.",
+      "parent": "Frontend Application",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Styling & Design System",
+      "purpose": "src/styles.css tokens (ink/paper/green), sharp-corner language, dock/sidebar/IDE layouts, responsive breakpoints; visual identity doc.",
+      "parent": "Frontend Application",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "HTML Entry & Table Wrapping",
+      "purpose": "index.html metadata, fonts, PWA tags, MutationObserver wrapTables responsive table logic, vite-env typings.",
+      "parent": "Frontend Application",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Backend: Supabase",
+      "purpose": "Overview of the Supabase backend — schema, RLS, edge functions, client wiring.",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Database Schema & Types",
+      "purpose": "learning_days, learning_day_index, learning_checklist_items, profiles, user_day_progress; can_access_learning_day; database.types.ts typing.",
+      "parent": "Backend: Supabase",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Migrations History",
+      "purpose": "Walk through supabase/migrations: core schema, day catalog seed, avatar storage, lesson content restores, report protection.",
+      "parent": "Backend: Supabase",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Auth, Profiles & RLS",
+      "purpose": "Supabase client setup, email + Google/GitHub OAuth, avatar bucket, profile trigger restrictions, RLS policies, OAUTH-PRODUCTION guide.",
+      "parent": "Backend: Supabase",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "send-report Edge Function",
+      "purpose": "Report email pipeline via Resend, secrets, origin allow-list, honeypot, rate limiting tables and private_settings.",
+      "parent": "Backend: Supabase",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Course Content Pipeline",
+      "purpose": "How lesson content is authored, stored and imported into Supabase; links to children.",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Legacy Source Lessons",
+      "purpose": "content/shift180-source archive: lessons-d1-15 … d46-60, data.js plan, figures.js, videos.js, glossary.json and GLOSSARY_REPORT.",
+      "parent": "Course Content Pipeline",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Lesson Format & Import Tooling",
+      "purpose": "docs/LESSON-CONTENT.md published JSON format and scripts/import-content.js + import-content.sql ingestion workflow.",
+      "parent": "Course Content Pipeline",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "PWA, Assets & Delivery",
+      "purpose": "Overview of offline shell, manifests, icons and security headers.",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Build & PWA Configuration",
+      "purpose": "vite.config.ts manualChunks, VitePWA/Workbox caching strategies, generated site.webmanifest.",
+      "parent": "PWA, Assets & Delivery",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Service Worker & Caching Strategy",
+      "purpose": "public/sw.js app shell versioning, navigation network-first, static cache-first, bypassed /rest /auth /functions routes.",
+      "parent": "PWA, Assets & Delivery",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Icons, Branding Assets & Install Tutorial",
+      "purpose": "logo, app-icon.svg, apple-touch-icon, favicons, icon-192, _tuto screenshots used in install guidance.",
+      "parent": "PWA, Assets & Delivery",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Security Headers & Policy",
+      "purpose": "public/_headers CSP/anti-framing/referrer, SECURITY.md disclosure policy, LICENSE.",
+      "parent": "PWA, Assets & Delivery",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "CI/CD & Testing",
+      "purpose": "Automation overview; links to children.",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "GitHub Actions Workflows",
+      "purpose": "ci.yml build/lint pipeline and export-apple-touch-icon.yml Pillow icon generation with auto-commit loop guard.",
+      "parent": "CI/CD & Testing",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Tests",
+      "purpose": "src/__tests__/utils.test.ts coverage and how to run tests.",
+      "parent": "CI/CD & Testing",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Glossary",
+      "purpose": "Definitions of Shift180/Enflesh domain terms with code pointers: Shift180, Enflesh, learning day, day-index, checklist state, sync queue, IDE mode, progress graph, dock, shell, ink/paper, green accent, RLS, avatars bucket, private_settings, report quota, app shell cache, lesson-rich-content, table-wrapper, install guide, offline vs account mode.",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    }
+  ]
+}
