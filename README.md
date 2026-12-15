@@ -6,6 +6,8 @@
 
 **Un jour / Une leçon / Un aimant.**
 
+Nouvelle identité visuelle 2026 : logo vectoriel Shift180, surfaces douces, accent vert signal et pack d’icônes Phosphor (MIT).
+
 Plateforme d'apprentissage Fullstack de **180 jours**, développée par [Enflesh](https://github.com/ENFLESHHQ).
 Chaque journée validée fait avancer un parcours de six mois, représenté par une grille et une courbe de progression.
 
@@ -82,10 +84,20 @@ L'interface est en français. Les textes, messages d'erreur et états d'authenti
 | Build | Vite 6 |
 | Données et authentification | Supabase (`@supabase/supabase-js`) |
 | Hors ligne | `vite-plugin-pwa` / Workbox + IndexedDB |
-| Icônes | `lucide-react` |
+| Icônes | Phosphor Icons (MIT) |
 | Tests | Vitest |
 | Hébergement | Cloudflare Pages |
 | Node | 20 ou supérieur |
+
+## Identité et assets de marque
+
+- **Typographie** : Space Grotesk partout.
+- **Icônes** : Phosphor Icons, licence MIT.
+- **Palette** : encre `#171715`, papier `#F4F1E9`, surfaces blanches, vert signal `#C9F05A`.
+- **Surfaces** : rayons maîtrisés (14 à 28 px), bordures fines et ombres très légères.
+- **Dock mobile** : pilule flottante, entrée active étendue avec son libellé, autres entrées en icônes.
+- **Logos** : `public/brand/*.svg` contient le logo principal, le logo compact, le symbole et l’icône d’application, en versions dark et white.
+- **Icônes PWA** : `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`, `public/favicon-16.png` et `public/favicon-32.png`, générées depuis `shift180-icone-app-dark-green.svg`.
 
 ## Structure du projet
 
@@ -103,6 +115,7 @@ L'interface est en français. Les textes, messages d'erreur et états d'authenti
 │       ├── lessonCache.ts      # IndexedDB, file de sync et quotas
 │       ├── progressGraph.ts    # calcul des courbes et séries
 │       ├── storage.ts          # stockage local et session par utilisateur
+│       ├── icons.ts            # adaptateur Phosphor Icons
 │       └── database.types.ts   # types générés depuis le schéma Supabase
 ├── supabase/
 │   ├── migrations/             # schéma, RLS, storage et contenu
@@ -110,6 +123,7 @@ L'interface est en français. Les textes, messages d'erreur et états d'authenti
 ├── public/
 │   ├── _headers                # CSP et en-têtes de sécurité
 │   ├── site.webmanifest        # manifeste PWA
+│   ├── brand/                  # logos et symbole Shift180 en SVG
 │   └── _tuto/                  # captures du tutoriel d'installation iOS
 ├── docs/                       # documentation produit et technique
 ├── scripts/                    # import et génération de contenu

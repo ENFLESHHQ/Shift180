@@ -10,7 +10,7 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/') || id.includes('/node_modules/scheduler/')) return 'react-vendor'
           if (id.includes('/node_modules/@supabase/')) return 'supabase'
-          if (id.includes('/node_modules/lucide-react/')) return 'icons'
+          if (id.includes('/node_modules/@phosphor-icons/')) return 'icons'
         }
       }
     }
@@ -19,19 +19,20 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['shift180-logo.png', 'icon-192.png', 'apple-touch-icon.png', 'favicon-32.png', 'favicon-16.png'],
+      includeAssets: ['brand/*.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'favicon-16.png'],
       manifestFilename: 'site.webmanifest',
       manifest: {
         name: 'Shift180 — Enflesh',
         short_name: 'Shift180',
         description: 'Un jour / Une leçon / Un aimant.',
         lang: 'fr',
-        theme_color: '#e8e8e2',
-        background_color: '#e8e8e2',
+        theme_color: '#f4f1e9',
+        background_color: '#f4f1e9',
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: '/icon-192.png?v=20261130-8', sizes: '192x192', type: 'image/png', purpose: 'any' }
+          { src: '/icon-192.png?v=20261215-1', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png?v=20261215-1', sizes: '512x512', type: 'image/png', purpose: 'any' }
         ]
       },
       workbox: {

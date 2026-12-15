@@ -1,6 +1,6 @@
 import { createElement, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
-import { BookOpen, Check, ChevronLeft, Download, Home, Settings, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2, Monitor, Download as DownloadIcon } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, ChevronLeft, Clock, Download, Home, Settings, TrendingUp, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2, Monitor, Download as DownloadIcon } from './lib/icons'
 import type { User } from '@supabase/supabase-js'
 import { supabase, publicContentClient, supabaseConfigured } from './lib/supabase'
 import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStatus, getFailedSyncCount, checkAndEvictIfNeeded, listCachedLessonDays, removeCachedLesson, clearAllCachedLessons } from './lib/lessonCache'
@@ -8,7 +8,7 @@ import type { CachedLesson } from './lib/lessonCache'
 import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove, getUserScope } from './lib/storage'
 import { buildProgressGraph, localDateStamp } from './lib/progressGraph'
 
-type View = 'landing' | 'home' | 'lesson' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
+type View = 'landing' | 'home' | 'lesson' | 'progress' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
 type AuthMode = 'login' | 'signup'
 type GlossaryTerm = { term: string; definition: string }
 type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items?: string[]; term?: string; definition?: string }
@@ -154,21 +154,27 @@ function localizedAuthError(error: { message?: string; code?: string } | null | 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 }
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 Ko'
+  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' Ko'
+  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' Mo'
+  return (bytes / (1024 * 1024 * 1024)).toFixed(1).replace('.', ',') + ' Go'
+}
 
 export default function App() {
-  const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','settings','profile','auth','credits','report','downloads'].includes(saved) ? saved as View : 'landing' })
+  const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','progress','settings','profile','auth','credits','report','downloads'].includes(saved) ? saved as View : 'landing' })
   const popNavigation = useRef(false)
   const [creditsFrom, setCreditsFrom] = useState<View>(() => {
     const saved = localGet('credits-from', null)
-    return saved && ['landing','home','lesson','settings','profile','auth','report','downloads'].includes(saved) ? saved as View : 'landing'
+    return saved && ['landing','home','lesson','progress','settings','profile','auth','report','downloads'].includes(saved) ? saved as View : 'landing'
   })
   const [reportFrom, setReportFrom] = useState<View>(() => {
     const saved = localGet('report-from', null)
-    return saved && ['landing','home','lesson','settings','profile','auth','credits','downloads'].includes(saved) ? saved as View : 'settings'
+    return saved && ['landing','home','lesson','progress','settings','profile','auth','credits','downloads'].includes(saved) ? saved as View : 'settings'
   })
   const [downloadsFrom, setDownloadsFrom] = useState<View>(() => {
     const saved = localGet('downloads-from', null)
-    return saved && ['landing','home','lesson','settings','profile','auth','credits','report'].includes(saved) ? saved as View : 'home'
+    return saved && ['landing','home','lesson','progress','settings','profile','auth','credits','report'].includes(saved) ? saved as View : 'home'
   })
   const [authFrom, setAuthFrom] = useState<View>('landing')
   const [reportName, setReportName] = useState('')
@@ -188,7 +194,6 @@ export default function App() {
   const [courseMode, setCourseMode] = useState<'reading' | 'ide'>(() => sessionGet('course-mode', null) === 'ide' ? 'ide' : 'reading')
   const [previewFullscreen, setPreviewFullscreen] = useState(false)
   const [previewContent, setPreviewContent] = useState<string>('')
-  const [graphOpen, setGraphOpen] = useState(false)
   const [validatedNotice, setValidatedNotice] = useState<number | null>(null)
   const [glossaryTerm, setGlossaryTerm] = useState<GlossaryTerm | null>(null)
   const [globalGlossary, setGlobalGlossary] = useState<Record<string, string>>({})
@@ -202,7 +207,7 @@ export default function App() {
   const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'about'>('general')
   const [profileFrom, setProfileFrom] = useState<View>(() => {
     const saved = localGet('profile-from', null)
-    return saved && ['landing','home','lesson','settings','auth','credits','report','downloads'].includes(saved) ? saved as View : 'home'
+    return saved && ['landing','home','lesson','progress','settings','auth','credits','report','downloads'].includes(saved) ? saved as View : 'home'
   })
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => { const saved = localGet('theme', null); return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system' })
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
@@ -952,6 +957,8 @@ ${code}
   }
 
   const total = done.length
+  const ringCircumference = 2 * Math.PI * 50
+  const ringOffset = ringCircumference * (1 - Math.min(1, total / 180))
   let currentDay = 1; while (currentDay <= 180 && done.includes(currentDay)) currentDay++; currentDay = Math.min(180, currentDay)
   const doneSet = new Set(done)
   let consecutive = 0
@@ -959,10 +966,8 @@ ${code}
   const completionDates = Object.keys(completionDatesState).length ? completionDatesState : readCompletionDates(user?.id ?? null)
   const miniGraph = buildProgressGraph(done, completionDates, 520, 150, courseDate)
   const detailGraph = buildProgressGraph(done, completionDates, 520, 160, courseDate)
-  const miniLastPoint = miniGraph.points[miniGraph.points.length - 1]
   const detailLastPoint = detailGraph.points[detailGraph.points.length - 1]
   const activeDetailPoints = detailGraph.points.filter(pt => pt.added > 0)
-  const activeMiniPoints = miniGraph.points.filter(pt => pt.added > 0)
   const lessonBlocks = getLessonBlocks(lessonData?.lesson_content)
   const lessonHtml = getLessonHtml(lessonData?.lesson_content)
   const lessonSpecificGlossary = getLessonGlossary(lessonData?.lesson_content)
@@ -1169,12 +1174,13 @@ ${code}
         <div><strong>Mode d'utilisation</strong><p>{user ? 'Compte synchronisé' : 'Progression conservée sur cet appareil'}</p></div>
         <div className="switch"><button className={mode === 'offline' ? 'selected' : ''} onClick={() => void switchOffline()}>OFFLINE</button><button className={mode === 'account' ? 'selected' : ''} onClick={chooseAccount}>COMPTE</button></div>
       </div>
-      {storageQuota && (
-        <div className="setting-row">
-          <div><strong>Stockage hors-ligne</strong><p>{Math.round(storageQuota.percentage)}% utilisé ({Math.round(storageQuota.usage / 1024)} Ko / {Math.round(storageQuota.quota / 1024)} Ko)</p></div>
-          <div className="switch"><button onClick={() => { void checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) }) }}>{storageQuota.percentage > 80 ? 'Nettoyer le cache' : 'OK'}</button></div>
+      <div className="setting-row">
+        <div>
+          <strong>Stockage hors-ligne</strong>
+          <p>{storageQuota ? `${Math.round(storageQuota.percentage)} % utilisé · ${formatBytes(storageQuota.usage)} sur ${formatBytes(storageQuota.quota)}` : 'Information de stockage indisponible.'}</p>
         </div>
-      )}
+        <div className="switch"><button onClick={() => openDownloads('settings')}>Gérer</button></div>
+      </div>
       <div className="setting-row">
         <div><strong>{installRowLabel}</strong><p>{installRowDesc}</p></div>
         <div className="switch">
@@ -1230,19 +1236,24 @@ ${code}
     </div>
   )
 
-  const hasDesktopSidebar = isDesktop && ['home', 'lesson', 'settings', 'downloads'].includes(view)
-  // Sur PC, le logo vit dans la barre latérale : pas de marque en double dans le header.
-  // La marque n'apparaît donc dans le header que sur mobile (pas de barre latérale).
-  const headerShowsBrand = !hasDesktopSidebar && ['home', 'settings'].includes(view)
+  const hasDesktopSidebar = isDesktop && ['home', 'lesson', 'progress', 'settings', 'downloads'].includes(view)
+  const displayName = user?.user_metadata?.full_name || user?.email || 'Utilisateur hors ligne'
+  const displayInitial = displayName.trim().slice(0, 1).toUpperCase() || 'S'
+  const avatarSrc = avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''
+  const streakCount = Math.max(consecutive, miniGraph.calendarStreak)
+  const streakDays = Array.from({ length: 7 }, (_, i) => i < Math.min(7, streakCount))
+  const nextDayAccessible = canAccessCourseDay(currentDay, done, completionDates, courseDate)
+  const todayLessonDay = nextDayAccessible ? currentDay : Math.max(1, currentDay - 1)
+  const todayLessonLocked = !nextDayAccessible && total > 0
+  // Le header pleine largeur porte la marque : sur PC avec sidebar, elle occupe la colonne de la sidebar.
+  const headerShowsBrand = hasDesktopSidebar || ['home', 'settings'].includes(view)
   const headerShowsBack = !['home', 'settings'].includes(view)
   const shellClass = (dark ? 'shell dark' : 'shell') + (hasDesktopSidebar ? ' has-sidebar' : '')
   const sidebarCollapsedClass = hasDesktopSidebar && !sidebarOpen ? ' sidebar-collapsed' : ''
+  const anyModalOpen = showThemePicker || lockedDayNotice !== null || offlineInfo || validatedNotice !== null || !!glossaryTerm || githubChoice || !!cropPreview || showInstallInvite || showInstallTuto || previewFullscreen
   return <main className={shellClass + sidebarCollapsedClass}>
     {hasDesktopSidebar && (
       <aside className={`app-sidebar ${sidebarOpen ? 'open' : 'collapsed'}`} role="navigation" aria-label="Navigation principale">
-        <div className="sidebar-header">
-          <div className="brand" aria-label="Shift180"><img src="/shift180-logo.png?v=20261130-8" alt="" /><span>SHIFT180</span></div>
-        </div>
         <nav className="sidebar-nav">
           <button className={view === 'home' ? 'active' : ''} onClick={() => setView('home')} title="Accueil">
             <Home size={20} /><span>Accueil</span>
@@ -1253,13 +1264,31 @@ ${code}
           <button className={view === 'downloads' ? 'active' : ''} onClick={() => openDownloads(view)} title="Téléchargements hors-ligne">
             <Download size={20} /><span>Hors-ligne</span>
           </button>
+          <button className={view === 'progress' ? 'active' : ''} onClick={() => setView('progress')} title="Progrès">
+            <TrendingUp size={20} /><span>Progrès</span>
+          </button>
           <button className={view === 'settings' ? 'active' : ''} onClick={() => setView('settings')} title="Paramètres">
             <Settings size={20} /><span>Paramètres</span>
           </button>
         </nav>
         <div className="sidebar-footer">
+          <div className="sidebar-streak">
+            <span className="eyebrow">Série active</span>
+            <strong>{streakCount} jours</strong>
+            <div className="streak-dots" aria-hidden="true">
+              {streakDays.map((on, i) => <i key={i} className={on ? 'on' : ''} />)}
+            </div>
+          </div>
+          <button className="sidebar-profile" onClick={() => openProfile(view)}>
+            <span className="avatar">{avatarSrc ? <img src={avatarSrc} alt="" /> : displayInitial}</span>
+            <span>
+              <strong>{displayName}</strong>
+              <small>{user ? 'Compte synchronisé' : 'Mode hors ligne'}</small>
+            </span>
+          </button>
           <button className="sidebar-toggle" onClick={() => setSidebarOpen(v => !v)} aria-label={sidebarOpen ? 'Réduire la barre latérale' : 'Étendre la barre latérale'}>
             <ChevronLeft size={16} />
+            <span>{sidebarOpen ? 'Réduire' : 'Étendre'}</span>
           </button>
         </div>
       </aside>
@@ -1269,12 +1298,16 @@ ${code}
         <div className="app-header-side app-header-left">
           {headerShowsBrand ? (
             <div className="app-brand">
-              <img src="/shift180-logo.png?v=20261130-8" alt="" />
-              <span>SHIFT180</span>
+              {hasDesktopSidebar && !sidebarOpen ? (
+                <img className="brand-symbol" src={dark ? '/brand/shift180-symbole-white.svg?v=20261215-1' : '/brand/shift180-symbole-dark.svg?v=20261215-1'} alt="Shift180" />
+              ) : (
+                <img className="brand-lockup" src={dark ? '/brand/shift180-logo-compact-white.svg?v=20261215-1' : '/brand/shift180-logo-compact-dark.svg?v=20261215-1'} alt="Shift180" />
+              )}
             </div>
           ) : headerShowsBack ? (
             <button className="app-back" onClick={() => {
               if (view === 'lesson') setView('home')
+              else if (view === 'progress') setView('home')
               else if (view === 'profile') returnFromProfile()
               else if (view === 'auth') setView(authFrom)
               else if (view === 'credits') returnFromCredits()
@@ -1286,6 +1319,7 @@ ${code}
         </div>
         <div className={`app-header-title${view === 'home' ? ' title-home' : ''}`}>
           {view === 'lesson' ? <>JOUR {String(day).padStart(3, '0')}<span> / 180</span></>
+            : view === 'progress' ? 'PROGRÈS'
             : view === 'settings' ? 'PARAMÈTRES'
               : view === 'downloads' ? 'HORS-LIGNE'
                 : view === 'profile' ? 'PROFIL'
@@ -1296,7 +1330,9 @@ ${code}
         </div>
         <div className="app-header-side app-header-right">
           {view === 'home' ? (
-            <button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button>
+            <>
+              <button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button>
+            </>
           ) : view === 'lesson' ? (
             <div className="lesson-tools" aria-label="Options de lecture"><button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème" title="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.max(0, size - 1))} disabled={lessonTextSize === 0} aria-label="Diminuer la taille du texte" title="Diminuer le texte"><Minimize2 size={16}/></button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.min(4, size + 1))} disabled={lessonTextSize === 4} aria-label="Augmenter la taille du texte" title="Agrandir le texte"><Maximize2 size={16}/></button></div>
           ) : (
@@ -1306,47 +1342,90 @@ ${code}
       </header>
     )}
     {view === 'landing' && <section className="landing">
-      <header className="top"><a className="brand global-brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer"><img src="/shift180-logo.png?v=20261130-8" alt="Shift180 — Enflesh" /></a><span>PROJET 001 · 2026—</span></header>
+      <header className="top"><a className="brand global-brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer"><img src={dark ? '/brand/shift180-logo-principal-white.svg?v=20261215-1' : '/brand/shift180-logo-principal-dark.svg?v=20261215-1'} alt="Shift180 — Enflesh" /></a><span>PROJET 001 · 2026—</span></header>
       <div className="landing-grid"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>180 jours.<br/><em>Un changement.</em></h1><p className="landing-copy">Un jour / Une leçon / Un aimant.<br/>Un parcours d’apprentissage construit par Enflesh.</p><div className="landing-links"><a href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><Github size={16}/> DÉPÔT DU PROJET</a><a href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer">GITHUB ENFLESH </a><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH </a><button onClick={() => openCredits('landing')}>CRÉDITS </button></div></div><div className="entry-panel"><small>CHOISIR UN MODE</small><button className="entry" onClick={() => setOfflineInfo(true)}><span>01</span><strong>Continuer hors ligne</strong><ChevronLeft className="entry-arrow" size={18}/></button><button className="entry" onClick={chooseAccount}><span>02</span><strong>Synchroniser avec un compte</strong><ChevronLeft className="entry-arrow" size={18}/></button><p>Ta progression locale peut être conservée lors du passage au compte.</p></div></div>
       <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
     </section>}
     {view === 'home' && <>
-      <section className="hero home-hero"><aside className="stat home-stat">
-        <div className="home-stat-body">
-          <small className="home-stat-label">PROGRESSION</small>
-          <strong>{String(total).padStart(3, '0')}<span> / 180</span></strong>
-          <div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div>
-          <small>{total} JOURS VALIDÉS · MOIS {String(Math.min(6, Math.floor(total / 30) + 1)).padStart(2, '0')}</small>
-          <small>{miniGraph.calendarStreak > 0 ? `${miniGraph.calendarStreak} JOURS DE SUITE · ${consecutive} PARCOURS` : `${consecutive} JOURS CONSÉCUTIFS / PARCOURS`}</small>
-        </div>
-        <button className="graph-mini" onClick={() => setGraphOpen(true)} aria-label="Détails de progression">
-          <svg viewBox="0 0 520 150" role="img" aria-label="Courbe d’évolution de la progression">
-            <defs>
-              <linearGradient id="home-graph-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--green)" stopOpacity=".5"/>
-                <stop offset="100%" stopColor="var(--green)" stopOpacity="0"/>
-              </linearGradient>
-            </defs>
-            <g stroke="currentColor" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5">
-              <line x1="6" y1="47" x2="514" y2="47"/>
-              <line x1="6" y1="75" x2="514" y2="75"/>
-              <line x1="6" y1="104" x2="514" y2="104"/>
-            </g>
-            <line x1="6" y1="132" x2="514" y2="132" stroke="currentColor" strokeOpacity=".3" strokeWidth="1"/>
-            <path d={miniGraph.areaPath} fill="url(#home-graph-fill)"/>
-            <path d={miniGraph.path} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/>
-            {activeMiniPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="3.2" fill="currentColor" opacity=".85"/>)}
-            {miniLastPoint && total > 0 && <>
-              <circle cx={miniLastPoint.x} cy={miniLastPoint.y} r="11" fill="var(--green)" opacity=".2"/>
-              <circle cx={miniLastPoint.x} cy={miniLastPoint.y} r="5" fill="var(--green)" stroke="currentColor" strokeWidth="1.6"/>
-            </>}
-          </svg>
-          <span className="graph-mini-meta"><span>{miniGraph.startLabel}</span><span className="graph-mini-link">GRAPHIQUE / DÉTAILS</span><span>{miniGraph.endLabel}</span></span>
-        </button>
-      </aside></section>
+      <section className="home-today">
+        <article className="home-today-main">
+          <span className="pill accent">{todayLessonLocked ? <>Dernière leçon · Jour {String(todayLessonDay).padStart(3, '0')}</> : <>Aujourd'hui · Jour {String(todayLessonDay).padStart(3, '0')}</>}</span>
+          <h1>{total === 0 ? <>Commence par une <em>leçon.</em></> : todayLessonLocked ? <>Reviens <em>demain.</em></> : <>On avance <em>?</em></>}</h1>
+          <p>{todayLessonLocked ? <>Le jour {String(currentDay).padStart(3, '0')} s'ouvrira demain. En attendant, tu peux revoir le jour {String(todayLessonDay).padStart(3, '0')}.</> : <>Le jour {String(todayLessonDay).padStart(3, '0')} t'attend. Une notion claire, un exemple, puis tu pratiques. Tu peux revenir en arrière à tout moment.</>}</p>
+          <div className="home-today-meta">
+            <span><Clock size={14} /> 25 min environ</span>
+            <span><BookOpen size={14} /> Mois {String(Math.min(6, Math.ceil(todayLessonDay / 30))).padStart(2, '0')}</span>
+            <span><Check size={14} /> {total} / 180 validés</span>
+          </div>
+          <div className="home-today-actions">
+            <button className="primary" onClick={() => { setDay(todayLessonDay); setView('lesson') }}>
+              {total === 0 ? 'Commencer le jour 1' : todayLessonLocked ? `Revoir le jour ${String(todayLessonDay).padStart(3, '0')}` : 'Continuer la leçon'} <ArrowRight size={16} />
+            </button>
+            <button className="text-button" onClick={() => setMonthView(true)}>Voir le programme</button>
+          </div>
+        </article>
+        <aside className="home-today-visual">
+          <div className="progress-ring" role="img" aria-label={`${total} jours validés sur 180`}>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle className="ring-track" cx="60" cy="60" r="50" />
+              {total > 0 && <circle className="ring-value" cx="60" cy="60" r="50" style={{ strokeDasharray: ringCircumference, strokeDashoffset: ringOffset }} />}
+            </svg>
+            <div className="ring-label">
+              <strong>{String(total).padStart(3, '0')}</strong>
+              <small>jours validés</small>
+            </div>
+          </div>
+          <div className="meta">
+            <strong>{streakCount > 0 ? `${streakCount} jours de suite` : 'Ta première série commence ici'}</strong>
+            <span>{miniGraph.calendarStreak > 0 ? `${miniGraph.calendarStreak} jours calendaires actifs` : 'Un jour à la fois'}</span>
+          </div>
+        </aside>
+      </section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small className="month-description">{monthDescriptions[m - 1]}</small><small className="month-count">{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
       <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><div className="view-switch"><button className={!monthView ? 'selected' : ''} onClick={() => setMonthView(false)}>SEMAINE</button><button className={monthView ? 'selected' : ''} onClick={() => setMonthView(true)}>TOUT LE MOIS</button></div></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) { setDay(n); setView('lesson') } else { setLockedDayNotice(n) } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
     </>}
+    {view === 'progress' && (
+      <section className="lesson progress-page">
+        <p className="eyebrow">ENFLESH / PARCOURS</p>
+        <h1>Progrès<em>.</em></h1>
+        <div className="progress-layout">
+          <article className="progress-card">
+            <div className="progress-card-head">
+              <span className="pill accent">Courbe d’évolution</span>
+              <strong>{total} / 180 jours validés</strong>
+            </div>
+            <svg viewBox="0 0 520 160" role="img" aria-label="Courbe d’évolution détaillée">
+              <defs>
+                <linearGradient id="detail-graph-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--green)" stopOpacity=".45"/>
+                  <stop offset="100%" stopColor="var(--green)" stopOpacity="0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="currentColor" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5">
+                <line x1="6" y1="50" x2="514" y2="50"/>
+                <line x1="6" y1="80" x2="514" y2="80"/>
+                <line x1="6" y1="110" x2="514" y2="110"/>
+              </g>
+              <line x1="6" y1="141" x2="514" y2="141" stroke="currentColor" strokeOpacity=".3"/>
+              <path d={detailGraph.areaPath} fill="url(#detail-graph-fill)"/>
+              <path d={detailGraph.path} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>
+              {activeDetailPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="4" fill="currentColor" opacity=".9"><title>{`${pt.label} : ${pt.total} validé(s) (+${pt.added})`}</title></circle>)}
+              {detailLastPoint && total > 0 && <>
+                <circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="12" fill="var(--green)" opacity=".22"/>
+                <circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="5.5" fill="var(--green)" stroke="currentColor" strokeWidth="1.6"/>
+              </>}
+            </svg>
+            <div className="graph-modal-axis"><span>{detailGraph.startLabel}</span><span>{detailGraph.endLabel}</span></div>
+          </article>
+          <aside className="progress-side">
+            <div className="progress-stat-card"><small>Série active</small><strong>{detailGraph.calendarStreak} j</strong><span>jours calendaires actifs</span></div>
+            <div className="progress-stat-card"><small>Aujourd’hui</small><strong>+{detailGraph.todayCount}</strong><span>jour(s) validé(s)</span></div>
+            <div className="progress-stat-card"><small>Parcours</small><strong>{consecutive} / 180</strong><span>jours consécutifs</span><div className="bar"><i style={{ width: total / 180 * 100 + '%' }}/></div></div>
+            <button className="primary progress-home-btn" onClick={() => setView('home')}>Retour à l’accueil</button>
+          </aside>
+        </div>
+      </section>
+    )}
     {view === 'lesson' && (
     <section className={`lesson lesson-text-size-${lessonTextSize} ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
       {isDesktop ? (
@@ -1648,6 +1727,7 @@ ${code}
             <div className="credits-refs">
               <div className="credits-ref"><b>Supabase JS v2</b><small>Authentification (email + Google + GitHub) et synchronisation de progression.</small></div>
               <div className="credits-ref"><b>Playwright</b><small>Tests end-to-end et QA visuelle pendant le développement.</small></div>
+              <div className="credits-ref"><b>Phosphor Icons</b><small>Pack d’icônes libre sous licence MIT, utilisé pour toute l’interface.</small></div>
               <div className="credits-ref"><b>Outils F12</b><small>Le « professeur quotidien » des 180 jours — inspecteur, réseau, console.</small></div>
             </div>
             <div className="credits-note">
@@ -1669,9 +1749,15 @@ ${code}
         <h1>Téléchargements hors-ligne<em>.</em></h1>
         <article className="downloads-content">
           {storageQuota && (
-            <div className="setting-row">
-              <div><strong>Stockage utilisé</strong><p>{Math.round(storageQuota.percentage)}% ({Math.round(storageQuota.usage / 1024)} Ko / {Math.round(storageQuota.quota / 1024)} Ko)</p></div>
-              <div className="switch"><button onClick={() => { void checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) }) }}>{storageQuota.percentage > 80 ? 'Nettoyer le cache' : 'OK'}</button></div>
+            <div className="setting-row storage-row">
+              <div className="storage-summary">
+                <strong>Stockage utilisé</strong>
+                <p>{Math.round(storageQuota.percentage)} % utilisé · {formatBytes(storageQuota.usage)} sur {formatBytes(storageQuota.quota)}</p>
+                <div className="bar storage-bar"><i style={{ width: Math.min(100, storageQuota.percentage) + '%' }}/></div>
+              </div>
+              {storageQuota.percentage > 80
+                ? <div className="switch"><button onClick={() => { void checkAndEvictIfNeeded().then(q => { if (q) setStorageQuota(q) }) }}>Nettoyer le cache</button></div>
+                : <span className="storage-ok">Espace suffisant</span>}
             </div>
           )}
           <div className="setting-row">
@@ -1708,13 +1794,22 @@ ${code}
         </article>
       </section>
     )}
-    {!isDesktop && ['home','lesson','settings','downloads'].includes(view) && <nav className={'dock ' + (view === 'settings' ? 'dock-page-settings' : view === 'downloads' ? 'dock-downloads' : 'dock-' + view)}><div className={'dock-switch ' + (view === 'settings' ? 'settings-active' : view === 'downloads' ? 'downloads-active' : '')}><button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')}><Home size={17}/></button><button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')}><BookOpen size={17}/></button><button className={'dock-downloads ' + (view === 'downloads' ? 'selected' : '')} onClick={() => openDownloads(view)} aria-label="Téléchargements hors-ligne"><Download size={18}/></button><button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/></button></div></nav>}
-    {showThemePicker && <div className="modal-backdrop" onClick={() => setShowThemePicker(false)}><section className="modal theme-picker-modal" onClick={e => e.stopPropagation()}><small>APPARENCE / THÈME</small><h2>Choisir un thème</h2><div className="theme-picker-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}><Sun size={18}/> CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}><Moon size={18}/> SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}><Settings size={18}/> SYSTÈME</button></div><button className="text-button" onClick={() => setShowThemePicker(false)}>FERMER</button></section></div>}
+    {!isDesktop && !anyModalOpen && ['home','lesson','progress','settings','downloads'].includes(view) && (
+      <nav className="dock" aria-label="Navigation mobile">
+        <div className="dock-switch">
+          <button className={view === 'home' ? 'selected' : ''} onClick={() => setView('home')} aria-label="Accueil"><Home size={18}/><span className="dock-label">Accueil</span></button>
+          <button className={view === 'lesson' ? 'selected' : ''} onClick={() => setView('lesson')} aria-label="Cours"><BookOpen size={18}/><span className="dock-label">Cours</span></button>
+          <button className={'dock-downloads ' + (view === 'downloads' ? 'selected' : '')} onClick={() => openDownloads(view)} aria-label="Téléchargements hors-ligne"><Download size={18}/><span className="dock-label">Hors-ligne</span></button>
+          <button className={'dock-progress ' + (view === 'progress' ? 'selected' : '')} onClick={() => setView('progress')} aria-label="Progrès"><TrendingUp size={18}/><span className="dock-label">Progrès</span></button>
+          <button className={'dock-settings ' + (view === 'settings' ? 'selected' : '')} onClick={() => setView('settings')} aria-label="Paramètres"><Settings size={18}/><span className="dock-label">Paramètres</span></button>
+        </div>
+      </nav>
+    )}
+    {showThemePicker && <div className="modal-backdrop" onClick={() => setShowThemePicker(false)}><section className="modal theme-picker-modal" role="dialog" aria-modal="true" aria-label="Choisir un thème" onClick={e => e.stopPropagation()}><small>APPARENCE / THÈME</small><h2>Choisir un thème</h2><div className="theme-picker-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}><Sun size={18}/> CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}><Moon size={18}/> SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}><Settings size={18}/> SYSTÈME</button></div><button className="text-button" onClick={() => setShowThemePicker(false)}>FERMER</button></section></div>}
     {lockedDayNotice !== null && <div className="modal-backdrop" onClick={() => setLockedDayNotice(null)}><section className="modal locked-day-modal" role="dialog" aria-modal="true" aria-labelledby="locked-day-title" onClick={e => e.stopPropagation()}><small>PARCOURS / JOUR {String(lockedDayNotice).padStart(3, '0')}</small><h2 id="locked-day-title">Ce jour est encore verrouillé.</h2><p>Pour accéder au jour {lockedDayNotice}, termine d’abord le jour {Math.max(1, lockedDayNotice - 1)}. Dès qu’il est validé, le jour suivant se débloque immédiatement.</p><button className="primary" onClick={() => { const previous = Math.max(1, lockedDayNotice - 1); setDay(previous); setView('lesson'); setLockedDayNotice(null) }}>ALLER AU JOUR {String(Math.max(1, lockedDayNotice - 1)).padStart(3, '0')}</button><button className="text-button" onClick={() => setLockedDayNotice(null)}>FERMER</button></section></div>}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     
-    {graphOpen && <div className="modal-backdrop" onClick={() => setGraphOpen(false)}><section className="modal graph-modal" onClick={e => e.stopPropagation()}><small>PROGRESSION / DÉTAILS</small><h2>{total} / 180 jours validés</h2><svg viewBox="0 0 520 160" role="img" aria-label="Courbe d’évolution détaillée"><defs><linearGradient id="detail-graph-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--green)" stopOpacity=".45"/><stop offset="100%" stopColor="var(--green)" stopOpacity="0"/></linearGradient></defs><g stroke="currentColor" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5"><line x1="6" y1="50" x2="514" y2="50"/><line x1="6" y1="80" x2="514" y2="80"/><line x1="6" y1="110" x2="514" y2="110"/></g><line x1="6" y1="141" x2="514" y2="141" stroke="currentColor" strokeOpacity=".3"/><path d={detailGraph.areaPath} fill="url(#detail-graph-fill)"/><path d={detailGraph.path} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>{activeDetailPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="4" fill="currentColor" opacity=".9"><title>{`${pt.label} : ${pt.total} validé(s) (+${pt.added})`}</title></circle>)}{detailLastPoint && total > 0 && <><circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="12" fill="var(--green)" opacity=".22"/><circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="5.5" fill="var(--green)" stroke="currentColor" strokeWidth="1.6"/></>}</svg><div className="graph-modal-axis"><span>{detailGraph.startLabel}</span><span>{detailGraph.endLabel}</span></div><div className="graph-modal-stats"><div><small>SÉRIE ACTIVE</small><strong>{detailGraph.calendarStreak} j</strong></div><div><small>AUJOURD’HUI</small><strong>+{detailGraph.todayCount}</strong></div><div><small>PARCOURS</small><strong>{consecutive} / 180</strong></div></div><button className="primary" onClick={() => setGraphOpen(false)}>FERMER</button></section></div>}
-    {validatedNotice !== null && <div className="modal-backdrop" onClick={() => setValidatedNotice(null)}><section className="modal day-validated-modal" role="dialog" aria-modal="true" aria-labelledby="day-validated-title" onClick={e => e.stopPropagation()}><small>PROGRESSION / JOUR {String(validatedNotice).padStart(3, '0')}</small><h2 id="day-validated-title">Jour {validatedNotice} validé.</h2><p>Ta validation est enregistrée. La courbe d’évolution s’est mise à jour sur l’accueil.</p><button className="primary" onClick={() => { setValidatedNotice(null); setView('home'); setGraphOpen(true) }}>VOIR LE GRAPHIQUE</button><button className="text-button" onClick={() => setValidatedNotice(null)}>FERMER</button></section></div>}
+    {validatedNotice !== null && <div className="modal-backdrop" onClick={() => setValidatedNotice(null)}><section className="modal day-validated-modal" role="dialog" aria-modal="true" aria-labelledby="day-validated-title" onClick={e => e.stopPropagation()}><small>PROGRESSION / JOUR {String(validatedNotice).padStart(3, '0')}</small><h2 id="day-validated-title">Jour {validatedNotice} validé.</h2><p>Ta validation est enregistrée. Tes progrès sont à jour.</p><button className="primary" onClick={() => { setValidatedNotice(null); setView('progress') }}>VOIR MES PROGRÈS</button><button className="text-button" onClick={() => setValidatedNotice(null)}>FERMER</button></section></div>}
     {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>GLOSSAIRE / LEÇON {String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{glossaryTerm.definition}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
     {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
     {cropPreview && <div className="modal-backdrop" onClick={() => { setCropPreview(null); setCropFile(null) }}><section className="modal crop-modal" onClick={e => e.stopPropagation()}><small>{language === 'fr' ? 'PHOTO DE PROFIL / RECADRAGE' : 'PROFILE PHOTO / CROP'}</small><h2>{language === 'fr' ? 'Recadre au format carré.' : 'Crop to a square.'}</h2><div className="crop-square"><img src={cropPreview} alt="" style={{ objectPosition: cropX + '% ' + cropY + '%' }}/></div><label className="crop-range">{language === 'fr' ? 'Position horizontale' : 'Horizontal position'}<input type="range" min="0" max="100" value={cropX} onChange={e => setCropX(Number(e.target.value))}/></label><label className="crop-range">{language === 'fr' ? 'Position verticale' : 'Vertical position'}<input type="range" min="0" max="100" value={cropY} onChange={e => setCropY(Number(e.target.value))}/></label><div className="crop-actions"><button className="text-button" onClick={() => { setCropPreview(null); setCropFile(null) }}>{language === 'fr' ? 'ANNULER' : 'CANCEL'}</button><button className="primary" disabled={busy} onClick={() => void saveCroppedAvatar()}>{busy ? (language === 'fr' ? 'EN COURS…' : 'PROCESSING…') : (language === 'fr' ? 'UTILISER LA PHOTO' : 'USE PHOTO')}</button></div></section></div>}

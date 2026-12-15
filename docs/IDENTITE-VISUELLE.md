@@ -1,21 +1,38 @@
 # Shift180 — identité visuelle
 
-## Deux versions complémentaires
-1. **Logo global** — le lockup horizontal « SHIFT / 180 » avec cadre géométrique, orbites et progression. Il reste inchangé et sert au site, aux documents et aux présentations.
-2. **Icône d’application** — un carré autonome reprenant le cadre du logo global, avec le monogramme « S180 » à l’intérieur. Il sert à l’icône PWA, favicon, raccourci mobile et avatar du produit.
+## Nouvelle identité
+
+La marque repose sur un symbole géométrique en double flèche, décliné en lockups vectoriels et en icône d’application.
+
+1. **Logo principal** — lockup horizontal complet « SHIFT180 » avec le symbole.
+2. **Logo compact** — version resserrée pour les en-têtes et les espaces contraints.
+3. **Symbole seul** — utilisé quand la place est réduite (sidebar repliée).
+4. **Icône d’application** — carré arrondi sombre avec le symbole vert signal.
+
+Chaque déclinaison existe en version **dark** (pour fond clair) et **white** (pour fond sombre).
 
 ## Règles
+
 - Space Grotesk est la typographie de l’ensemble de l’identité.
-- Fond minéral : #E8E8E2 ; encre : #171717.
-- Cadres et angles droits, cercles/arc et points de progression.
-- Pas de containers à coins arrondis.
-- Garder un espace de respiration autour du cadre ; ne pas ajouter d’ombre, de dégradé ou de contour arrondi.
-- Pour les tailles très petites, privilégier l’icône SVG et vérifier la lisibilité du « S180 ».
+- Le pack d’icônes de l’interface est Phosphor Icons (licence MIT).
+- Fond papier : `#F4F1E9` ; surfaces : `#FFFFFF` ; encre : `#171715` ; vert signal : `#C9F05A`.
+- Surfaces douces avec rayons maîtrisés (14 à 28 px), bordures fines et ombres très légères.
+- Le vert sert de signal (action, progression, série), jamais de fond permanent.
+- Le dock mobile est une pilule flottante : entrée active étendue avec son libellé, autres entrées en icônes.
+- Le logo passe automatiquement de la version dark à la version white selon le thème.
 
 ## Fichiers
-- `public/shift180-logo-concept.svg` : logo global existant, conservé.
-- `public/shift180-logo.png` : icône PNG principale, utilisée sans conversion pour préserver les dégradés et effets.
-- `public/icon-192.png` et `public/apple-touch-icon.png` : exports PNG destinés aux icônes PWA et iOS.
-- `public/shift180-app-icon.svg` : simple conteneur de compatibilité qui affiche le PNG, sans redessiner le logo.
 
-L’icône est une version dérivée du logo global, pas une identité concurrente.
+Les sources vectorielles sont dans `public/brand/` :
+
+- `shift180-logo-principal-dark.svg` / `shift180-logo-principal-white.svg`
+- `shift180-logo-compact-dark.svg` / `shift180-logo-compact-white.svg`
+- `shift180-symbole-dark.svg` / `shift180-symbole-white.svg`
+- `shift180-icone-app-dark-green.svg`, `shift180-icone-app-dark.svg`, `shift180-icone-app-white-green.svg`, `shift180-icone-app-white.svg`
+
+Les exports PNG de l’icône d’application sont générés depuis `shift180-icone-app-dark-green.svg` :
+
+- `public/icon-192.png` et `public/icon-512.png`
+- `public/apple-touch-icon.png`
+- `public/favicon-32.png` et `public/favicon-16.png`
+- `public/shift180-logo.png` (compatibilité, 512 × 512)
