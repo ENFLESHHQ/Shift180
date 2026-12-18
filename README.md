@@ -89,7 +89,7 @@ L’interface est en français. Les textes, messages d’erreur et états d’au
 | Build | Vite 6 |
 | Données et authentification | Supabase (`@supabase/supabase-js`) |
 | Hors ligne | `vite-plugin-pwa` / Workbox + IndexedDB |
-| Design system | ENFLESH : tokens CSS, composants, 34 icônes officielles, Space Grotesk + Lilex |
+| Design system | ENFLESH : tokens CSS, composants, 45 icônes officielles, Space Grotesk + Lilex |
 | Tests | Vitest |
 | Hébergement | Cloudflare Pages |
 | Node | 20 ou supérieur |
@@ -100,7 +100,7 @@ L’interface applique le système de design **ENFLESH**. Monochrome, grille de 
 
 - **Palette** : encre `#222023`, noir profond `#111111`, blanc `#FFFFFF`, gris de construction `#D6D6D6`, plus les neutres fonctionnels prévus par les tokens.
 - **Typographie** : Space Grotesk (400, 500, 700) pour la marque et la lecture ; Lilex (400) pour le code, les données et les étiquettes techniques. Les WOFF2 sont auto-hébergées dans `public/bibliotheque/03-typographie/`.
-- **Icônes** : les 34 icônes officielles de la bibliothèque ENFLESH, servies par le sprite `public/bibliotheque/02-icones/interface/enflesh-icones-sprite.svg` et l’adaptateur [`src/lib/icons.ts`](src/lib/icons.ts).
+- **Icônes** : les 45 icônes officielles de la bibliothèque ENFLESH (dont les 11 icônes d’extension `home`, `school`, `calendar`, `notes`, `bulletin`, `file`, `upload`, `print`, `lock`, `chart`, `logout`), servies par le sprite `public/bibliotheque/02-icones/interface/enflesh-icones-sprite.svg` et l’adaptateur [`src/lib/icons.ts`](src/lib/icons.ts).
 - **Mouvement** : durées et courbes des tokens ENFLESH, réduction des animations respectée via `prefers-reduced-motion`.
 - **Thèmes** : clair et sombre, avec des rôles de couleur vérifiés dans les deux modes.
 - **Coquille** : header pleine largeur de 64 px, barre latérale à gauche sur bureau, navigation basse sur mobile. Le logo Shift180 occupe la zone de marque ; la barre latérale réduite ne garde que le monogramme.

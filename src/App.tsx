@@ -1,6 +1,6 @@
 import { createElement, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
-import { ArrowRight, BookOpen, Check, ChevronLeft, Clock, Download, Home, Settings, TrendingUp, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2, Monitor, Download as DownloadIcon } from './lib/icons'
+import { ArrowRight, BookOpen, CalendarIcon, Check, ChevronLeft, Design, Download, FileIcon, Globe, GridIcon, Home, Info, Layers, Notes, School, Settings, TrendingUp, UserRound, LogOut, Github, ExternalLink, Sun, Moon, Play, LockKeyhole, Maximize2, Minimize2, Monitor, Download as DownloadIcon } from './lib/icons'
 import type { User } from '@supabase/supabase-js'
 import { supabase, publicContentClient, supabaseConfigured } from './lib/supabase'
 import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStatus, getFailedSyncCount, checkAndEvictIfNeeded, listCachedLessonDays, removeCachedLesson, clearAllCachedLessons } from './lib/lessonCache'
@@ -1540,18 +1540,18 @@ ${code}
     )}
     {view === 'landing' && <section className="landing">
       <header className="top"><a className="brand global-brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer"><img src={dark ? '/brand/shift180-identite/shift180-logo-horizontal-white.svg' : '/brand/shift180-identite/shift180-logo-horizontal-dark.svg'} alt="Shift180" /></a><span>PROJET 001 · 2026—</span></header>
-      <div className="landing-grid"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>180 jours.<br/><em>Un changement.</em></h1><p className="landing-copy">Un jour / Une leçon / Un aimant.<br/>Un parcours d’apprentissage construit par Enflesh.</p><div className="landing-links"><a href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><Github size={16}/> DÉPÔT DU PROJET</a><a href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer">GITHUB ENFLESH </a><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH </a><button onClick={() => openCredits('landing')}>CRÉDITS </button></div></div><div className="entry-panel"><small>CHOISIR UN MODE</small><button className="entry" onClick={() => setOfflineInfo(true)}><span>01</span><strong>Continuer hors ligne</strong><ChevronLeft className="entry-arrow" size={18}/></button><button className="entry" onClick={chooseAccount}><span>02</span><strong>Synchroniser avec un compte</strong><ChevronLeft className="entry-arrow" size={18}/></button><p>Ta progression locale peut être conservée lors du passage au compte.</p></div></div>
+      <div className="landing-grid"><div><h1>180 jours.<br/><em>Un changement.</em></h1><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><p className="landing-copy">Un jour / Une leçon / Un aimant.<br/>Un parcours d’apprentissage construit par Enflesh.</p><div className="landing-links"><a href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><Github size={16}/> DÉPÔT DU PROJET</a><a href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer">GITHUB ENFLESH </a><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH </a><button onClick={() => openCredits('landing')}>CRÉDITS </button></div></div><div className="entry-panel"><small>CHOISIR UN MODE</small><button className="entry" onClick={() => setOfflineInfo(true)}><span>01</span><strong>Continuer hors ligne</strong><ChevronLeft className="entry-arrow" size={18}/></button><button className="entry" onClick={chooseAccount}><span>02</span><strong>Synchroniser avec un compte</strong><ChevronLeft className="entry-arrow" size={18}/></button><p>Ta progression locale peut être conservée lors du passage au compte.</p></div></div>
       <footer><span>Shift180 par Enflesh</span><span>Un jour / Une leçon / Un aimant</span><span>180</span></footer>
     </section>}
     {view === 'home' && <>
       <section className="home-today">
         <article className="home-today-main">
-          <span className="pill accent">{todayLessonLocked ? <>Dernière leçon · Jour {String(todayLessonDay).padStart(3, '0')}</> : <>Aujourd'hui · Jour {String(todayLessonDay).padStart(3, '0')}</>}</span>
           <h1>{total === 0 ? <>Commence par une <em>leçon.</em></> : todayLessonLocked ? <>Reviens <em>demain.</em></> : <>On avance <em>?</em></>}</h1>
+          <span className="pill accent">{todayLessonLocked ? <>Dernière leçon · Jour {String(todayLessonDay).padStart(3, '0')}</> : <>Aujourd'hui · Jour {String(todayLessonDay).padStart(3, '0')}</>}</span>
           <p>{todayLessonLocked ? <>Le jour {String(currentDay).padStart(3, '0')} s'ouvrira demain. En attendant, tu peux revoir le jour {String(todayLessonDay).padStart(3, '0')}.</> : <>Le jour {String(todayLessonDay).padStart(3, '0')} t'attend. Une notion claire, un exemple, puis tu pratiques. Tu peux revenir en arrière à tout moment.</>}</p>
           <div className="home-today-meta">
-            <span><Clock size={14} /> 25 min environ</span>
-            <span><BookOpen size={14} /> Mois {String(Math.min(6, Math.ceil(todayLessonDay / 30))).padStart(2, '0')}</span>
+            <span>25 min environ</span>
+            <span><CalendarIcon size={14} /> Mois {String(Math.min(6, Math.ceil(todayLessonDay / 30))).padStart(2, '0')}</span>
             <span><Check size={14} /> {total} / 180 validés</span>
           </div>
           <div className="home-today-actions">
@@ -1583,8 +1583,8 @@ ${code}
     </>}
     {view === 'progress' && (
       <section className="lesson progress-page">
-        <p className="eyebrow">ENFLESH / PARCOURS</p>
         <h1>Progrès<em>.</em></h1>
+        <p className="eyebrow">ENFLESH / PARCOURS</p>
         <div className="progress-layout">
           <article className="progress-card">
             <div className="progress-card-head">
@@ -1800,8 +1800,8 @@ ${code}
     </div>
   )}
 </section>)}
-    {view === 'auth' && <section className="lesson"><p className="eyebrow">COMPTE ENFLESH</p><h1>{authMode === 'signup' ? 'Créer un compte' : 'Connexion'}<em>.</em></h1><article className="auth-card">{authMode === 'signup' && <div className="email-start">PARCOURS E-MAIL · ÉTAPE {authStep} / 4</div>}{authMode === 'signup' ? <form className="auth-form" noValidate onSubmit={submitAuth}><small>ÉTAPE {authStep} / 4</small>{authStep === 1 && <label>Nom et prénom<input required autoComplete="name" value={fullName} onChange={e => { setFullName(e.target.value); setAuthMessage('') }}/></label>}{authStep === 2 && <label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label>}{authStep === 3 && <><label>Mot de passe<input type="password" required minLength={6} autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setAuthMessage('') }}/></label><label>Confirmer le mot de passe<input type="password" required minLength={6} value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setAuthMessage('') }}/></label></>}{authStep === 4 && <p>Tout y est, accéder. Ton compte conservera ta progression et la synchronisera entre tes appareils.</p>}<button className="primary" disabled={busy}>{busy ? 'EN COURS…' : authStep < 4 ? 'CONTINUER' : 'TOUT Y EST, ACCÉDER'}</button></form> : <form className="auth-form" noValidate onSubmit={submitAuth}><label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label><label>Mot de passe<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'SE CONNECTER'}</button></form>}{authMessage && <p role="status" className="auth-message">{authMessage}</p>}<div className="provider-list"><small>OU CONTINUER AVEC</small><button onClick={() => void providerLogin('google')}><ExternalLink size={15}/> GOOGLE</button><button onClick={() => void providerLogin('github')}><Github size={15}/> GITHUB</button></div><button className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthStep(1); setAuthMessage('') }}>{authMode === 'login' ? 'Créer un compte par e-mail' : 'Déjà un compte ? Se connecter'}</button></article></section>}
-    {view === 'profile' && <section className="lesson"><p className="eyebrow">ESPACE PERSONNEL</p><h1>Profil<em>.</em></h1><article className="profile-card"><div className="avatar">{(avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture) ? <img src={avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt="" /> : user?.user_metadata?.full_name?.slice(0,1) || user?.email?.slice(0,1) || 'S'}</div><h2>{user?.user_metadata?.full_name || user?.email || 'Utilisateur hors ligne'}</h2>{user && <label className="avatar-upload">CHANGER LA PHOTO<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={busy}/></label>}{user && <><button className="text-button" onClick={() => { setProfileName(user.user_metadata?.full_name || ''); setProfileEdit(v => !v); setAuthMessage('') }}>{profileEdit ? 'ANNULER' : 'MODIFIER LE PROFIL'}</button>{profileEdit && <form className="auth-form profile-edit" noValidate onSubmit={saveProfile}><label>Nom complet<input required value={profileName} onChange={e => { setProfileName(e.target.value); setAuthMessage('') }}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'ENREGISTRER'}</button></form>}</>}<p>Statut de sauvegarde : <strong>{user ? 'Synchronisation par compte' : 'Cache local / Offline'}</strong></p>{!user && <button className="primary profile-signin" onClick={chooseAccount}>SE CONNECTER À UN COMPTE</button>}{user && <><p>Adresse : {user.email}</p><p>Authentification : {user.app_metadata?.provider || 'Compte Enflesh'}</p><button className={'primary link-provider ' + (hasProvider('google') ? 'provider-linked' : '')} disabled={busy || hasProvider('google')} onClick={() => void providerLogin('google', true)}>{hasProvider('google') ? 'GOOGLE LIÉ' : 'LIER GOOGLE'}</button><button className={'primary link-provider ' + (hasProvider('github') ? 'provider-linked' : '')} disabled={busy || hasProvider('github')} onClick={() => void providerLogin('github', true)}>{hasProvider('github') ? 'GITHUB LIÉ' : 'LIER GITHUB'}</button>{authMessage && <p className="auth-message">{authMessage}</p>}</>}{user && <button className="primary profile-signout" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button>}<button className="text-button" onClick={() => setView('settings')}>PARAMÈTRES DU COMPTE</button></article></section>}
+    {view === 'auth' && <section className="lesson"><h1>{authMode === 'signup' ? 'Créer un compte' : 'Connexion'}<em>.</em></h1><p className="eyebrow">COMPTE ENFLESH</p><article className="auth-card">{authMode === 'signup' && <div className="email-start">PARCOURS E-MAIL · ÉTAPE {authStep} / 4</div>}{authMode === 'signup' ? <form className="auth-form" noValidate onSubmit={submitAuth}><small>ÉTAPE {authStep} / 4</small>{authStep === 1 && <label>Nom et prénom<input required autoComplete="name" value={fullName} onChange={e => { setFullName(e.target.value); setAuthMessage('') }}/></label>}{authStep === 2 && <label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label>}{authStep === 3 && <><label>Mot de passe<input type="password" required minLength={6} autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setAuthMessage('') }}/></label><label>Confirmer le mot de passe<input type="password" required minLength={6} value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setAuthMessage('') }}/></label></>}{authStep === 4 && <p>Tout y est, accéder. Ton compte conservera ta progression et la synchronisera entre tes appareils.</p>}<button className="primary" disabled={busy}>{busy ? 'EN COURS…' : authStep < 4 ? 'CONTINUER' : 'TOUT Y EST, ACCÉDER'}</button></form> : <form className="auth-form" noValidate onSubmit={submitAuth}><label>Adresse e-mail<input type="text" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setAuthMessage('') }}/></label><label>Mot de passe<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'SE CONNECTER'}</button></form>}{authMessage && <p role="status" className="auth-message">{authMessage}</p>}<div className="provider-list"><small>OU CONTINUER AVEC</small><button onClick={() => void providerLogin('google')}><ExternalLink size={15}/> GOOGLE</button><button onClick={() => void providerLogin('github')}><Github size={15}/> GITHUB</button></div><button className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthStep(1); setAuthMessage('') }}>{authMode === 'login' ? 'Créer un compte par e-mail' : 'Déjà un compte ? Se connecter'}</button></article></section>}
+    {view === 'profile' && <section className="lesson"><h1>Profil<em>.</em></h1><p className="eyebrow">ESPACE PERSONNEL</p><article className="profile-card"><div className="avatar">{(avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture) ? <img src={avatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''} alt="" /> : user?.user_metadata?.full_name?.slice(0,1) || user?.email?.slice(0,1) || 'S'}</div><h2>{user?.user_metadata?.full_name || user?.email || 'Utilisateur hors ligne'}</h2>{user && <label className="avatar-upload">CHANGER LA PHOTO<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={busy}/></label>}{user && <><button className="text-button" onClick={() => { setProfileName(user.user_metadata?.full_name || ''); setProfileEdit(v => !v); setAuthMessage('') }}>{profileEdit ? 'ANNULER' : 'MODIFIER LE PROFIL'}</button>{profileEdit && <form className="auth-form profile-edit" noValidate onSubmit={saveProfile}><label>Nom complet<input required value={profileName} onChange={e => { setProfileName(e.target.value); setAuthMessage('') }}/></label><button className="primary" disabled={busy}>{busy ? 'EN COURS…' : 'ENREGISTRER'}</button></form>}</>}<p>Statut de sauvegarde : <strong>{user ? 'Synchronisation par compte' : 'Cache local / Offline'}</strong></p>{!user && <button className="primary profile-signin" onClick={chooseAccount}>SE CONNECTER À UN COMPTE</button>}{user && <><p>Adresse : {user.email}</p><p>Authentification : {user.app_metadata?.provider || 'Compte Enflesh'}</p><button className={'primary link-provider ' + (hasProvider('google') ? 'provider-linked' : '')} disabled={busy || hasProvider('google')} onClick={() => void providerLogin('google', true)}>{hasProvider('google') ? 'GOOGLE LIÉ' : 'LIER GOOGLE'}</button><button className={'primary link-provider ' + (hasProvider('github') ? 'provider-linked' : '')} disabled={busy || hasProvider('github')} onClick={() => void providerLogin('github', true)}>{hasProvider('github') ? 'GITHUB LIÉ' : 'LIER GITHUB'}</button>{authMessage && <p className="auth-message">{authMessage}</p>}</>}{user && <button className="primary profile-signout" onClick={() => void supabase?.auth.signOut()}><LogOut size={16}/> SE DÉCONNECTER</button>}<button className="text-button" onClick={() => setView('settings')}>PARAMÈTRES DU COMPTE</button></article></section>}
     {view === 'settings' && <section className="settings-view">
   {(isDesktop || isTablet) ? (
     <div className="settings-container">
@@ -1840,15 +1840,15 @@ ${code}
       <SettingsAbout />
     </article>
   )}
-</section>}{view === 'report' && <section className="lesson report-page"><p className="eyebrow">ENFLESH / CONTACT</p><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required type="text" autoComplete="name" placeholder={language === 'fr' ? 'Ton nom' : 'Your name'} value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" placeholder={language === 'fr' ? 'ton@email.com' : 'you@email.com'} value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} placeholder={language === 'fr' ? 'Explique ce qui ne fonctionne pas…' : 'Describe what went wrong…'} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
+</section>}{view === 'report' && <section className="lesson report-page"><h1>{language === 'fr' ? 'Signaler un problème' : 'Report a problem'}<em>.</em></h1><p className="eyebrow">ENFLESH / CONTACT</p><article><p>{language === 'fr' ? 'Décris le problème rencontré. Tu peux joindre une capture d’écran ; elle sera envoyée directement par e-mail et ne sera pas enregistrée dans Shift180.' : 'Describe the issue. You can attach a screenshot; it will be sent directly by email and will not be stored in Shift180.'}</p><form className="auth-form" noValidate onSubmit={submitReport}><label className="report-honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={reportWebsite} onChange={e => setReportWebsite(e.target.value)}/></label><label>{language === 'fr' ? 'Nom' : 'Name'}<input required type="text" autoComplete="name" placeholder={language === 'fr' ? 'Ton nom' : 'Your name'} value={reportName} onChange={e => { setReportName(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Adresse e-mail' : 'Email address'}<input required type="email" inputMode="email" autoComplete="email" placeholder={language === 'fr' ? 'ton@email.com' : 'you@email.com'} value={reportEmail} onChange={e => { setReportEmail(e.target.value); setReportStatus('') }}/></label><label>{language === 'fr' ? 'Description du problème' : 'Issue description'}<textarea required rows={6} placeholder={language === 'fr' ? 'Explique ce qui ne fonctionne pas…' : 'Describe what went wrong…'} value={reportText} onChange={e => { setReportText(e.target.value); setReportStatus('') }}/></label><div className="report-upload"><span className="report-upload-label">{language === 'fr' ? 'CAPTURE D’ÉCRAN (FACULTATIF)' : 'SCREENSHOT (OPTIONAL)'}</span><label className="report-file-picker" htmlFor="report-screenshot"><span>{language === 'fr' ? 'AJOUTER UNE CAPTURE' : 'ADD SCREENSHOT'}</span><input key={reportImage?.name || 'empty'} id="report-screenshot" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setReportImage(e.target.files?.[0] || null); setReportStatus('') }}/></label>{reportImage ? <div className="report-file"><span>{reportImage.name} · {Math.round(reportImage.size / 1024)} Ko</span><button type="button" className="text-button" onClick={() => setReportImage(null)}>{language === 'fr' ? 'RETIRER' : 'REMOVE'}</button></div> : <small className="report-file-empty">{language === 'fr' ? 'Aucune capture ajoutée' : 'No screenshot attached'}</small>}</div><button className="primary" disabled={busy}>{busy ? (language === 'fr' ? 'ENVOI…' : 'SENDING…') : (language === 'fr' ? 'ENVOYER LE SIGNALEMENT' : 'SEND REPORT')}</button></form>{reportStatus && <p role="status" className="auth-message">{reportStatus}</p>}</article></section>}
     {view === 'credits' && (
       <section className="lesson credits-page">
-        <p className="eyebrow">ENFLESH / PROJET 001</p>
         <h1>Crédits &amp; remerciements<em>.</em></h1>
+        <p className="eyebrow">ENFLESH / PROJET 001</p>
         <article className="credits-content">
           <section className="credits-section">
             <h2>
-              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21v-6"/><path d="M8 15V8.5a1.5 1.5 0 0 1 3 0V14M11 8.5V4a1.5 1.5 0 0 1 3 0v6M14 10V6a1.5 1.5 0 0 1 3 0v8c0 4-2 7-5 7s-5-2-5-4l-2-3c-.8-1.2.6-2.6 1.8-1.7L8 13"/></svg>
+              <Design className="credits-icon" size={24} />
               Création &amp; conception
             </h2>
             <div className="credits-person">
@@ -1863,12 +1863,12 @@ ${code}
 
           <section className="credits-section">
             <h2>
-              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+              <BookOpen className="credits-icon" size={24} />
               Auteurs des supports pédagogiques
             </h2>
             <div className="credits-person">
               <div className="credits-avatar credits-avatar-svg">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path d="M3 11h18"/></svg>
+                <Layers size={32} />
               </div>
               <div>
                 <b>KITOKO Roland</b>
@@ -1878,7 +1878,7 @@ ${code}
             </div>
             <div className="credits-person">
               <div className="credits-avatar credits-avatar-svg">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg>
+                <School size={32} />
               </div>
               <div>
                 <b>ILOKI-NGATSONGO Alphonse</b>
@@ -1888,7 +1888,7 @@ ${code}
             </div>
             <div className="credits-person">
               <div className="credits-avatar credits-avatar-svg">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>
+                <GridIcon size={32} />
               </div>
               <div>
                 <b>Morel Garvey OYERE</b>
@@ -1898,7 +1898,7 @@ ${code}
             </div>
             <div className="credits-person">
               <div className="credits-avatar credits-avatar-svg">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H2V4z"/><path d="M22 4h-6a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H22V4z"/></svg>
+                <FileIcon size={32} />
               </div>
               <div>
                 <b>Wikibooks</b>
@@ -1910,7 +1910,7 @@ ${code}
 
           <section className="credits-section">
             <h2>
-              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg>
+              <Globe className="credits-icon" size={24} />
               Sources académiques d’inspiration
             </h2>
             <div className="credits-refs">
@@ -1923,17 +1923,17 @@ ${code}
 
           <section className="credits-section">
             <h2>
-              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>
+              <Settings className="credits-icon" size={24} />
               Outils &amp; bibliothèques
             </h2>
             <div className="credits-refs">
               <div className="credits-ref"><b>Supabase JS v2</b><small>Authentification (email + Google + GitHub) et synchronisation de progression.</small></div>
               <div className="credits-ref"><b>Playwright</b><small>Tests end-to-end et QA visuelle pendant le développement.</small></div>
-              <div className="credits-ref"><b>Jeu d’icônes Enflesh</b><small>34 icônes d’interface de la charte Enflesh, utilisées pour toute l’application.</small></div>
+              <div className="credits-ref"><b>Jeu d’icônes Enflesh</b><small>45 icônes d’interface de la charte Enflesh, utilisées pour toute l’application.</small></div>
               <div className="credits-ref"><b>Outils F12</b><small>Le « professeur quotidien » des 180 jours — inspecteur, réseau, console.</small></div>
             </div>
             <div className="credits-note">
-              <svg className="credits-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
+              <Info className="credits-icon" size={24} />
               Shift180 est publié sous licence <b>source-available non commerciale</b> — copie et usage personnel ou pédagogique autorisés avec attribution à Enflesh / Shift180. Les modifications doivent être proposées au dépôt d’origine. Le texte complet vit dans <a href="https://github.com/ENFLESHHQ/Shift180/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE ↗</a>.
             </div>
           </section>
@@ -1947,8 +1947,8 @@ ${code}
     )}
     {view === 'downloads' && (
       <section className="lesson downloads-page">
-        <p className="eyebrow">ENFLESH / PROJET 001</p>
         <h1>Téléchargements hors-ligne<em>.</em></h1>
+        <p className="eyebrow">ENFLESH / PROJET 001</p>
         <article className="downloads-content">
           {storageQuota && (
             <div className="setting-row storage-row">

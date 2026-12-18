@@ -32,5 +32,16 @@
   "success",
   "error",
   "moon",
-  "sun"
+  "sun",
+  "home",
+  "school",
+  "calendar",
+  "notes",
+  "bulletin",
+  "file",
+  "upload",
+  "print",
+  "lock",
+  "chart",
+  "logout"
 ]
