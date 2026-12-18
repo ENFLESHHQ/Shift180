@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus — Profil</title>
+  <style>
+    :root {
+      --campus-bg: #eef1f5;
+      --campus-surface: #ffffff;
+      --campus-ink: #172033;
+      --campus-muted: #667085;
+      --campus-line: #e4e7ec;
+      --campus-accent: #2557d6;
+      --campus-accent-dark: #1b43a8;
+      --campus-navy: #111a2e;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--campus-bg); color: var(--campus-ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+    button, input { font: inherit; }
+    .topbar { height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 24px; background: var(--campus-navy); color: #fff; position: sticky; top: 0; z-index: 5; }
+    .campus-brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+    .campus-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--campus-accent); font-size: 15px; font-weight: 800; }
+    .search { flex: 1; max-width: 420px; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: rgba(255,255,255,.12); color: #fff; outline-offset: 2px; }
+    .search::placeholder { color: rgba(255,255,255,.65); }
+    .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 14px; color: rgba(255,255,255,.82); }
+    .top-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #dbe4ff; color: var(--campus-accent-dark); font-weight: 700; font-size: 13px; }
+    .layout { max-width: 1120px; margin: 24px auto 64px; padding: 0 24px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
+    .side-nav { display: grid; align-content: start; gap: 4px; }
+    .side-nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: 10px; color: var(--campus-ink); text-decoration: none; font-size: 15px; }
+    .side-nav a.active { background: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,.06); }
+    .side-nav a:hover { background: rgba(255,255,255,.72); }
+    .profile { background: var(--campus-surface); border: 1px solid var(--campus-line); border-radius: 18px; overflow: hidden; }
+    .cover { height: 168px; background: linear-gradient(120deg, #1c3575 0%, #2557d6 52%, #7ba2ff 100%); position: relative; }
+    .cover::after { content: "Campus"; position: absolute; right: 28px; bottom: 16px; color: rgba(255,255,255,.28); font-size: 42px; font-weight: 800; letter-spacing: -.04em; }
+    .profile-head { padding: 0 28px 24px; display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: end; }
+    .profile-avatar { width: 112px; height: 112px; margin-top: -56px; border: 4px solid #fff; border-radius: 50%; display: grid; place-items: center; background: #dbe4ff; color: var(--campus-accent-dark); font-size: 36px; font-weight: 800; }
+    .profile-title { padding-top: 16px; }
+    .profile-title h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+    .profile-title p { margin: 4px 0 0; color: var(--campus-muted); font-size: 14px; }
+    .profile-stats { display: flex; gap: 20px; margin-top: 12px; font-size: 14px; color: var(--campus-muted); }
+    .profile-stats strong { color: var(--campus-ink); }
+    .banner-slot { margin: 0 28px 24px; }
+    .shift-card { border: 1px solid #d5dbef; background: #f8faff; border-radius: 14px; padding: 20px; display: grid; gap: 16px; }
+    .shift-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .shift-kicker { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #3b4b7c; }
+    .shift-badge { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; background: #111a2e; color: #fff; font-size: 11px; letter-spacing: 0; }
+    .shift-title { margin: 8px 0 0; font-size: 18px; letter-spacing: -.01em; }
+    .shift-copy { margin: 4px 0 0; font-size: 14px; color: var(--campus-muted); max-width: 56ch; }
+    .link-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .link-form input { width: 150px; height: 44px; padding: 0 14px; border: 1px solid #c7d0ea; border-radius: 10px; background: #fff; text-transform: uppercase; letter-spacing: .16em; font-weight: 700; color: var(--campus-ink); }
+    .link-form input:focus-visible { outline: 2px solid var(--campus-accent); outline-offset: 2px; }
+    .btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn-primary { background: var(--campus-accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--campus-accent-dark); }
+    .btn-secondary { background: #fff; border-color: #c7d0ea; color: var(--campus-ink); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .shift-recap { display: grid; gap: 16px; }
+    .recap-main { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+    .recap-ring { width: 84px; height: 84px; flex: none; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--campus-accent) var(--pct, 0%), #dbe1f2 0); position: relative; }
+    .recap-ring::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: #f8faff; }
+    .recap-ring strong { position: relative; font-size: 16px; letter-spacing: -.02em; }
+    .recap-numbers { display: grid; gap: 4px; }
+    .recap-numbers strong { font-size: 20px; letter-spacing: -.02em; }
+    .recap-numbers span { font-size: 14px; color: var(--campus-muted); }
+    .recap-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+    .recap-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: #e8eeff; color: #28427f; font-size: 13px; font-weight: 600; }
+    .recap-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 4px; }
+    .recap-actions small { color: var(--campus-muted); font-size: 12px; }
+    .toast { margin: 0; font-size: 14px; color: #8a1c1c; }
+    .profile-tabs { display: flex; gap: 24px; padding: 0 28px; border-top: 1px solid var(--campus-line); border-bottom: 1px solid var(--campus-line); }
+    .profile-tabs span { padding: 14px 0; font-size: 14px; color: var(--campus-muted); border-bottom: 2px solid transparent; }
+    .profile-tabs span.active { color: var(--campus-ink); font-weight: 600; border-bottom-color: var(--campus-accent); }
+    .feed { padding: 24px 28px 28px; display: grid; gap: 16px; }
+    .post { border: 1px solid var(--campus-line); border-radius: 12px; padding: 18px; }
+    .post-head { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+    .post-head .mini-avatar { width: 36px; height: 36px; border-radius: 50%; background: #dbe4ff; color: var(--campus-accent-dark); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+    .post-head small { color: var(--campus-muted); display: block; font-size: 12px; }
+    .post p { margin: 12px 0 0; font-size: 15px; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .side-nav { display: flex; overflow-x: auto; }
+      .side-nav a { flex: none; }
+      .topbar-actions { display: none; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 0 16px; }
+      .search { display: none; }
+      .layout { padding: 0 16px; margin-top: 16px; }
+      .profile-head { grid-template-columns: 1fr; padding: 0 18px 20px; gap: 12px; }
+      .profile-avatar { width: 88px; height: 88px; margin-top: -44px; font-size: 28px; }
+      .profile-title { padding-top: 0; }
+      .banner-slot { margin: 0 18px 20px; }
+      .shift-head, .recap-actions { flex-direction: column; align-items: stretch; }
+      .profile-tabs, .feed { padding-left: 18px; padding-right: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="campus-brand"><span class="campus-mark">C</span><span>Campus</span></div>
+    <input class="search" type="search" placeholder="Rechercher sur Campus…" aria-label="Rechercher sur Campus">
+    <div class="topbar-actions"><span>Accueil</span><span>Messages</span><span>Notifications</span><span class="top-avatar">EB</span></div>
+  </header>
+
+  <div class="layout">
+    <nav class="side-nav" aria-label="Navigation Campus">
+      <a href="#">Accueil</a>
+      <a class="active" href="#">Profil</a>
+      <a href="#">Amis</a>
+      <a href="#">Messages</a>
+      <a href="#">Paramètres</a>
+    </nav>
+
+    <main class="profile">
+      <div class="cover"></div>
+      <div class="profile-head">
+        <div class="profile-avatar" aria-hidden="true">EB</div>
+        <div class="profile-title">
+          <h1>Emmanuel B.</h1>
+          <p>@campus-demo-42 · Brazzaville</p>
+          <div class="profile-stats">
+            <span><strong>128</strong> amis</span>
+            <span><strong>24</strong> publications</span>
+            <span><strong>2026</strong> membre depuis</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="banner-slot">
+        <section class="shift-card" aria-labelledby="shift-recap-title">
+          <div class="shift-head">
+            <div>
+              <div class="shift-kicker"><span class="shift-badge">S</span> Shift180 · Progression</div>
+              <h2 class="shift-title" id="shift-recap-title">Ton parcours, sur ton profil Campus</h2>
+              <p class="shift-copy" id="shift-copy">Chargement de ta progression Shift180…</p>
+            </div>
+          </div>
+
+          <div id="link-panel" hidden>
+            <div class="link-form">
+              <label for="link-code" class="sr-only" style="position:absolute;left:-9999px">Code de liaison Shift180</label>
+              <input id="link-code" type="text" inputmode="text" autocomplete="one-time-code" maxlength="6" placeholder="AB2CD3" aria-label="Code de liaison Shift180">
+              <button class="btn btn-primary" id="link-button" type="button">Connecter Shift180</button>
+            </div>
+            <p class="toast" id="link-message" role="status"></p>
+          </div>
+
+          <div id="recap-panel" class="shift-recap" hidden>
+            <div class="recap-main">
+              <div class="recap-ring" id="recap-ring" role="img" aria-label="Progression Shift180"><strong id="recap-percent">0 %</strong></div>
+              <div class="recap-numbers">
+                <strong id="recap-count">0 jour validé</strong>
+                <span id="recap-current">Prochain jour : 1</span>
+              </div>
+            </div>
+            <div class="recap-stats">
+              <span class="recap-chip" id="recap-streak">0 jour de suite</span>
+              <span class="recap-chip" id="recap-last">Aucun jour validé</span>
+            </div>
+            <div class="recap-actions">
+              <small id="recap-updated"></small>
+              <button class="btn btn-secondary" id="unlink-button" type="button">Déconnecter Shift180</button>
+            </div>
+          </div>
+
+          <p class="toast" id="recap-error" role="status"></p>
+        </section>
+      </div>
+
+      <div class="profile-tabs" role="tablist" aria-label="Sections du profil">
+        <span class="active" role="tab" aria-selected="true">Publications</span>
+        <span role="tab" aria-selected="false">À propos</span>
+        <span role="tab" aria-selected="false">Amis</span>
+      </div>
+
+      <div class="feed">
+        <article class="post">
+          <div class="post-head"><span class="mini-avatar">EB</span><div><strong>Emmanuel B.</strong><small>Il y a 2 h</small></div></div>
+          <p>Nouvelle semaine de code terminée. On garde le rythme, une leçon à la fois.</p>
+        </article>
+        <article class="post">
+          <div class="post-head"><span class="mini-avatar">AL</span><div><strong>Alice L.</strong><small>Hier</small></div></div>
+          <p>Quelqu'un a déjà testé les nouveaux ateliers du campus ?</p>
+        </article>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const linkPanel = document.getElementById('link-panel')
+    const recapPanel = document.getElementById('recap-panel')
+    const shiftCopy = document.getElementById('shift-copy')
+    const linkInput = document.getElementById('link-code')
+    const linkButton = document.getElementById('link-button')
+    const linkMessage = document.getElementById('link-message')
+    const recapError = document.getElementById('recap-error')
+    const unlinkButton = document.getElementById('unlink-button')
+
+    function formatNumber(value) {
+      return new Intl.NumberFormat('fr-FR').format(Number(value || 0))
+    }
+
+    function resetPanels() {
+      linkPanel.hidden = true
+      recapPanel.hidden = true
+      recapError.textContent = ''
+    }
+
+    function showUnlinked() {
+      resetPanels()
+      shiftCopy.textContent = 'Connecte ton compte Shift180 avec un code temporaire pour afficher ta progression ici.'
+      linkPanel.hidden = false
+      linkMessage.textContent = ''
+      linkInput.focus()
+    }
+
+    function showRecap(recap) {
+      resetPanels()
+      const total = Math.max(1, Number(recap.totalDays || 180))
+      const completed = Number(recap.completedCount || 0)
+      const percent = Math.min(100, Math.round((completed / total) * 100))
+      shiftCopy.textContent = 'Ta progression Shift180 se met à jour sur ton profil Campus.'
+      recapPanel.hidden = false
+      document.getElementById('recap-ring').style.setProperty('--pct', percent + '%')
+      document.getElementById('recap-percent').textContent = percent + ' %'
+      document.getElementById('recap-count').textContent = `${completed} jour${completed > 1 ? 's' : ''} validé${completed > 1 ? 's' : ''} sur ${formatNumber(total)}`
+      document.getElementById('recap-current').textContent = `Jour courant : ${recap.currentDay || 1} / ${formatNumber(total)}`
+      const streak = Number(recap.calendarStreak || 0)
+      document.getElementById('recap-streak').textContent = `${streak} jour${streak > 1 ? 's' : ''} de suite`
+      const completedDays = Array.isArray(recap.completedDays) ? recap.completedDays : []
+      const lastDay = completedDays.length ? Math.max(...completedDays) : null
+      document.getElementById('recap-last').textContent = lastDay ? `Dernier jour validé : ${String(lastDay).padStart(3, '0')}` : 'Aucun jour validé'
+      const updatedAt = recap.updatedAt ? new Date(recap.updatedAt) : null
+      document.getElementById('recap-updated').textContent = updatedAt && !Number.isNaN(updatedAt.getTime())
+        ? `Mis à jour le ${updatedAt.toLocaleDateString('fr-FR')}`
+        : ''
+    }
+
+    async function loadRecap() {
+      try {
+        const response = await fetch('/api/recap', { headers: { Accept: 'application/json' } })
+        if (response.status === 404) return showUnlinked()
+        const payload = await response.json()
+        if (!response.ok) throw new Error(payload?.message || `Erreur ${response.status}`)
+        showRecap(payload)
+      } catch (error) {
+        resetPanels()
+        shiftCopy.textContent = 'Impossible de charger la progression Shift180 pour le moment.'
+        recapError.textContent = error instanceof Error ? error.message : 'Erreur inconnue'
+      }
+    }
+
+    linkButton.addEventListener('click', async () => {
+      const code = linkInput.value.trim().toUpperCase()
+      if (code.length !== 6) {
+        linkMessage.textContent = 'Saisis le code à 6 caractères affiché dans Paramètres → Connexions de Shift180.'
+        return
+      }
+      linkButton.disabled = true
+      linkMessage.textContent = 'Connexion en cours…'
+      try {
+        const response = await fetch('/api/link', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ code }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(payload?.message || 'Code invalide ou expiré.')
+        linkInput.value = ''
+        await loadRecap()
+      } catch (error) {
+        linkMessage.textContent = error instanceof Error ? error.message : 'Connexion impossible.'
+      } finally {
+        linkButton.disabled = false
+      }
+    })
+
+    linkInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') linkButton.click()
+    })
+
+    unlinkButton.addEventListener('click', async () => {
+      unlinkButton.disabled = true
+      recapError.textContent = ''
+      try {
+        await fetch('/api/unlink', { method: 'POST', headers: { Accept: 'application/json' } })
+        await loadRecap()
+      } catch (error) {
+        recapError.textContent = error instanceof Error ? error.message : 'Déconnexion impossible.'
+      } finally {
+        unlinkButton.disabled = false
+      }
+    })
+
+    loadRecap()
+  </script>
+</body>
+</html>
