@@ -1,0 +1,29 @@
+/* ENFLESH — Mouvement d'interface (v1.0.0)
+   Tokens requis : tokens.css. N'anime que transform et opacity. */
+
+@keyframes ef-page-enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes ef-page-exit  { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ef-menu-open  { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes ef-modal-enter{ from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes ef-title-in   { from { opacity: 0; transform: translateY(16px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: translateY(0); clip-path: inset(-10% 0 -10% 0); } }
+
+.ef-page-enter { animation: ef-page-enter var(--ef-duration-slow, 400ms) var(--ef-ease-enter, cubic-bezier(0,0,0.2,1)) both; }
+.ef-page-exit { animation: ef-page-exit calc(var(--ef-duration-slow, 400ms) * 0.7) var(--ef-ease-exit, cubic-bezier(0.4,0,1,1)) both; }
+.ef-menu-enter { animation: ef-menu-open var(--ef-duration-standard, 240ms) var(--ef-ease-standard, cubic-bezier(0.4,0,0.2,1)) both; }
+.ef-modal-enter { animation: ef-modal-enter var(--ef-duration-standard, 240ms) var(--ef-ease-standard, cubic-bezier(0.4,0,0.2,1)) both; }
+.ef-title-line { animation: ef-title-in var(--ef-duration-slow, 400ms) var(--ef-ease-enter, cubic-bezier(0,0,0.2,1)) both; }
+.ef-title-line:nth-child(2) { animation-delay: 60ms; }
+.ef-title-line:nth-child(3) { animation-delay: 120ms; }
+.ef-title-line:nth-child(4) { animation-delay: 180ms; }
+.ef-title-line:nth-child(5) { animation-delay: 240ms; }
+.ef-stagger > * { animation: ef-page-enter var(--ef-duration-standard, 240ms) var(--ef-ease-standard, cubic-bezier(0.4,0,0.2,1)) both; }
+.ef-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.ef-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.ef-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.ef-stagger > *:nth-child(5) { animation-delay: 160ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-page-enter, .ef-page-exit, .ef-menu-enter, .ef-modal-enter, .ef-title-line, .ef-stagger > * {
+    animation: ef-page-exit 1ms linear both; opacity: 1 !important; transform: none !important; clip-path: none !important;
+  }
+}

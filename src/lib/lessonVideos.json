@@ -1,0 +1,445 @@
+{
+  "1": [
+    {
+      "channel": "v",
+      "title": "Comment créer un site web ? (tuto débutant)",
+      "videoId": "yHoI0n2VxMU"
+    },
+    {
+      "channel": "g",
+      "title": "Par quel langage débuter ?",
+      "videoId": "-NTOGTyznYw"
+    }
+  ],
+  "2": [
+    {
+      "channel": "g",
+      "title": "HTML : la syntaxe",
+      "videoId": "XRoFTzGcCsw"
+    },
+    {
+      "channel": "v",
+      "title": "Créer un site : HTML/CSS #1 — les bases",
+      "videoId": "J9w-cir5a6U"
+    }
+  ],
+  "3": [
+    {
+      "channel": "g",
+      "title": "HTML : les éléments textuels (body)",
+      "videoId": "LkZ-KqxgVQ4"
+    }
+  ],
+  "4": [
+    {
+      "channel": "g",
+      "title": "HTML : les liens hypertextes",
+      "videoId": "gJ_G-gxQRRk"
+    },
+    {
+      "channel": "g",
+      "title": "HTML : les images",
+      "videoId": "7T9H-P45REg"
+    }
+  ],
+  "5": [
+    {
+      "channel": "g",
+      "title": "HTML : les tableaux",
+      "videoId": "g_u3U2BtK88"
+    },
+    {
+      "channel": "g",
+      "title": "HTML : les formulaires",
+      "videoId": "r-X7DutXeIY"
+    }
+  ],
+  "6": [
+    {
+      "channel": "g",
+      "title": "HTML : div & span",
+      "videoId": "M34IhS0Pfj8"
+    }
+  ],
+  "7": [
+    {
+      "channel": "g",
+      "title": "TP : créer ses premières pages",
+      "videoId": "vj-5-_h_E8w"
+    },
+    {
+      "channel": "v",
+      "title": "Créer son premier site (tuto complet)",
+      "videoId": "6hCGTJCo_Uo"
+    }
+  ],
+  "8": [
+    {
+      "channel": "g",
+      "title": "CSS : introduction",
+      "videoId": "fwyKJwScbus"
+    },
+    {
+      "channel": "g",
+      "title": "CSS : les sélecteurs",
+      "videoId": "fEgYZlDKCyI"
+    },
+    {
+      "channel": "v",
+      "title": "Les bases du CSS",
+      "videoId": "CadRnbEVjiQ"
+    }
+  ],
+  "9": [
+    {
+      "channel": "g",
+      "title": "CSS : les couleurs",
+      "videoId": "Ep-ybLlHf38"
+    },
+    {
+      "channel": "g",
+      "title": "CSS : les unités de mesure",
+      "videoId": "ceAqxop872w"
+    }
+  ],
+  "10": [
+    {
+      "channel": "g",
+      "title": "CSS : le modèle de boîte",
+      "videoId": "dDXnoMbMjuk"
+    }
+  ],
+  "11": [
+    {
+      "channel": "g",
+      "title": "CSS : le positionnement",
+      "videoId": "xGcCJZEWTyI"
+    }
+  ],
+  "12": [
+    {
+      "channel": "g",
+      "title": "CSS : les flexbox",
+      "videoId": "6I29C_6FPPA"
+    }
+  ],
+  "13": [
+    {
+      "channel": "g",
+      "title": "CSS : les grilles (grid)",
+      "videoId": "RuhP2caU8iQ"
+    }
+  ],
+  "14": [
+    {
+      "channel": "g",
+      "title": "CSS : le design responsive",
+      "videoId": "7OT57h_7-4A"
+    }
+  ],
+  "15": [
+    {
+      "channel": "g",
+      "title": "Pratiquer : première maquette responsive",
+      "videoId": "sGnKNx1pLH8"
+    }
+  ],
+  "16": [
+    {
+      "channel": "g",
+      "title": "CSS : les animations",
+      "videoId": "eeTWce8phR0"
+    },
+    {
+      "channel": "g",
+      "title": "CSS : les transformations",
+      "videoId": "mvFwjZg0rdo"
+    }
+  ],
+  "17": [
+    {
+      "channel": "g",
+      "title": "Pratiquer : première maquette",
+      "videoId": "XKIRAfU_ysU"
+    }
+  ],
+  "18": [
+    {
+      "channel": "g",
+      "title": "Pratiquer : maquette de restaurant",
+      "videoId": "x3oIY4OVWSA"
+    }
+  ],
+  "19": [
+    {
+      "channel": "g",
+      "title": "Git : qu'est-ce que git ? (1/18)",
+      "videoId": "rP3T0Ee6pLU"
+    },
+    {
+      "channel": "v",
+      "title": "Les bases de Git",
+      "videoId": "gp_k0UVOYMw"
+    }
+  ],
+  "20": [
+    {
+      "channel": "g",
+      "title": "Git : workflow",
+      "videoId": "hKXxfHkOfnA"
+    }
+  ],
+  "21": [
+    {
+      "channel": "g",
+      "title": "Git : les branches (7/18)",
+      "videoId": "THsj6g_kG10"
+    }
+  ],
+  "22": [
+    {
+      "channel": "g",
+      "title": "Git : les remotes (10/18)",
+      "videoId": "k-9Tf2enyFc"
+    }
+  ],
+  "23": [
+    {
+      "channel": "g",
+      "title": "JS : introduction à la formation",
+      "videoId": "gUYfRJ-v_1Y"
+    },
+    {
+      "channel": "g",
+      "title": "JS : les variables",
+      "videoId": "GU8kxJ3P67I"
+    }
+  ],
+  "25": [
+    {
+      "channel": "g",
+      "title": "JS : les conditions",
+      "videoId": "zwLmRotDdu8"
+    }
+  ],
+  "26": [
+    {
+      "channel": "g",
+      "title": "JS : les boucles",
+      "videoId": "kLdQAsrcyvk"
+    }
+  ],
+  "27": [
+    {
+      "channel": "g",
+      "title": "JS : les fonctions",
+      "videoId": "EvHAiskwHvE"
+    },
+    {
+      "channel": "g",
+      "title": "JS : pratiquons les fonctions",
+      "videoId": "wVuJTS8aQyA"
+    }
+  ],
+  "28": [
+    {
+      "channel": "g",
+      "title": "Algorithmique : les tableaux (6/10)",
+      "videoId": "8jI5L8Ku36A"
+    }
+  ],
+  "29": [
+    {
+      "channel": "g",
+      "title": "JS : les classes (objets)",
+      "videoId": "2HAPViIAYjc"
+    }
+  ],
+  "30": [
+    {
+      "channel": "v",
+      "title": "32 idées de projets de programmation",
+      "videoId": "gpR77W_9_PM"
+    }
+  ],
+  "31": [
+    {
+      "channel": "g",
+      "title": "JS : la portée des variables (scope)",
+      "videoId": "qYuvcK8QU4c"
+    }
+  ],
+  "32": [
+    {
+      "channel": "g",
+      "title": "JS : le sucre syntaxique (arrow functions…)",
+      "videoId": "Qvr6Nh7rtAI"
+    }
+  ],
+  "33": [
+    {
+      "channel": "g",
+      "title": "JS : les fonctions usuelles (méthodes)",
+      "videoId": "ZocfMM0qofA"
+    }
+  ],
+  "38": [
+    {
+      "channel": "g",
+      "title": "JS : les promesses (Promise)",
+      "videoId": "05mKXSdkCJg"
+    }
+  ],
+  "40": [
+    {
+      "channel": "g",
+      "title": "JS : les erreurs",
+      "videoId": "OSHPfiuDbqM"
+    }
+  ],
+  "41": [
+    {
+      "channel": "g",
+      "title": "TP : créer un carousel (1/4)",
+      "videoId": "1hHVvuShsGo"
+    }
+  ],
+  "42": [
+    {
+      "channel": "g",
+      "title": "TP carousel : pagination (2/4)",
+      "videoId": "WXaDeTmZTgk"
+    }
+  ],
+  "43": [
+    {
+      "channel": "g",
+      "title": "TP : ScrollSpy",
+      "videoId": "3Hrhuz8-w2M"
+    }
+  ],
+  "44": [
+    {
+      "channel": "g",
+      "title": "TP : système de commentaire",
+      "videoId": "__3lzaZS3yc"
+    }
+  ],
+  "45": [
+    {
+      "channel": "v",
+      "title": "Créer un jeu en JS : Mémori",
+      "videoId": "4fbNvn4a9oU"
+    }
+  ],
+  "46": [
+    {
+      "channel": "g",
+      "title": "JavaScript côté navigateur",
+      "videoId": "Kh0drIcQ2UI"
+    },
+    {
+      "channel": "g",
+      "title": "Manipuler le DOM",
+      "videoId": "sXwPfnsKGiE"
+    }
+  ],
+  "47": [
+    {
+      "channel": "g",
+      "title": "Les écouteurs d'évènements",
+      "videoId": "55EXq7ZjL4Q"
+    }
+  ],
+  "48": [
+    {
+      "channel": "g",
+      "title": "Fonctions usuelles du DOM",
+      "videoId": "p2UW7Wptlow"
+    }
+  ],
+  "49": [
+    {
+      "channel": "g",
+      "title": "Local Storage",
+      "videoId": "PmrHg7q5raw"
+    }
+  ],
+  "50": [
+    {
+      "channel": "g",
+      "title": "Appel HTTP avec fetch()",
+      "videoId": "z9pcgJX1DdY"
+    }
+  ],
+  "51": [
+    {
+      "channel": "g",
+      "title": "TP : une TodoList",
+      "videoId": "Rm8kxBf5Eoc"
+    }
+  ],
+  "52": [
+    {
+      "channel": "g",
+      "title": "Les templates HTML",
+      "videoId": "TicxcEDiP3U"
+    }
+  ],
+  "53": [
+    {
+      "channel": "g",
+      "title": "Les évènements personnalisés",
+      "videoId": "7e4EMDOeiYE"
+    }
+  ],
+  "54": [
+    {
+      "channel": "g",
+      "title": "IntersectionObserver",
+      "videoId": "N3l-kV4nczo"
+    }
+  ],
+  "55": [
+    {
+      "channel": "g",
+      "title": "Inspecter son code JavaScript",
+      "videoId": "rcShQM00mIM"
+    }
+  ],
+  "56": [
+    {
+      "channel": "g",
+      "title": "React : introduction",
+      "videoId": "NT0s0aOHu0Q"
+    }
+  ],
+  "57": [
+    {
+      "channel": "g",
+      "title": "React : la syntaxe JSX",
+      "videoId": "TAuiJHmvPAQ"
+    }
+  ],
+  "58": [
+    {
+      "channel": "g",
+      "title": "React : le flux de données (props)",
+      "videoId": "FkPLzu0RlgA"
+    }
+  ],
+  "59": [
+    {
+      "channel": "g",
+      "title": "React : le hook useState",
+      "videoId": "ilqxZiXnwD8"
+    }
+  ],
+  "60": [
+    {
+      "channel": "g",
+      "title": "TP React : liste de produits",
+      "videoId": "elMAnc8lH_I"
+    }
+  ]
+}
