@@ -1,0 +1,158 @@
+/* ==========================================================================
+   ENFLESH — Design tokens (v1.0.0)
+   Source : tokens.json · Généré le 17 décembre 2026
+   Usage : importer avant enflesh-components.css
+   Thème clair par défaut, bascule sombre via prefers-color-scheme ou data-theme="dark"
+   ========================================================================== */
+
+:root {
+  /* Marque */
+  --ef-ink: #222023;
+  --ef-deep-black: #111111;
+  --ef-white: #FFFFFF;
+  --ef-construction-grey: #D6D6D6;
+
+  /* Neutres fonctionnels */
+  --ef-neutral-50: #F7F7F7;
+  --ef-neutral-100: #EEEEEE;
+  --ef-neutral-200: #D6D6D6;
+  --ef-neutral-300: #B8B8B8;
+  --ef-neutral-400: #929292;
+  --ef-neutral-500: #707070;
+  --ef-neutral-600: #555555;
+  --ef-neutral-700: #3A383B;
+  --ef-neutral-800: #222023;
+  --ef-neutral-900: #111111;
+
+  /* Typographie */
+  --ef-font-sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ef-font-mono: 'Lilex', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --ef-weight-regular: 400;
+  --ef-weight-medium: 500;
+  --ef-weight-bold: 700;
+  --ef-fs-display: 72px; --ef-lh-display: 1.05;
+  --ef-fs-h1: 48px; --ef-lh-h1: 1.1;
+  --ef-fs-h2: 32px; --ef-lh-h2: 1.2;
+  --ef-fs-h3: 24px; --ef-lh-h3: 1.25;
+  --ef-fs-body: 16px; --ef-lh-body: 1.55;
+  --ef-fs-body-lg: 18px; --ef-lh-body-lg: 1.6;
+  --ef-fs-caption: 14px; --ef-lh-caption: 1.45;
+  --ef-fs-label: 12px; --ef-lh-label: 1.4;
+  --ef-tracking-label: 0.06em;
+
+  /* Espacements (base 8 px) */
+  --ef-space-s1: 8px; --ef-space-s2: 16px; --ef-space-s3: 24px; --ef-space-s4: 32px;
+  --ef-space-s5: 48px; --ef-space-s6: 64px; --ef-space-s7: 96px; --ef-space-s8: 128px;
+
+  /* Rayons et bordures */
+  --ef-radius-none: 0px;
+  --ef-radius-sm: 4px;
+  --ef-radius-pill: 999px;
+  --ef-border-hairline: 1px;
+  --ef-border-strong: 2px;
+  --ef-border-alert: 4px;
+
+  /* Mise en page */
+  --ef-container: 1280px;
+  --ef-reading: 640px;
+  --ef-touch: 44px;
+  --ef-nav-height: 64px;
+
+  /* Mouvement */
+  --ef-duration-instant: 100ms;
+  --ef-duration-fast: 160ms;
+  --ef-duration-standard: 240ms;
+  --ef-duration-slow: 400ms;
+  --ef-duration-expressive: 640ms;
+  --ef-duration-signature: 1200ms;
+  --ef-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ef-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ef-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ef-ease-expressive: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Couleurs sémantiques — thème clair */
+  --ef-bg: #FFFFFF;
+  --ef-bg-secondary: #F7F7F7;
+  --ef-surface: #FFFFFF;
+  --ef-surface-raised: #EEEEEE;
+  --ef-text: #222023;
+  --ef-text-secondary: #555555;
+  --ef-text-tertiary: #707070;
+  --ef-border: #D6D6D6;
+  --ef-border-strong: #222023;
+  --ef-disabled: #B8B8B8;
+  --ef-action-bg: #222023;
+  --ef-action-hover: #3A383B;
+  --ef-action-text: #FFFFFF;
+  --ef-overlay: rgba(17, 17, 17, 0.6);
+  --ef-focus-ring: #222023;
+}
+
+/* Thème sombre : préférence système, sauf si data-theme="light" est forcé */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --ef-bg: #111111;
+  --ef-bg-secondary: #222023;
+  --ef-surface: #222023;
+  --ef-surface-raised: #3A383B;
+  --ef-text: #FFFFFF;
+  --ef-text-secondary: #B8B8B8;
+  --ef-text-tertiary: #929292;
+  --ef-border: #3A383B;
+  --ef-border-strong: #FFFFFF;
+  --ef-disabled: #555555;
+  --ef-action-bg: #FFFFFF;
+  --ef-action-hover: #EEEEEE;
+  --ef-action-text: #111111;
+  --ef-overlay: rgba(0, 0, 0, 0.7);
+  --ef-focus-ring: #FFFFFF;
+  }
+}
+
+/* Thème sombre forcé */
+:root[data-theme="dark"] {
+  --ef-bg: #111111;
+  --ef-bg-secondary: #222023;
+  --ef-surface: #222023;
+  --ef-surface-raised: #3A383B;
+  --ef-text: #FFFFFF;
+  --ef-text-secondary: #B8B8B8;
+  --ef-text-tertiary: #929292;
+  --ef-border: #3A383B;
+  --ef-border-strong: #FFFFFF;
+  --ef-disabled: #555555;
+  --ef-action-bg: #FFFFFF;
+  --ef-action-hover: #EEEEEE;
+  --ef-action-text: #111111;
+  --ef-overlay: rgba(0, 0, 0, 0.7);
+  --ef-focus-ring: #FFFFFF;
+}
+
+/* Thème clair forcé */
+:root[data-theme="light"] {
+  --ef-bg: #FFFFFF;
+  --ef-bg-secondary: #F7F7F7;
+  --ef-surface: #FFFFFF;
+  --ef-surface-raised: #EEEEEE;
+  --ef-text: #222023;
+  --ef-text-secondary: #555555;
+  --ef-text-tertiary: #707070;
+  --ef-border: #D6D6D6;
+  --ef-border-strong: #222023;
+  --ef-disabled: #B8B8B8;
+  --ef-action-bg: #222023;
+  --ef-action-hover: #3A383B;
+  --ef-action-text: #FFFFFF;
+  --ef-overlay: rgba(17, 17, 17, 0.6);
+  --ef-focus-ring: #222023;
+}
+
+/* Mobile : échelle typographique réduite */
+@media (max-width: 599px) {
+  :root {
+    --ef-fs-display: 44px;
+    --ef-fs-h1: 34px;
+    --ef-fs-h2: 26px;
+    --ef-fs-h3: 20px;
+  }
+}

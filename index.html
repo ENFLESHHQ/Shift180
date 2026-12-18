@@ -1,25 +1,48 @@
-<!doctype html><html lang="fr"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/><meta name="theme-color" content="#f4f1e9"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="description" content="Shift180 — Un jour / Une leçon / Un aimant."/><link rel="manifest" href="/site.webmanifest?v=20261215-1"/><link rel="icon" type="image/svg+xml" href="/brand/shift180-icone-app-dark-green.svg"/><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261215-1"/><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=20261215-1"/><link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261215-1"/><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261215-1"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261215-1"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/><title>Shift180 — Enflesh</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script>
-<script>
-(function(){
-  function wrapTables(){
-    document.querySelectorAll('.lesson-rich-content table:not(.no-wrap):not([data-wrapped])').forEach(function(table){
-      if (table.parentElement.classList.contains('table-wrapper')) return;
-      var wrapper = document.createElement('div');
-      wrapper.className = 'table-wrapper';
-      wrapper.setAttribute('tabindex', '0');
-      wrapper.setAttribute('role', 'region');
-      wrapper.setAttribute('aria-label', 'Tableau avec défilement horizontal');
-      table.parentNode.insertBefore(wrapper, table);
-      wrapper.appendChild(table);
-      table.setAttribute('data-wrapped', 'true');
-    });
-  }
-  if (document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', wrapTables);
-  } else { wrapTables(); }
-  setTimeout(wrapTables, 100);
-  setTimeout(wrapTables, 500);
-  setTimeout(wrapTables, 1000);
-  new MutationObserver(wrapTables).observe(document.body, {childList: true, subtree: true});
-})();
-</script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Shift180 par Enflesh — Un jour / Une leçon / Un aimant." />
+  <link rel="manifest" href="/site.webmanifest?v=20261217-1" />
+  <link rel="icon" type="image/svg+xml" href="/bibliotheque/02-icones/favicon/enflesh-favicon-positif.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/bibliotheque/02-icones/favicon/enflesh-favicon-positif-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/bibliotheque/02-icones/favicon/enflesh-favicon-positif-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/bibliotheque/02-icones/application/enflesh-icone-ios-positif-180.png" />
+  <link rel="stylesheet" href="/bibliotheque/06-composants/tokens.css" />
+  <link rel="stylesheet" href="/bibliotheque/06-composants/enflesh-components.css" />
+  <link rel="stylesheet" href="/bibliotheque/07-motion/enflesh-motion-transitions.css" />
+  <title>Shift180 par Enflesh</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+  <script>
+  (function(){
+    function wrapTables(){
+      document.querySelectorAll('.lesson-rich-content table:not(.no-wrap):not([data-wrapped])').forEach(function(table){
+        if (table.parentElement.classList.contains('table-wrapper')) return;
+        var wrapper = document.createElement('div');
+        wrapper.className = 'table-wrapper';
+        wrapper.setAttribute('tabindex', '0');
+        wrapper.setAttribute('role', 'region');
+        wrapper.setAttribute('aria-label', 'Tableau avec défilement horizontal');
+        table.parentNode.insertBefore(wrapper, table);
+        wrapper.appendChild(table);
+        table.setAttribute('data-wrapped', 'true');
+      });
+    }
+    if (document.readyState === 'loading'){
+      document.addEventListener('DOMContentLoaded', wrapTables);
+    } else { wrapTables(); }
+    setTimeout(wrapTables, 100);
+    setTimeout(wrapTables, 500);
+    setTimeout(wrapTables, 1000);
+    new MutationObserver(wrapTables).observe(document.body, {childList: true, subtree: true});
+  })();
+  </script>
+</body>
+</html>

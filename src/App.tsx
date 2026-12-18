@@ -7,6 +7,7 @@ import { cacheLesson, getCachedLesson, enqueueSync, getPendingSync, markSyncStat
 import type { CachedLesson } from './lib/lessonCache'
 import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove, getUserScope } from './lib/storage'
 import { buildProgressGraph, localDateStamp } from './lib/progressGraph'
+import lessonVideoCatalog from './lib/lessonVideos.json'
 
 type View = 'landing' | 'home' | 'lesson' | 'progress' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
 type AuthMode = 'login' | 'signup'
@@ -101,6 +102,24 @@ function renderGlossaryText(text: string, terms: GlossaryTerm[], open: (term: Gl
   return text.split(pattern).map((part, index) => {
     const found = terms.find(term => term.term.toLowerCase() === part.toLowerCase())
     return found ? <button type="button" key={index} className="glossary-word" onClick={() => open(found)}>{part}</button> : part
+  })
+}
+function renderInlineMarkup(text: string, keyPrefix = ''): ReactNode[] {
+  const normalized = text.replace(/`([^`]+)`/g, '<code>$1</code>')
+  const pieces = normalized.split(/(<(?:code|kbd|b|strong|em|i)>[^<]*<\/(?:code|kbd|b|strong|em|i)>)/gi)
+  return pieces.map((piece, index) => {
+    const match = /^<(code|kbd|b|strong|em|i)>([\s\S]*?)<\/\1>$/i.exec(piece)
+    if (!match) return piece
+    const key = `${keyPrefix}-${index}`
+    switch (match[1].toLowerCase()) {
+      case 'code':
+      case 'kbd': return createElement('code', { key }, match[2])
+      case 'b':
+      case 'strong': return createElement('strong', { key }, match[2])
+      case 'em':
+      case 'i': return createElement('em', { key }, match[2])
+      default: return piece
+    }
   })
 }
 const progressKey = 'completed'
@@ -237,6 +256,7 @@ export default function App() {
   const [lessonData, setLessonData] = useState<CachedLesson | null>(null)
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null)
   const [lessonLoading, setLessonLoading] = useState(false)
+  const [lessonNavOpen, setLessonNavOpen] = useState(false)
   const [checkedChecklist, setCheckedChecklist] = useState<Record<number, boolean>>({})
   const [consoleMessage, setConsoleMessage] = useState('En attente d’une action.')
   const [consoleLogs, setConsoleLogs] = useState<{ level: 'log' | 'error' | 'warn'; message: string }[]>([])
@@ -641,7 +661,7 @@ export default function App() {
 
       const html = `<!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aperçu IDE</title><style>body{font-family:'Space Grotesk',sans-serif;margin:0;padding:20px;background:#e8e8e2;color:#171717}</style></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aperçu IDE</title><style>body{font-family:'Space Grotesk',sans-serif;margin:0;padding:20px;background:#FFFFFF;color:#222023}</style></head>
 <body>
 ${code}
 <script>
@@ -981,15 +1001,36 @@ ${code}
     }
     return acc
   }, [] as GlossaryTerm[])
-  const lessonVideos = (lessonData?.video_resources ?? []) as LessonVideo[]
-  const selectedVideo = lessonVideos.find(video => video.videoId === selectedVideoId && /^[A-Za-z0-9_-]{6,}$/.test(video.videoId))
+  const localVideos = (lessonVideoCatalog as Record<string, LessonVideo[]>)[String(day)] ?? []
+  const remoteVideos = Array.isArray(lessonData?.video_resources) ? lessonData.video_resources as LessonVideo[] : []
+  const lessonVideos = [...localVideos, ...remoteVideos]
+    .filter(video => video && typeof video.videoId === 'string' && /^[A-Za-z0-9_-]{6,}$/.test(video.videoId))
+    .filter((video, index, list) => list.findIndex(item => item.videoId === video.videoId) === index)
+  const activeVideo = lessonVideos.find(video => video.videoId === selectedVideoId) ?? lessonVideos[0]
+  const videoChannelLabel = (video: LessonVideo) => video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'
   const lessonVideoSection = lessonVideos.length > 0 ? (
-    <section className="lesson-videos">
-      <h3>Vidéos complémentaires</h3>
-      <div className="lesson-video-chips">
-        {lessonVideos.map(video => /^[A-Za-z0-9_-]{6,}$/.test(video.videoId) ? <button type="button" key={video.videoId} className={'lesson-video-chip ' + (selectedVideoId === video.videoId ? 'selected' : '')} onClick={() => setSelectedVideoId(video.videoId)}><small>{video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'}</small><span>{video.title}</span></button> : null)}
+    <section className="lesson-videos" aria-labelledby="lesson-videos-title">
+      <div className="lesson-videos-head">
+        <div>
+          <small>Vidéos complémentaires</small>
+          <h3 id="lesson-videos-title">Aller plus loin en vidéo</h3>
+        </div>
+        <span className="lesson-videos-count">{String(lessonVideos.length).padStart(2, '0')} vidéo{lessonVideos.length > 1 ? 's' : ''}</span>
       </div>
-      {selectedVideo && <div className="lesson-video-selected"><p><strong>{selectedVideo.title}</strong></p><div className="lesson-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + selectedVideo.videoId} title={selectedVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><a className="youtube-button" href={'https://www.youtube.com/watch?v=' + selectedVideo.videoId} target="_blank" rel="noreferrer">OUVRIR SUR YOUTUBE</a></div>}
+      {activeVideo && <div className="lesson-video-selected">
+        <div className="lesson-video-frame"><iframe key={activeVideo.videoId} src={'https://www.youtube-nocookie.com/embed/' + activeVideo.videoId} title={activeVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div>
+        <div className="lesson-video-meta">
+          <div><small>{videoChannelLabel(activeVideo)}</small><p><strong>{activeVideo.title}</strong></p></div>
+          <a className="youtube-button" href={'https://www.youtube.com/watch?v=' + activeVideo.videoId} target="_blank" rel="noreferrer"><ExternalLink size={16}/><span>Ouvrir sur YouTube</span></a>
+        </div>
+      </div>}
+      {lessonVideos.length > 1 && <div className="lesson-video-chips">
+        {lessonVideos.map((video, index) => <button type="button" key={video.videoId} className={'lesson-video-chip ' + (activeVideo?.videoId === video.videoId ? 'selected' : '')} aria-pressed={activeVideo?.videoId === video.videoId} onClick={() => setSelectedVideoId(video.videoId)}>
+          <span className="lesson-video-index">{String(index + 1).padStart(2, '0')}</span>
+          <span className="lesson-video-copy"><small>{videoChannelLabel(video)}</small><strong>{video.title}</strong></span>
+          <ArrowRight size={16}/>
+        </button>)}
+      </div>}
     </section>
   ) : null
   const dayAccessible = canAccessCourseDay(day, done, completionDates, courseDate)
@@ -1294,17 +1335,22 @@ ${code}
       </aside>
     )}
     {view !== 'landing' && !previewFullscreen && (
-      <header className="app-header" role="banner">
+      <header className={'app-header' + (hasDesktopSidebar ? ' with-sidebar' : '') + (hasDesktopSidebar && !sidebarOpen ? ' sidebar-collapsed' : '')} role="banner">
+        {hasDesktopSidebar && (
+          <div className="app-header-brand">
+            {sidebarOpen ? (
+              <img className="brand-lockup" src={dark ? '/brand/shift180-identite/shift180-logo-horizontal-white.svg' : '/brand/shift180-identite/shift180-logo-horizontal-dark.svg'} alt="Shift180" />
+            ) : (
+              <img className="brand-symbol" src={dark ? '/brand/shift180-identite/shift180-symbole-v3-white.svg' : '/brand/shift180-identite/shift180-symbole-v3-dark.svg'} alt="Shift180 — monogramme" />
+            )}
+          </div>
+        )}
         <div className="app-header-side app-header-left">
-          {headerShowsBrand ? (
+          {!hasDesktopSidebar && headerShowsBrand ? (
             <div className="app-brand">
-              {hasDesktopSidebar && !sidebarOpen ? (
-                <img className="brand-symbol" src={dark ? '/brand/shift180-symbole-white.svg?v=20261215-1' : '/brand/shift180-symbole-dark.svg?v=20261215-1'} alt="Shift180" />
-              ) : (
-                <img className="brand-lockup" src={dark ? '/brand/shift180-logo-compact-white.svg?v=20261215-1' : '/brand/shift180-logo-compact-dark.svg?v=20261215-1'} alt="Shift180" />
-              )}
+              <img className="brand-lockup" src={dark ? '/brand/shift180-identite/shift180-logo-horizontal-white.svg' : '/brand/shift180-identite/shift180-logo-horizontal-dark.svg'} alt="Shift180" />
             </div>
-          ) : headerShowsBack ? (
+          ) : !hasDesktopSidebar && headerShowsBack ? (
             <button className="app-back" onClick={() => {
               if (view === 'lesson') setView('home')
               else if (view === 'progress') setView('home')
@@ -1334,7 +1380,10 @@ ${code}
               <button className="profile-pill" onClick={() => setView('profile')}>{user ? <>{(avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture) ? <img className="profile-avatar" src={avatarUrl || user.user_metadata?.avatar_url || user.user_metadata?.picture || ''} alt="" /> : <UserRound size={15}/>}<span>{user.user_metadata?.full_name || user.email}</span></> : <><span className="offline-dot"/> OFFLINE</>}</button>
             </>
           ) : view === 'lesson' ? (
-            <div className="lesson-tools" aria-label="Options de lecture"><button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème" title="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.max(0, size - 1))} disabled={lessonTextSize === 0} aria-label="Diminuer la taille du texte" title="Diminuer le texte"><Minimize2 size={16}/></button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.min(4, size + 1))} disabled={lessonTextSize === 4} aria-label="Augmenter la taille du texte" title="Agrandir le texte"><Maximize2 size={16}/></button></div>
+            <div className="lesson-tools" aria-label="Options de lecture">
+              {isDesktop && courseMode === 'reading' && <button className="lesson-nav-toggle" onClick={() => setLessonNavOpen(v => !v)} aria-label={lessonNavOpen ? 'Masquer la navigation' : 'Afficher la navigation'} title={lessonNavOpen ? 'Masquer la navigation' : 'Afficher la navigation'}><BookOpen size={16}/><span>{lessonNavOpen ? 'Masquer' : 'Navigation'}</span></button>}
+              <button className="theme-fixed" onClick={toggleTheme} aria-label="Changer le thème" title="Changer le thème">{dark ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.max(0, size - 1))} disabled={lessonTextSize === 0} aria-label="Diminuer la taille du texte" title="Diminuer le texte"><Minimize2 size={16}/></button><button className="text-size-button" onClick={() => setLessonTextSize(size => Math.min(4, size + 1))} disabled={lessonTextSize === 4} aria-label="Augmenter la taille du texte" title="Agrandir le texte"><Maximize2 size={16}/></button>
+            </div>
           ) : (
             <button className="app-theme" onClick={toggleTheme} aria-label="Changer le thème" title="Changer le thème">{dark ? <Sun size={16}/> : <Moon size={16}/>}</button>
           )}
@@ -1342,9 +1391,9 @@ ${code}
       </header>
     )}
     {view === 'landing' && <section className="landing">
-      <header className="top"><a className="brand global-brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer"><img src={dark ? '/brand/shift180-logo-principal-white.svg?v=20261215-1' : '/brand/shift180-logo-principal-dark.svg?v=20261215-1'} alt="Shift180 — Enflesh" /></a><span>PROJET 001 · 2026—</span></header>
+      <header className="top"><a className="brand global-brand" href="https://enflesh.pages.dev" target="_blank" rel="noreferrer"><img src={dark ? '/brand/shift180-identite/shift180-logo-horizontal-white.svg' : '/brand/shift180-identite/shift180-logo-horizontal-dark.svg'} alt="Shift180" /></a><span>PROJET 001 · 2026—</span></header>
       <div className="landing-grid"><div><p className="eyebrow">SYSTÈME D’APPRENTISSAGE</p><h1>180 jours.<br/><em>Un changement.</em></h1><p className="landing-copy">Un jour / Une leçon / Un aimant.<br/>Un parcours d’apprentissage construit par Enflesh.</p><div className="landing-links"><a href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><Github size={16}/> DÉPÔT DU PROJET</a><a href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer">GITHUB ENFLESH </a><a href="https://enflesh.pages.dev" target="_blank" rel="noreferrer">ENFLESH </a><button onClick={() => openCredits('landing')}>CRÉDITS </button></div></div><div className="entry-panel"><small>CHOISIR UN MODE</small><button className="entry" onClick={() => setOfflineInfo(true)}><span>01</span><strong>Continuer hors ligne</strong><ChevronLeft className="entry-arrow" size={18}/></button><button className="entry" onClick={chooseAccount}><span>02</span><strong>Synchroniser avec un compte</strong><ChevronLeft className="entry-arrow" size={18}/></button><p>Ta progression locale peut être conservée lors du passage au compte.</p></div></div>
-      <footer><span>SHIFT180 / ENFLESH</span><span>UN JOUR / UNE LEÇON / UN AIMANT</span><span>180</span></footer>
+      <footer><span>Shift180 par Enflesh</span><span>Un jour / Une leçon / Un aimant</span><span>180</span></footer>
     </section>}
     {view === 'home' && <>
       <section className="home-today">
@@ -1382,7 +1431,7 @@ ${code}
         </aside>
       </section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small className="month-description">{monthDescriptions[m - 1]}</small><small className="month-count">{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
-      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><div className="view-switch"><button className={!monthView ? 'selected' : ''} onClick={() => setMonthView(false)}>SEMAINE</button><button className={monthView ? 'selected' : ''} onClick={() => setMonthView(true)}>TOUT LE MOIS</button></div></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) { setDay(n); setView('lesson') } else { setLockedDayNotice(n) } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) && <Check size={14}/>}</button>)}</div>
+      <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><div className="view-switch"><button className={!monthView ? 'selected' : ''} onClick={() => setMonthView(false)}>SEMAINE</button><button className={monthView ? 'selected' : ''} onClick={() => setMonthView(true)}>TOUT LE MOIS</button></div></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) { setDay(n); setView('lesson') } else { setLockedDayNotice(n) } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) ? <Check size={14}/> : !canAccessCourseDay(n, done, completionDates) ? <LockKeyhole size={14}/> : null}</button>)}</div>
     </>}
     {view === 'progress' && (
       <section className="lesson progress-page">
@@ -1397,8 +1446,8 @@ ${code}
             <svg viewBox="0 0 520 160" role="img" aria-label="Courbe d’évolution détaillée">
               <defs>
                 <linearGradient id="detail-graph-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--green)" stopOpacity=".45"/>
-                  <stop offset="100%" stopColor="var(--green)" stopOpacity="0"/>
+                  <stop offset="0%" stopColor="var(--ef-text)" stopOpacity=".45"/>
+                  <stop offset="100%" stopColor="var(--ef-text)" stopOpacity="0"/>
                 </linearGradient>
               </defs>
               <g stroke="currentColor" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5">
@@ -1411,8 +1460,8 @@ ${code}
               <path d={detailGraph.path} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/>
               {activeDetailPoints.map((pt, idx) => <circle key={idx} cx={pt.x} cy={pt.y} r="4" fill="currentColor" opacity=".9"><title>{`${pt.label} : ${pt.total} validé(s) (+${pt.added})`}</title></circle>)}
               {detailLastPoint && total > 0 && <>
-                <circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="12" fill="var(--green)" opacity=".22"/>
-                <circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="5.5" fill="var(--green)" stroke="currentColor" strokeWidth="1.6"/>
+                <circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="12" fill="var(--ef-text)" opacity=".22"/>
+                <circle cx={detailLastPoint.x} cy={detailLastPoint.y} r="5.5" fill="var(--ef-text)" stroke="currentColor" strokeWidth="1.6"/>
               </>}
             </svg>
             <div className="graph-modal-axis"><span>{detailGraph.startLabel}</span><span>{detailGraph.endLabel}</span></div>
@@ -1429,7 +1478,7 @@ ${code}
     {view === 'lesson' && (
     <section className={`lesson lesson-text-size-${lessonTextSize} ${previewFullscreen ? 'preview-fullscreen' : ''} ${courseMode === 'ide' ? 'ide-mode' : ''}`}>
       {isDesktop ? (
-        <div className="lesson-content-wrapper">
+        <div className={'lesson-content-wrapper' + (lessonNavOpen ? ' with-aside' : '')}>
           <main className="lesson-main">
             <div className="course-switch"><button className={courseMode === 'reading' ? 'selected' : ''} onClick={() => setCourseMode('reading')}>LECTURE</button><button className={courseMode === 'ide' ? 'selected' : ''} onClick={() => setCourseMode('ide')}>IDE</button></div>
             <h1>Leçon <em>{String(day).padStart(3, '0')}</em></h1>
@@ -1443,21 +1492,21 @@ ${code}
                     {lessonData.summary && !/^Cours détaillé du jour \d+, importé depuis Shift180 personnel\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
                     {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml, lessonGlossary, setGlossaryTerm)}</div> : lessonBlocks.map((block, index) => {
                       if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
-                      if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
+                      if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInlineMarkup(item, `${index}-${itemIndex}`)}</li>)}</ul>;
                       if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>;
                       if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>;
                       return null;
                     })}
                     
                     {lessonVideoSection}
-                    {lessonVideos.length === 0 && lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
+                    {lessonVideos.length === 0 && lessonData.video_url && <p className="lesson-video-fallback"><a className="youtube-button" href={lessonData.video_url} target="_blank" rel="noreferrer"><ExternalLink size={16}/><span>Ouvrir la vidéo</span></a></p>}
                     {lessonData.checklist.length > 0 && (
                       <div className="lesson-checklist">
                         <small>POINTS DE VALIDATION</small>
                         {lessonData.checklist.map(item => (
                           <label className="lesson-check-item" key={item.position}>
                             <input type="checkbox" checked={!!checkedChecklist[item.position]} onChange={() => toggleChecklistItem(item.position)}/>
-                            <span>{item.label}</span>
+                            <span>{renderInlineMarkup(item.label, String(item.position))}</span>
                           </label>
                         ))}
                       </div>
@@ -1503,12 +1552,12 @@ ${code}
                       </>
                     )}
                   </div>
-                  <div className="console"><small>CONSOLE</small>{consoleLogs.length > 0 ? consoleLogs.map((log, i) => <p key={i} style={{ color: log.level === 'error' ? '#b00020' : log.level === 'warn' ? '#b45309' : 'var(--muted)' }}>{log.level.toUpperCase()}: {log.message}</p>) : <p>{consoleMessage}</p>}</div>
+                  <div className="console"><small>CONSOLE</small>{consoleLogs.length > 0 ? consoleLogs.map((log, i) => <p key={i}>{log.level.toUpperCase()}: {log.message}</p>) : <p>{consoleMessage}</p>}</div>
                 </div>
               </div>
             )}
           </main>
-          {courseMode === 'reading' && (
+          {courseMode === 'reading' && lessonNavOpen && (
             <aside className="lesson-aside" aria-label="Navigation du cours">
               <nav className="lesson-nav" aria-label="Jours du mois">
                 <h3>Navigation</h3>
@@ -1544,21 +1593,21 @@ ${code}
               {lessonData.summary && !/^Cours détaillé du jour \d+, importé depuis Shift180 personnel\.$/.test(lessonData.summary) && <p>{lessonData.summary}</p>}
               {lessonHtml ? <div className="lesson-rich-content">{renderSafeLessonHtml(lessonHtml, lessonGlossary, setGlossaryTerm)}</div> : lessonBlocks.map((block, index) => {
                 if (block.type === 'heading' && block.text) return <h3 key={index}>{block.text}</h3>;
-                if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>;
+                if (block.type === 'list' && block.items) return <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInlineMarkup(item, `${index}-${itemIndex}`)}</li>)}</ul>;
                 if (block.type === 'definition' && block.term && block.definition) return <p key={index}><button className="glossary-word" onClick={() => setGlossaryTerm({ term: block.term!, definition: block.definition! })}>{block.term}</button></p>;
                 if (block.text) return <p key={index}>{renderGlossaryText(block.text, block.terms || [], setGlossaryTerm)}</p>;
                 return null;
               })}
               
               {lessonVideoSection}
-              {lessonVideos.length === 0 && lessonData.video_url && <p><a href={lessonData.video_url} target="_blank" rel="noreferrer">OUVRIR LA VIDÉO </a></p>}
+              {lessonVideos.length === 0 && lessonData.video_url && <p className="lesson-video-fallback"><a className="youtube-button" href={lessonData.video_url} target="_blank" rel="noreferrer"><ExternalLink size={16}/><span>Ouvrir la vidéo</span></a></p>}
               {lessonData.checklist.length > 0 && (
                 <div className="lesson-checklist">
                   <small>POINTS DE VALIDATION</small>
                   {lessonData.checklist.map(item => (
                     <label className="lesson-check-item" key={item.position}>
                       <input type="checkbox" checked={!!checkedChecklist[item.position]} onChange={() => toggleChecklistItem(item.position)}/>
-                      <span>{item.label}</span>
+                      <span>{renderInlineMarkup(item.label, String(item.position))}</span>
                     </label>
                   ))}
                 </div>
@@ -1596,7 +1645,7 @@ ${code}
                 </>
               )}
             </div>
-            <div className="console"><small>CONSOLE</small>{consoleLogs.length > 0 ? consoleLogs.map((log, i) => <p key={i} style={{ color: log.level === 'error' ? '#b00020' : log.level === 'warn' ? '#b45309' : 'var(--muted)' }}>{log.level.toUpperCase()}: {log.message}</p>) : <p>{consoleMessage}</p>}</div>
+            <div className="console"><small>CONSOLE</small>{consoleLogs.length > 0 ? consoleLogs.map((log, i) => <p key={i}>{log.level.toUpperCase()}: {log.message}</p>) : <p>{consoleMessage}</p>}</div>
           </div>
         </div>
       )}
@@ -1650,7 +1699,7 @@ ${code}
               Création &amp; conception
             </h2>
             <div className="credits-person">
-              <div className="credits-avatar">S1</div>
+              <div className="credits-avatar"><img src={dark ? '/bibliotheque/01-logos/enflesh-monogramme-negatif.svg' : '/bibliotheque/01-logos/enflesh-monogramme-positif.svg'} alt="Enflesh — monogramme" /></div>
               <div>
                 <b>Enflesh / Shift180</b>
                 <small>Design, contenu pédagogique et code de la plateforme, portés par la collective Enflesh.</small>
@@ -1727,7 +1776,7 @@ ${code}
             <div className="credits-refs">
               <div className="credits-ref"><b>Supabase JS v2</b><small>Authentification (email + Google + GitHub) et synchronisation de progression.</small></div>
               <div className="credits-ref"><b>Playwright</b><small>Tests end-to-end et QA visuelle pendant le développement.</small></div>
-              <div className="credits-ref"><b>Phosphor Icons</b><small>Pack d’icônes libre sous licence MIT, utilisé pour toute l’interface.</small></div>
+              <div className="credits-ref"><b>Jeu d’icônes Enflesh</b><small>34 icônes d’interface de la charte Enflesh, utilisées pour toute l’application.</small></div>
               <div className="credits-ref"><b>Outils F12</b><small>Le « professeur quotidien » des 180 jours — inspecteur, réseau, console.</small></div>
             </div>
             <div className="credits-note">
@@ -1810,7 +1859,7 @@ ${code}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     
     {validatedNotice !== null && <div className="modal-backdrop" onClick={() => setValidatedNotice(null)}><section className="modal day-validated-modal" role="dialog" aria-modal="true" aria-labelledby="day-validated-title" onClick={e => e.stopPropagation()}><small>PROGRESSION / JOUR {String(validatedNotice).padStart(3, '0')}</small><h2 id="day-validated-title">Jour {validatedNotice} validé.</h2><p>Ta validation est enregistrée. Tes progrès sont à jour.</p><button className="primary" onClick={() => { setValidatedNotice(null); setView('progress') }}>VOIR MES PROGRÈS</button><button className="text-button" onClick={() => setValidatedNotice(null)}>FERMER</button></section></div>}
-    {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>GLOSSAIRE / LEÇON {String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{glossaryTerm.definition}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
+    {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>GLOSSAIRE / LEÇON {String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{renderInlineMarkup(glossaryTerm.definition, 'glossary')}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
     {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
     {cropPreview && <div className="modal-backdrop" onClick={() => { setCropPreview(null); setCropFile(null) }}><section className="modal crop-modal" onClick={e => e.stopPropagation()}><small>{language === 'fr' ? 'PHOTO DE PROFIL / RECADRAGE' : 'PROFILE PHOTO / CROP'}</small><h2>{language === 'fr' ? 'Recadre au format carré.' : 'Crop to a square.'}</h2><div className="crop-square"><img src={cropPreview} alt="" style={{ objectPosition: cropX + '% ' + cropY + '%' }}/></div><label className="crop-range">{language === 'fr' ? 'Position horizontale' : 'Horizontal position'}<input type="range" min="0" max="100" value={cropX} onChange={e => setCropX(Number(e.target.value))}/></label><label className="crop-range">{language === 'fr' ? 'Position verticale' : 'Vertical position'}<input type="range" min="0" max="100" value={cropY} onChange={e => setCropY(Number(e.target.value))}/></label><div className="crop-actions"><button className="text-button" onClick={() => { setCropPreview(null); setCropFile(null) }}>{language === 'fr' ? 'ANNULER' : 'CANCEL'}</button><button className="primary" disabled={busy} onClick={() => void saveCroppedAvatar()}>{busy ? (language === 'fr' ? 'EN COURS…' : 'PROCESSING…') : (language === 'fr' ? 'UTILISER LA PHOTO' : 'USE PHOTO')}</button></div></section></div>}
 
