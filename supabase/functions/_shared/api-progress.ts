@@ -102,6 +102,49 @@ export async function getProgressSummary(env: ApiEnv, userId: string): Promise<R
   return (await loadProgressData(env, userId)).summary
 }
 
+export type BatchProgressItem =
+  | { externalUserId: string; linked: false }
+  | ({ externalUserId: string; linked: true } & ReturnType<typeof buildProgressSummary>)
+
+export async function getBatchProgressSummaries(
+  env: ApiEnv,
+  clientId: string,
+  externalUserIds: string[]
+): Promise<BatchProgressItem[]> {
+  const encodedIds = externalUserIds.map(encodeURIComponent).join(',')
+  const links = await restJson<{ external_user_id: string; user_id: string }[]>(
+    env,
+    `/rest/v1/api_client_user_links?client_id=eq.${eq(clientId)}&external_user_id=in.(${encodedIds})&select=external_user_id,user_id`
+  )
+  const linkByExternalId = new Map(links.map(link => [link.external_user_id, link.user_id]))
+  const userIds = [...new Set(links.map(link => link.user_id))]
+  if (!userIds.length) return externalUserIds.map(externalUserId => ({ externalUserId, linked: false as const }))
+
+  const [days, rows] = await Promise.all([
+    loadPublishedDays(env),
+    restJson<(ProgressRow & { user_id: string })[]>(
+      env,
+      `/rest/v1/user_day_progress?user_id=in.(${userIds.map(encodeURIComponent).join(',')})&select=user_id,learning_day_id,completed_at,checklist_state,updated_at`
+    ),
+  ])
+  const rowsByUserId = new Map<string, ProgressRow[]>()
+  for (const row of rows) {
+    const list = rowsByUserId.get(row.user_id) ?? []
+    list.push(row)
+    rowsByUserId.set(row.user_id, list)
+  }
+
+  return externalUserIds.map(externalUserId => {
+    const userId = linkByExternalId.get(externalUserId)
+    if (!userId) return { externalUserId, linked: false as const }
+    return {
+      externalUserId,
+      linked: true as const,
+      ...buildProgressSummary(days, rowsByUserId.get(userId) ?? []),
+    }
+  })
+}
+
 type DayWithChecklist = {
   day: DayInfo
   checklist: ChecklistItemInfo[]

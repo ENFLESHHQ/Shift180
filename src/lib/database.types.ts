@@ -191,6 +191,18 @@ export type Database = {
     }
     Functions: {
       can_access_learning_day: { Args: { p_day_number: number }; Returns: boolean }
+      create_api_link_code: { Args: { p_ttl_seconds?: number }; Returns: string }
+      list_my_api_links: {
+        Args: Record<string, never>
+        Returns: {
+          client_id: string
+          label: string
+          key_prefix: string
+          external_user_id: string
+          linked_at: string
+        }[]
+      }
+      revoke_my_api_link: { Args: { p_client_id: string }; Returns: number }
     }
     Enums: {
       [_ in never]: never

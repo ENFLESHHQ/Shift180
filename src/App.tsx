@@ -239,7 +239,11 @@ export default function App() {
   const [cachedDays, setCachedDays] = useState<Set<number>>(new Set())
   const [allPublishedDays, setAllPublishedDays] = useState<Array<{ day_number: number; title: string; month_number: number }>>([])
   const [downloadingDays, setDownloadingDays] = useState<Set<number>>(new Set())
-  const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'about'>('general')
+  const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'connections' | 'about'>('general')
+  const [apiLinkCode, setApiLinkCode] = useState<{ code: string; expiresAt: number } | null>(null)
+  const [apiLinks, setApiLinks] = useState<{ client_id: string; label: string; key_prefix: string; external_user_id: string; linked_at: string }[]>([])
+  const [connectionsBusy, setConnectionsBusy] = useState(false)
+  const [connectionsMessage, setConnectionsMessage] = useState('')
   const [profileFrom, setProfileFrom] = useState<View>(() => {
     const saved = localGet('profile-from', null)
     return saved && ['landing','home','lesson','progress','settings','auth','credits','report','downloads'].includes(saved) ? saved as View : 'home'
@@ -898,6 +902,48 @@ ${code}
   }
   function toggleTheme() { setShowThemePicker(true) }
   function chooseTheme(next: 'light' | 'dark' | 'system') { setTheme(next); localSet('theme', next, user?.id ?? null); setShowThemePicker(false) }
+
+  async function refreshMyApiLinks() {
+    if (!supabase || !user) { setApiLinks([]); return }
+    const { data, error } = await supabase.rpc('list_my_api_links', {})
+    if (!error && data) setApiLinks(data)
+  }
+
+  async function createApiLinkCode() {
+    if (!supabase || !user) { setConnectionsMessage('Connecte-toi à un compte Shift180 pour générer un code.'); return }
+    setConnectionsBusy(true)
+    setConnectionsMessage('')
+    const { data, error } = await supabase.rpc('create_api_link_code', { p_ttl_seconds: 600 })
+    if (error || !data) {
+      setConnectionsMessage('Impossible de générer un code pour le moment. Réessaie.')
+    } else {
+      setApiLinkCode({ code: data, expiresAt: Date.now() + 10 * 60 * 1000 })
+    }
+    setConnectionsBusy(false)
+  }
+
+  async function revokeMyApiLink(clientId: string) {
+    if (!supabase || !user) return
+    setConnectionsBusy(true)
+    setConnectionsMessage('')
+    const { error } = await supabase.rpc('revoke_my_api_link', { p_client_id: clientId })
+    if (error) {
+      setConnectionsMessage('Impossible de supprimer ce lien pour le moment.')
+    } else {
+      setConnectionsMessage('Service déconnecté.')
+      await refreshMyApiLinks()
+    }
+    setConnectionsBusy(false)
+  }
+
+  useEffect(() => {
+    if (view !== 'settings' || !user || !supabase) { setApiLinks([]); return }
+    let cancelled = false
+    void supabase.rpc('list_my_api_links', {}).then(({ data, error }) => {
+      if (!cancelled && !error && data) setApiLinks(data)
+    })
+    return () => { cancelled = true }
+  }, [view, user?.id])
   async function uploadAvatar(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -1293,6 +1339,60 @@ ${code}
         <div><strong>Thème</strong><p>Choisis clair, sombre ou selon ton appareil.</p></div>
         <div className="theme-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => chooseTheme('light')}>CLAIR</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => chooseTheme('dark')}>SOMBRE</button><button className={theme === 'system' ? 'selected' : ''} onClick={() => chooseTheme('system')}>SYSTÈME</button></div>
       </div>
+    </div>
+  )
+
+  const SettingsConnections = () => (
+    <div className="settings-section">
+      <h2>Connexions</h2>
+      <div className="setting-row">
+        <div>
+          <strong>Applications tierces</strong>
+          <p>Connecte ton compte Shift180 à une application partenaire avec un code temporaire à usage unique.</p>
+        </div>
+      </div>
+      {!user ? (
+        <div className="setting-row">
+          <div><strong>Connexion requise</strong><p>Connecte-toi à un compte Shift180 pour générer un code de liaison.</p></div>
+          <div className="switch"><button onClick={chooseAccount}>SE CONNECTER</button></div>
+        </div>
+      ) : (
+        <>
+          <div className="setting-row">
+            <div><strong>Code de liaison</strong><p>Génère un code valable 10 minutes, puis saisis-le dans l’application à connecter.</p></div>
+            <div className="switch">
+              <button className="primary" onClick={() => void createApiLinkCode()} disabled={connectionsBusy}>
+                {connectionsBusy ? 'GÉNÉRATION…' : apiLinkCode ? 'NOUVEAU CODE' : 'GÉNÉRER UN CODE'}
+              </button>
+            </div>
+          </div>
+          {apiLinkCode && (
+            <div className="link-code-panel">
+              <small>Code de liaison · valable 10 minutes</small>
+              <strong className="link-code-value">{apiLinkCode.code}</strong>
+              <p>Saisis ce code dans l’application tierce. Il ne peut être utilisé qu’une seule fois.</p>
+            </div>
+          )}
+          <div className="setting-row">
+            <div>
+              <strong>Services connectés</strong>
+              <p>{apiLinks.length ? 'Applications autorisées à lire ou mettre à jour ta progression.' : 'Aucun service connecté pour le moment.'}</p>
+            </div>
+          </div>
+          {apiLinks.map(link => (
+            <div className="setting-row" key={link.client_id + link.external_user_id}>
+              <div>
+                <strong>{link.label}</strong>
+                <p>{link.external_user_id} · connecté le {new Date(link.linked_at).toLocaleDateString('fr-FR')}</p>
+              </div>
+              <div className="switch">
+                <button onClick={() => void revokeMyApiLink(link.client_id)} disabled={connectionsBusy}>DÉCONNECTER</button>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+      {connectionsMessage && <p className="auth-message" role="status">{connectionsMessage}</p>}
     </div>
   )
 
@@ -1712,6 +1812,9 @@ ${code}
         <button className={settingsCategory === 'appearance' ? 'active' : ''} onClick={() => setSettingsCategory('appearance')}>
           <span>Apparence</span>
         </button>
+        <button className={settingsCategory === 'connections' ? 'active' : ''} onClick={() => setSettingsCategory('connections')}>
+          <span>Connexions</span>
+        </button>
         <button className="settings-nav-exit" onClick={() => openProfile('settings')}>
           <span>Profil</span>
         </button>
@@ -1723,6 +1826,7 @@ ${code}
         <header className="settings-header"><h1>Paramètres</h1></header>
         {settingsCategory === 'general' && <SettingsGeneral />}
         {settingsCategory === 'appearance' && <SettingsAppearance />}
+        {settingsCategory === 'connections' && <SettingsConnections />}
         {settingsCategory === 'about' && <SettingsAbout />}
       </div>
     </div>
@@ -1731,6 +1835,7 @@ ${code}
       <h1>Paramètres<em>.</em></h1>
       <SettingsGeneral />
       <SettingsAppearance />
+      <SettingsConnections />
       <SettingsProfile />
       <SettingsAbout />
     </article>

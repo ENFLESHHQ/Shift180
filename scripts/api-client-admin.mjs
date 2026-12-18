@@ -18,7 +18,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const ALLOWED_SCOPES = ['content:read', 'progress:read', 'progress:write']
+const ALLOWED_SCOPES = ['content:read', 'progress:read', 'progress:write', 'links:write']
+const WEBHOOK_EVENTS = ['progress.completed']
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EXTERNAL_USER_ID_PATTERN = /^[A-Za-z0-9._:@-]{1,200}$/
 
@@ -125,11 +126,15 @@ async function main() {
 
 Commandes :
   list
-  create --label "Nom du client" [--scopes progress:read,progress:write] [--rate-limit 600]
+  create --label "Nom du client" [--scopes progress:read,progress:write,links:write] [--rate-limit 600]
+  scopes --id <uuid-client> --scopes progress:read,progress:write,links:write
   link --client <id-ou-prefix> --external-user <identifiant> --user-id <uuid-shift180>
   unlink --client <id-ou-prefix> --external-user <identifiant>
   rotate --id <uuid-client>
   revoke --id <uuid-client>
+  webhook-add --client <id-ou-prefix> --url https://... [--events progress.completed]
+  webhook-list --client <id-ou-prefix>
+  webhook-remove --id <uuid-webhook>
 
 Les identifiants --client acceptent l'UUID du client ou son préfixe sh180_live_xxxxxxxx.`)
     return
@@ -205,6 +210,23 @@ Les identifiants --client acceptent l'UUID du client ou son préfixe sh180_live_
     return
   }
 
+  if (command === 'scopes') {
+    const client = await resolveClient(options.id || options.client)
+    const scopes = typeof options.scopes === 'string'
+      ? options.scopes.split(',').map(scope => scope.trim()).filter(Boolean)
+      : []
+    if (!scopes.length || scopes.some(scope => !ALLOWED_SCOPES.includes(scope))) {
+      fail(`Scopes autorisés : ${ALLOWED_SCOPES.join(', ')}.`)
+    }
+    await rest(`/rest/v1/api_clients?id=eq.${encode(client.id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ scopes }),
+    })
+    console.log(`Scopes mis à jour pour ${client.label} (${client.id}) : ${scopes.join(', ')}`)
+    return
+  }
+
   if (command === 'link') {
     const client = await resolveClient(options.client || options.id)
     const externalUserId = typeof options['external-user'] === 'string' ? options['external-user'].trim() : ''
@@ -231,6 +253,56 @@ Les identifiants --client acceptent l'UUID du client ou son préfixe sh180_live_
       headers: { Prefer: 'return=minimal' },
     })
     console.log(`Lien supprimé : ${client.label} · ${externalUserId}`)
+    return
+  }
+
+  if (command === 'webhook-add') {
+    const client = await resolveClient(options.client || options.id)
+    const url = typeof options.url === 'string' ? options.url.trim() : ''
+    if (!/^https:\/\/[^\s]+$/i.test(url) || url.length > 500) fail('--url doit être une URL HTTPS valide (500 caractères maximum).')
+    const events = typeof options.events === 'string'
+      ? options.events.split(',').map(event => event.trim()).filter(Boolean)
+      : ['progress.completed']
+    if (!events.length || events.some(event => !WEBHOOK_EVENTS.includes(event))) {
+      fail(`Événements autorisés : ${WEBHOOK_EVENTS.join(', ')}.`)
+    }
+    const secret = `whsec_${randomBytes(24).toString('hex')}`
+    const rows = await rest('/rest/v1/api_webhooks?select=id,url,events,active,created_at', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify([{ client_id: client.id, url, secret, events }]),
+    })
+    const webhook = rows[0]
+    console.log(`Webhook créé : ${webhook.url} (${webhook.id}) pour ${client.label}`)
+    console.log('')
+    console.log('Secret de signature (affiché UNE SEULE FOIS, à vérifier côté récepteur) :')
+    console.log(`  ${secret}`)
+    console.log('')
+    return
+  }
+
+  if (command === 'webhook-list') {
+    const client = await resolveClient(options.client || options.id)
+    const rows = await rest(`/rest/v1/api_webhooks?client_id=eq.${encode(client.id)}&select=id,url,events,active,created_at,updated_at&order=created_at.desc`)
+    if (!rows.length) {
+      console.log('Aucun webhook pour ce client.')
+      return
+    }
+    for (const row of rows) {
+      console.log(`${row.id} | ${row.url} | ${row.events.join(',')} | actif=${row.active}`)
+      console.log(`  créé=${row.created_at} mis à jour=${row.updated_at}`)
+    }
+    return
+  }
+
+  if (command === 'webhook-remove') {
+    const id = typeof options.id === 'string' ? options.id.trim() : ''
+    if (!UUID_PATTERN.test(id)) fail('--id doit être l’UUID du webhook.')
+    await rest(`/rest/v1/api_webhooks?id=eq.${encode(id)}`, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' },
+    })
+    console.log(`Webhook supprimé : ${id}`)
     return
   }
 

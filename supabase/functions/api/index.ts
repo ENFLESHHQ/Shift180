@@ -5,6 +5,8 @@ import {
   isValidIdempotencyKey,
   parseDayNumber,
   sha256Hex,
+  validateBatchPayload,
+  validateLinkPayload,
   validateProgressPayload,
 } from '../_shared/api-core.ts'
 import type { ApiErrorCode } from '../_shared/api-core.ts'
@@ -21,6 +23,7 @@ import {
 import type { ApiEnv } from '../_shared/api-http.ts'
 import { authenticateApiKey, findLinkedUserId, hasScope } from '../_shared/api-auth.ts'
 import {
+  getBatchProgressSummaries,
   getCatalogDays,
   getDayProgress,
   getProgressSummary,
@@ -183,6 +186,131 @@ async function handleRequest(
     if (!auth.client) return auth.response!
     const days = await getCatalogDays(env)
     return ok({ days })
+  }
+
+  // POST /v1/progress/batch — plusieurs profils en une requête (max 50)
+  if (path === '/v1/progress/batch') {
+    if (method !== 'POST') return fail('method_not_allowed', 'Méthode non autorisée.', 405, undefined, { Allow: 'POST' })
+    const auth = await requireClient('progress:read')
+    if (!auth.client) return auth.response!
+    const bodyResult = await readJsonBody(request)
+    if (!bodyResult.ok) return fail(bodyResult.code, bodyResult.message, bodyResult.code === 'payload_too_large' ? 413 : 400)
+    const payloadResult = validateBatchPayload(bodyResult.value)
+    if (!payloadResult.ok) return fail('validation_error', payloadResult.error, 400)
+    const users = await getBatchProgressSummaries(env, auth.client.id, payloadResult.value.externalUserIds)
+    return ok({ users })
+  }
+
+  // POST /v1/links — échange un code temporaire généré par l'utilisateur contre un lien
+  if (path === '/v1/links') {
+    if (method !== 'POST') return fail('method_not_allowed', 'Méthode non autorisée.', 405, undefined, { Allow: 'POST' })
+    const auth = await requireClient('links:write')
+    if (!auth.client) return auth.response!
+    const bodyResult = await readJsonBody(request)
+    if (!bodyResult.ok) return fail(bodyResult.code, bodyResult.message, bodyResult.code === 'payload_too_large' ? 413 : 400)
+    const payloadResult = validateLinkPayload(bodyResult.value)
+    if (!payloadResult.ok) return fail('validation_error', payloadResult.error, 400)
+    const payload = payloadResult.value
+    audit.externalUserId = payload.externalUserId
+
+    const idempotencyHeader = request.headers.get('idempotency-key')
+    let idempotencyKey: string | null = null
+    if (idempotencyHeader !== null) {
+      if (!isValidIdempotencyKey(idempotencyHeader)) {
+        return fail('validation_error', 'Idempotency-Key invalide (8 à 200 caractères : lettres, chiffres, . _ : -).', 400)
+      }
+      idempotencyKey = idempotencyHeader
+    }
+    const requestHash = await computeRequestHash(method, path, payload)
+    if (idempotencyKey) {
+      const lookup = await lookupIdempotency(env, auth.client.id, idempotencyKey, requestHash)
+      if (lookup.kind === 'conflict') return fail('idempotency_mismatch', 'Idempotency-Key déjà utilisée avec une autre requête.', 409)
+      if (lookup.kind === 'hit') return ok(lookup.body, lookup.statusCode, { 'Idempotent-Replayed': 'true' })
+    }
+
+    const codeHash = await sha256Hex(payload.code)
+    const nowIso = new Date().toISOString()
+    let consumed: { user_id: string }[]
+    try {
+      consumed = await restJson<{ user_id: string }[]>(
+        env,
+        `/rest/v1/api_link_codes?code_hash=eq.${eq(codeHash)}&used_at=is.null&expires_at=gt.${eq(nowIso)}&select=user_id&limit=1`,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ used_at: nowIso, used_by_client_id: auth.client.id }),
+        }
+      )
+    } catch {
+      return fail('internal_error', 'Vérification du code de liaison impossible.', 500)
+    }
+    const userId = consumed[0]?.user_id
+    if (!userId) return fail('validation_error', 'Code de liaison invalide ou expiré.', 400)
+    audit.userId = userId
+
+    try {
+      const linkRows = await restJson<{ external_user_id: string; created_at: string }[]>(
+        env,
+        '/rest/v1/api_client_user_links?on_conflict=client_id,external_user_id&select=external_user_id,created_at',
+        {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify([{
+            client_id: auth.client.id,
+            external_user_id: payload.externalUserId,
+            user_id: userId,
+            created_at: nowIso,
+          }]),
+        }
+      )
+      const responseBody = {
+        linked: true,
+        externalUserId: payload.externalUserId,
+        linkedAt: linkRows[0]?.created_at ?? nowIso,
+      }
+      if (idempotencyKey) await storeIdempotency(env, auth.client.id, idempotencyKey, requestHash, 200, responseBody)
+      return ok(responseBody)
+    } catch {
+      return fail('internal_error', 'Enregistrement du lien impossible.', 500)
+    }
+  }
+
+  // DELETE /v1/links/:externalUserId — délie un utilisateur à la demande du service
+  if (segments[1] === 'links' && segments.length === 3) {
+    if (method !== 'DELETE') return fail('method_not_allowed', 'Méthode non autorisée.', 405, undefined, { Allow: 'DELETE' })
+    const externalUserId = segments[2]
+    if (!isValidExternalUserId(externalUserId)) return fail('validation_error', 'Identifiant utilisateur externe invalide.', 400)
+    const auth = await requireClient('links:write')
+    if (!auth.client) return auth.response!
+    audit.externalUserId = externalUserId
+
+    const idempotencyHeader = request.headers.get('idempotency-key')
+    let idempotencyKey: string | null = null
+    if (idempotencyHeader !== null) {
+      if (!isValidIdempotencyKey(idempotencyHeader)) {
+        return fail('validation_error', 'Idempotency-Key invalide (8 à 200 caractères : lettres, chiffres, . _ : -).', 400)
+      }
+      idempotencyKey = idempotencyHeader
+    }
+    const requestHash = await computeRequestHash(method, path, null)
+    if (idempotencyKey) {
+      const lookup = await lookupIdempotency(env, auth.client.id, idempotencyKey, requestHash)
+      if (lookup.kind === 'conflict') return fail('idempotency_mismatch', 'Idempotency-Key déjà utilisée avec une autre requête.', 409)
+      if (lookup.kind === 'hit') return ok(lookup.body, lookup.statusCode, { 'Idempotent-Replayed': 'true' })
+    }
+
+    try {
+      await restJson<unknown>(
+        env,
+        `/rest/v1/api_client_user_links?client_id=eq.${eq(auth.client.id)}&external_user_id=eq.${eq(externalUserId)}`,
+        { method: 'DELETE', headers: { Prefer: 'return=minimal' } }
+      )
+    } catch {
+      return fail('internal_error', 'Suppression du lien impossible.', 500)
+    }
+    const responseBody = { unlinked: true, externalUserId }
+    if (idempotencyKey) await storeIdempotency(env, auth.client.id, idempotencyKey, requestHash, 200, responseBody)
+    return ok(responseBody)
   }
 
   // /v1/users/:externalUserId/progress[/:dayNumber]
