@@ -77,6 +77,7 @@ Le mode hors ligne se choisit d’abord. Le passage au compte se fait ensuite, s
 | **Hors ligne** | Cache IndexedDB des leçons, file d’attente de synchronisation, téléchargement anticipé des journées, éviction LRU quand le stockage approche de sa limite. |
 | **PWA** | Installation depuis les navigateurs compatibles via l’invite native, tutoriel adapté sur iOS, Safari et Firefox, service worker à mise à jour automatique. |
 | **Signalements** | Formulaire interne avec capture d’écran facultative, envoyé par e-mail via une Edge Function Supabase. Aucun signalement n’est stocké. |
+| **API** | API REST `/v1` pour les services externes (LMS, tableaux de bord) : catalogue publié et progression par utilisateur lié, clés API hachées avec scopes, idempotence, quotas et journal d’audit. Voir [`docs/API.md`](docs/API.md). |
 
 L’interface est en français. Les textes, messages d’erreur et états d’authentification sont centralisés dans [`src/App.tsx`](src/App.tsx).
 
@@ -139,8 +140,11 @@ Les variantes `-dark` se posent sur fond clair, les variantes `-white` sur `#111
 │       ├── icons.ts            # adaptateur du jeu d’icônes officiel ENFLESH
 │       └── database.types.ts   # types générés depuis le schéma Supabase
 ├── supabase/
-│   ├── migrations/             # schéma, RLS, storage et contenu
-│   └── functions/send-report/  # Edge Function d’envoi des signalements
+│   ├── migrations/             # schéma, RLS, storage, contenu et tables de l’API
+│   └── functions/
+│       ├── api/                # Edge Function de l’API parcours et progression
+│       ├── _shared/            # helpers partagés de l’API (auth, HTTP, progression)
+│       └── send-report/        # Edge Function d’envoi des signalements
 ├── public/
 │   ├── _headers                # CSP et en-têtes de sécurité
 │   ├── _tuto/                  # captures du tutoriel d’installation iOS
@@ -152,7 +156,7 @@ Les variantes `-dark` se posent sur fond clair, les variantes `-white` sur `#111
 │   ├── sw.js                   # service worker de l’application
 │   └── shift180-app-icon.svg   # icône d’application vectorielle
 ├── docs/                       # documentation produit et technique
-├── scripts/                    # import et génération de contenu
+├── scripts/                    # import de contenu et administration des clients API
 ├── import-content.sql          # import des 180 journées
 └── .env.example                # variables d’environnement attendues
 ```
@@ -260,6 +264,8 @@ Pour signaler une vulnérabilité, **ne pas ouvrir d’issue publique** : utilis
 | Document | Contenu |
 | --- | --- |
 | [`docs/IDENTITE-VISUELLE.md`](docs/IDENTITE-VISUELLE.md) | Système ENFLESH, palette, typographies, logos et icônes de l’application. |
+| [`docs/API.md`](docs/API.md) | API parcours et progression : authentification, endpoints, erreurs, idempotence et administration. |
+| [`docs/openapi.yaml`](docs/openapi.yaml) | Spécification OpenAPI 3 de l’API `/v1`. |
 | [`docs/LESSON-CONTENT.md`](docs/LESSON-CONTENT.md) | Format des leçons, glossaire, vidéos et validation. |
 | [`docs/OAUTH-PRODUCTION.md`](docs/OAUTH-PRODUCTION.md) | Activation de Google et GitHub dans Supabase Auth. |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Travaux restants avant la version de production. |

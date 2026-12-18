@@ -1,0 +1,393 @@
+openapi: 3.0.3
+info:
+  title: Shift180 Progress API
+  version: 1.0.0
+  description: |
+    API REST d’intégration du parcours et de la progression Shift180.
+    Authentification serveur à serveur par clé API (`Authorization: Bearer sh180_live_...`).
+    Chaque client ne voit que les utilisateurs qui lui sont explicitement liés.
+servers:
+  - url: https://{projectRef}.supabase.co/functions/v1/api
+    variables:
+      projectRef:
+        default: your-project-ref
+    description: Edge Function Supabase `api`
+tags:
+  - name: Santé
+  - name: Catalogue
+  - name: Progression
+paths:
+  /v1/health:
+    get:
+      tags: [Santé]
+      summary: Vérifier la disponibilité de l’API
+      security: []
+      responses:
+        '200':
+          description: API disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, apiVersion]
+                properties:
+                  status: { type: string, example: ok }
+                  apiVersion: { type: string, example: v1 }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/catalog/days:
+    get:
+      tags: [Catalogue]
+      summary: Lister les jours publiés et leurs checklists
+      security:
+        - bearerAuth: []
+          publishableKey: []
+      responses:
+        '200':
+          description: Catalogue publié
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [days]
+                properties:
+                  days:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CatalogDay'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/users/{externalUserId}/progress:
+    parameters:
+      - $ref: '#/components/parameters/ExternalUserId'
+    get:
+      tags: [Progression]
+      summary: Résumé de progression d’un utilisateur lié
+      security:
+        - bearerAuth: []
+          publishableKey: []
+      responses:
+        '200':
+          description: Résumé de progression
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    required: [externalUserId]
+                    properties:
+                      externalUserId: { type: string }
+                  - $ref: '#/components/schemas/ProgressSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/users/{externalUserId}/progress/{dayNumber}:
+    parameters:
+      - $ref: '#/components/parameters/ExternalUserId'
+      - $ref: '#/components/parameters/DayNumber'
+    get:
+      tags: [Progression]
+      summary: Détail d’un jour pour un utilisateur lié
+      security:
+        - bearerAuth: []
+          publishableKey: []
+      responses:
+        '200':
+          description: Détail du jour
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    required: [externalUserId]
+                    properties:
+                      externalUserId: { type: string }
+                  - $ref: '#/components/schemas/DayProgressDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    put:
+      tags: [Progression]
+      summary: Mettre à jour la progression d’un jour
+      security:
+        - bearerAuth: []
+          publishableKey: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressUpdate'
+      responses:
+        '200':
+          description: État canonique du jour après mise à jour
+          headers:
+            Idempotent-Replayed:
+              schema: { type: string, enum: ['true'] }
+              description: Présent lorsque la réponse provient du cache d’idempotence.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    required: [externalUserId]
+                    properties:
+                      externalUserId: { type: string }
+                  - $ref: '#/components/schemas/DayProgressDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Jour verrouillé ou conflit d’idempotence
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Corps supérieur à 32 Ko
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      tags: [Progression]
+      summary: Retirer la validation d’un jour
+      security:
+        - bearerAuth: []
+          publishableKey: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Jour retiré (completed_at remis à null)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    required: [externalUserId]
+                    properties:
+                      externalUserId: { type: string }
+                  - $ref: '#/components/schemas/DayProgressDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Des jours suivants sont déjà validés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Clé API client `sh180_live_xxxxxxxx_<secret>`.
+    publishableKey:
+      type: apiKey
+      in: header
+      name: apikey
+      description: Clé publishable Supabase du projet, si la passerelle l’exige.
+  parameters:
+    ExternalUserId:
+      name: externalUserId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._:@-]{1,200}$'
+      description: Identifiant de l’utilisateur dans le service externe, lié au compte Shift180.
+    DayNumber:
+      name: dayNumber
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 180
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 200
+        pattern: '^[A-Za-z0-9._:-]+$'
+      description: Clé d’idempotence pour les écritures ; mémorisée 24 heures.
+  responses:
+    Unauthorized:
+      description: Clé API absente, invalide ou révoquée
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Scope manquant ou origine navigateur refusée
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Route, jour ou utilisateur lié introuvable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Entrée invalide ou checklist incomplète
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: Quota client ou IP dépassé
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - unauthorized
+                - forbidden
+                - not_found
+                - method_not_allowed
+                - validation_error
+                - conflict
+                - rate_limited
+                - idempotency_mismatch
+                - payload_too_large
+                - origin_not_allowed
+                - internal_error
+            message: { type: string }
+            details: {}
+    ChecklistItem:
+      type: object
+      required: [position, label, required]
+      properties:
+        position: { type: integer, minimum: 1 }
+        label: { type: string }
+        required: { type: boolean }
+    CatalogDay:
+      type: object
+      required: [dayNumber, monthNumber, title, summary, checklist]
+      properties:
+        dayNumber: { type: integer, minimum: 1, maximum: 180 }
+        monthNumber: { type: integer, minimum: 1, maximum: 6 }
+        title: { type: string }
+        summary: { type: string, nullable: true }
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistItem'
+    ChecklistState:
+      type: object
+      additionalProperties: { type: boolean }
+      example: { '1': true, '2': false }
+    ProgressSummary:
+      type: object
+      required:
+        - totalDays
+        - completedDays
+        - completedCount
+        - currentDay
+        - calendarStreak
+        - completedAtByDay
+        - checklistByDay
+        - updatedAt
+      properties:
+        totalDays: { type: integer }
+        completedDays:
+          type: array
+          items: { type: integer }
+        completedCount: { type: integer }
+        currentDay: { type: integer }
+        calendarStreak: { type: integer }
+        completedAtByDay:
+          type: object
+          additionalProperties: { type: string, format: date-time }
+        checklistByDay:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ChecklistState'
+        updatedAt: { type: string, format: date-time, nullable: true }
+    DayProgressDetail:
+      type: object
+      required: [day, progress]
+      properties:
+        day:
+          type: object
+          required: [dayNumber, monthNumber, title, summary, checklist]
+          properties:
+            dayNumber: { type: integer }
+            monthNumber: { type: integer }
+            title: { type: string }
+            summary: { type: string, nullable: true }
+            checklist:
+              type: array
+              items:
+                $ref: '#/components/schemas/ChecklistItem'
+        progress:
+          type: object
+          required: [completed, completedAt, checklistState, updatedAt]
+          properties:
+            completed: { type: boolean }
+            completedAt: { type: string, format: date-time, nullable: true }
+            checklistState:
+              $ref: '#/components/schemas/ChecklistState'
+            updatedAt: { type: string, format: date-time, nullable: true }
+    ProgressUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        completed: { type: boolean }
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        checklistState:
+          $ref: '#/components/schemas/ChecklistState'
