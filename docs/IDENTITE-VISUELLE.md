@@ -1,38 +1,53 @@
 # Shift180 — identité visuelle
 
-## Nouvelle identité
+Shift180 est un produit **Enflesh**. Son interface applique le design system ENFLESH : monochrome, grille de 8 px, Space Grotesk et Lilex uniquement, composants et mouvements officiels.
 
-La marque repose sur un symbole géométrique en double flèche, décliné en lockups vectoriels et en icône d’application.
+## Marque
 
-1. **Logo principal** — lockup horizontal complet « SHIFT180 » avec le symbole.
-2. **Logo compact** — version resserrée pour les en-têtes et les espaces contraints.
-3. **Symbole seul** — utilisé quand la place est réduite (sidebar repliée).
-4. **Icône d’application** — carré arrondi sombre avec le symbole vert signal.
+- **Logo horizontal** : `public/brand/shift180-identite/shift180-logo-horizontal-dark.svg` sur fond clair, `shift180-logo-horizontal-white.svg` sur `#111111` ou `#222023`. Fichiers officiels copiés sans modification.
+- **Monogramme v3** : `public/brand/shift180-identite/shift180-symbole-v3-dark.svg` et `shift180-symbole-v3-white.svg`.
+- **Coquille** : header pleine largeur de 64 px. Sur bureau, le logo Shift180 occupe la cellule de marque alignée sur la barre latérale ; la barre latérale réduite ne garde que le monogramme, à la même hauteur que le monogramme du logo déployé. Sur mobile, le logo horizontal reste dans le header.
+- **Polarité** : la variante `-dark` se pose sur fond clair, la variante `-white` sur fond sombre. Le choix se fait par fichier, jamais par filtre CSS.
+- **Marque mère** : Enflesh apparaît dans les crédits, la page à propos et l’endossement écrit « Shift180 par Enflesh ».
 
-Chaque déclinaison existe en version **dark** (pour fond clair) et **white** (pour fond sombre).
+## Couleurs et typographies
 
-## Règles
+| Rôle | Valeur |
+| --- | --- |
+| Encre | `#222023` |
+| Noir profond | `#111111` |
+| Blanc | `#FFFFFF` |
+| Gris de construction | `#D6D6D6` |
 
-- Space Grotesk est la typographie de l’ensemble de l’identité.
-- Le pack d’icônes de l’interface est Phosphor Icons (licence MIT).
-- Fond papier : `#F4F1E9` ; surfaces : `#FFFFFF` ; encre : `#171715` ; vert signal : `#C9F05A`.
-- Surfaces douces avec rayons maîtrisés (14 à 28 px), bordures fines et ombres très légères.
-- Le vert sert de signal (action, progression, série), jamais de fond permanent.
-- Le dock mobile est une pilule flottante : entrée active étendue avec son libellé, autres entrées en icônes.
-- Le logo passe automatiquement de la version dark à la version white selon le thème.
+Les neutres fonctionnels et les rôles clair/sombre sont définis dans `public/bibliotheque/06-composants/tokens.css`.
 
-## Fichiers
+- **Space Grotesk** (400, 500, 700) : marque, titres et lecture.
+- **Lilex** (400) : code, éditeur, données et étiquettes techniques.
+- Les polices WOFF2 sont auto-hébergées dans `public/bibliotheque/03-typographie/woff2/`.
 
-Les sources vectorielles sont dans `public/brand/` :
+## Règles d’interface
 
-- `shift180-logo-principal-dark.svg` / `shift180-logo-principal-white.svg`
-- `shift180-logo-compact-dark.svg` / `shift180-logo-compact-white.svg`
-- `shift180-symbole-dark.svg` / `shift180-symbole-white.svg`
-- `shift180-icone-app-dark-green.svg`, `shift180-icone-app-dark.svg`, `shift180-icone-app-white-green.svg`, `shift180-icone-app-white.svg`
+- Aucun dégradé, aucune ombre, aucune lueur ; le relief vient du contraste, de la taille et de la graisse.
+- Focus visible de 2 px avec décalage de 2 px ; cibles tactiles de 44 px minimum.
+- État désactivé : fond transparent, bordure pointillée, libellé et icône conservés.
+- Code inline, blocs et `textarea` d’éditeur en Lilex 14 px explicite.
+- La coquille `.shell` est l’unique conteneur de défilement (`overscroll-behavior: none`) ; le header reste fixe et chaque changement de page repart en haut.
+- Mouvement : tokens ENFLESH (`public/bibliotheque/07-motion/enflesh-motion-transitions.css`), `prefers-reduced-motion` respecté.
+- Icônes d’interface : les 34 icônes officielles servies par `public/bibliotheque/02-icones/interface/enflesh-icones-sprite.svg` et l’adaptateur `src/lib/icons.ts`. Aucune autre famille d’icônes.
 
-Les exports PNG de l’icône d’application sont générés depuis `shift180-icone-app-dark-green.svg` :
+## Icônes de l’application
 
-- `public/icon-192.png` et `public/icon-512.png`
-- `public/apple-touch-icon.png`
-- `public/favicon-32.png` et `public/favicon-16.png`
-- `public/shift180-logo.png` (compatibilité, 512 × 512)
+Les icônes système sont dérivées du monogramme officiel Shift180 v3 :
+
+| Fichier | Usage |
+| --- | --- |
+| `public/brand/shift180-app/shift180-app-icon.svg` | Icône d’application : monogramme encre sur carré blanc arrondi, environ 55 % de la hauteur. |
+| `public/brand/shift180-app/shift180-app-icon-ios.svg` | Icône iOS : carré blanc opaque avec le monogramme. |
+| `public/brand/shift180-app/shift180-favicon-dark.svg` | Favicon transparent encre pour thème clair. |
+| `public/brand/shift180-app/shift180-favicon-white.svg` | Favicon transparent blanc pour thème sombre. |
+| `public/icon-192.png`, `public/icon-512.png` | Icônes PWA générées depuis l’icône d’application. |
+| `public/apple-touch-icon.png` | Icône iOS 180 px. |
+| `public/favicon-16.png`, `public/favicon-32.png` | Favicons PNG générés depuis le favicon encre. |
+| `public/shift180-app-icon.svg` | Copie vectorielle de l’icône d’application. |
+
+Le manifeste PWA est défini dans `vite.config.ts` et généré dans `dist/site.webmanifest`. Le service worker et ses versions de cache sont dans `public/sw.js`.
