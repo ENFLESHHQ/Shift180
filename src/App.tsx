@@ -9,6 +9,17 @@ import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove,
 import { buildProgressGraph, localDateStamp } from './lib/progressGraph'
 import lessonVideoCatalog from './lib/lessonVideos.json'
 
+function getAppScrollTop(): number {
+  const shell = document.querySelector<HTMLElement>('.shell')
+  return shell ? shell.scrollTop : window.scrollY
+}
+
+function scrollAppTo(top: number): void {
+  const shell = document.querySelector<HTMLElement>('.shell')
+  if (shell) shell.scrollTop = top
+  else window.scrollTo(0, top)
+}
+
 type View = 'landing' | 'home' | 'lesson' | 'progress' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
 type AuthMode = 'login' | 'signup'
 type GlossaryTerm = { term: string; definition: string }
@@ -183,6 +194,7 @@ function formatBytes(bytes: number): string {
 export default function App() {
   const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','progress','settings','profile','auth','credits','report','downloads'].includes(saved) ? saved as View : 'landing' })
   const popNavigation = useRef(false)
+  const lastNavigation = useRef<string | null>(null)
   const [creditsFrom, setCreditsFrom] = useState<View>(() => {
     const saved = localGet('credits-from', null)
     return saved && ['landing','home','lesson','progress','settings','profile','auth','report','downloads'].includes(saved) ? saved as View : 'landing'
@@ -336,7 +348,7 @@ export default function App() {
   // Preserve the current screen and reading/editor position across automatic PWA updates.
   useEffect(() => {
     const savePosition = () => {
-      sessionSet('scroll-y', String(window.scrollY), user?.id ?? null)
+      sessionSet('scroll-y', String(getAppScrollTop()), user?.id ?? null)
       sessionSet('resume-state', '1', user?.id ?? null)
       const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
       if (editor) {
@@ -387,7 +399,7 @@ export default function App() {
     if (view === 'lesson' && !lessonData) return
     requestAnimationFrame(() => {
       const y = Number(sessionGet('scroll-y', user?.id ?? null))
-      if (Number.isFinite(y)) window.scrollTo(0, y)
+      if (Number.isFinite(y)) scrollAppTo(y)
       const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
       if (editor) {
         const start = Number(sessionGet('editor-selection-start', user?.id ?? null))
@@ -397,6 +409,16 @@ export default function App() {
       sessionRemove('resume-state', user?.id ?? null)
     })
   }, [view, lessonData, user?.id])
+  // Chaque changement de page ou de jour repart en haut de l'écran.
+  useEffect(() => {
+    const key = `${view}:${day}`
+    if (lastNavigation.current === null) { lastNavigation.current = key; return }
+    if (lastNavigation.current === key) return
+    lastNavigation.current = key
+    if (sessionGet('resume-state', user?.id ?? null) === '1') return
+    scrollAppTo(0)
+    requestAnimationFrame(() => scrollAppTo(0))
+  }, [view, day, user?.id])
   useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
 
   // Capture des messages console.log/console.error/console.warn envoyés depuis l'iframe IDE
