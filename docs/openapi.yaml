@@ -16,6 +16,7 @@ tags:
   - name: Santé
   - name: Catalogue
   - name: Progression
+  - name: Liaison
 paths:
   /v1/health:
     get:
@@ -210,6 +211,101 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /v1/progress/batch:
+    post:
+      tags: [Progression]
+      summary: Résumés de progression groupés (1 à 50 utilisateurs)
+      security:
+        - bearerAuth: []
+          publishableKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+      responses:
+        '200':
+          description: Résumés par utilisateur, dans l'ordre demandé
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BatchProgressItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/links:
+    post:
+      tags: [Liaison]
+      summary: Échanger un code temporaire contre un lien utilisateur
+      security:
+        - bearerAuth: []
+          publishableKey: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkRequest'
+      responses:
+        '200':
+          description: Compte lié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Conflit d'idempotence
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/links/{externalUserId}:
+    delete:
+      tags: [Liaison]
+      summary: Supprimer le lien d'un utilisateur externe
+      security:
+        - bearerAuth: []
+          publishableKey: []
+      parameters:
+        - $ref: '#/components/parameters/ExternalUserId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Lien supprimé (idempotent)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnlinkResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     bearerAuth:
@@ -391,3 +487,62 @@ components:
           nullable: true
         checklistState:
           $ref: '#/components/schemas/ChecklistState'
+    BatchRequest:
+      type: object
+      required: [externalUserIds]
+      additionalProperties: false
+      properties:
+        externalUserIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9._:@-]{1,200}$'
+    BatchProgressItem:
+      type: object
+      required: [externalUserId, linked]
+      properties:
+        externalUserId: { type: string }
+        linked: { type: boolean }
+        totalDays: { type: integer }
+        completedDays:
+          type: array
+          items: { type: integer }
+        completedCount: { type: integer }
+        currentDay: { type: integer }
+        calendarStreak: { type: integer }
+        completedAtByDay:
+          type: object
+          additionalProperties: { type: string, format: date-time }
+        checklistByDay:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ChecklistState'
+        updatedAt: { type: string, format: date-time, nullable: true }
+    LinkRequest:
+      type: object
+      required: [externalUserId, code]
+      additionalProperties: false
+      properties:
+        externalUserId:
+          type: string
+          pattern: '^[A-Za-z0-9._:@-]{1,200}$'
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          description: Code temporaire affiché dans Shift180 (Paramètres → Connexions).
+    LinkResult:
+      type: object
+      required: [linked, externalUserId, linkedAt]
+      properties:
+        linked: { type: boolean, enum: [true] }
+        externalUserId: { type: string }
+        linkedAt: { type: string, format: date-time }
+    UnlinkResult:
+      type: object
+      required: [unlinked, externalUserId]
+      properties:
+        unlinked: { type: boolean, enum: [true] }
+        externalUserId: { type: string }

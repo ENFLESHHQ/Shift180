@@ -7,12 +7,15 @@ import {
   isValidExternalUserId,
   isValidIdempotencyKey,
   missingRequiredChecklistPositions,
+  normalizeLinkCode,
   parseApiKey,
   parseBearerToken,
   parseDayNumber,
   sha256Hex,
   stableStringify,
+  validateBatchPayload,
   validateChecklistState,
+  validateLinkPayload,
   validateProgressPayload,
 } from '../../supabase/functions/_shared/api-core'
 
@@ -89,6 +92,30 @@ describe('validation des entrées', () => {
     ]
     expect(missingRequiredChecklistPositions(items, { '1': true })).toEqual([3])
     expect(missingRequiredChecklistPositions(items, { '1': true, '3': true })).toEqual([])
+  })
+
+  it('normalise et valide un code de liaison', () => {
+    expect(normalizeLinkCode(' ab2-cd3 ')).toBe('AB2CD3')
+    expect(normalizeLinkCode('AB2CD')).toBeNull()
+    expect(normalizeLinkCode('AB2CD0')).toBeNull()
+    expect(validateLinkPayload({ externalUserId: 'lms-user-42', code: 'ab2-cd3' })).toEqual({
+      ok: true,
+      value: { externalUserId: 'lms-user-42', code: 'AB2CD3' },
+    })
+    expect(validateLinkPayload({ externalUserId: 'lms-user-42' }).ok).toBe(false)
+    expect(validateLinkPayload({ externalUserId: 'bad/id', code: 'AB2CD3' }).ok).toBe(false)
+    expect(validateLinkPayload({ externalUserId: 'lms-user-42', code: 'AB2CD3', extra: true }).ok).toBe(false)
+  })
+
+  it('valide une demande de progression groupée', () => {
+    expect(validateBatchPayload({ externalUserIds: ['user-1', 'user-2', 'user-1'] })).toEqual({
+      ok: true,
+      value: { externalUserIds: ['user-1', 'user-2'] },
+    })
+    expect(validateBatchPayload({ externalUserIds: [] }).ok).toBe(false)
+    expect(validateBatchPayload({ externalUserIds: ['bad/id'] }).ok).toBe(false)
+    expect(validateBatchPayload({ externalUserIds: Array.from({ length: 51 }, (_, i) => `user-${i}`) }).ok).toBe(false)
+    expect(validateBatchPayload({ externalUserIds: ['user-1'], other: true }).ok).toBe(false)
   })
 })
 

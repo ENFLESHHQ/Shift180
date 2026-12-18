@@ -77,7 +77,7 @@ Le mode hors ligne se choisit d’abord. Le passage au compte se fait ensuite, s
 | **Hors ligne** | Cache IndexedDB des leçons, file d’attente de synchronisation, téléchargement anticipé des journées, éviction LRU quand le stockage approche de sa limite. |
 | **PWA** | Installation depuis les navigateurs compatibles via l’invite native, tutoriel adapté sur iOS, Safari et Firefox, service worker à mise à jour automatique. |
 | **Signalements** | Formulaire interne avec capture d’écran facultative, envoyé par e-mail via une Edge Function Supabase. Aucun signalement n’est stocké. |
-| **API** | API REST `/v1` pour les services externes (LMS, tableaux de bord) : catalogue publié et progression par utilisateur lié, clés API hachées avec scopes, idempotence, quotas et journal d’audit. Voir [`docs/API.md`](docs/API.md). |
+| **API** | API REST `/v1` pour les services externes (LMS, réseaux sociaux, tableaux de bord) : catalogue publié, progression par utilisateur lié, résumés groupés, liaison autonome par code temporaire dans **Paramètres → Connexions**, webhooks signés `progress.completed`, clés API hachées avec scopes, idempotence, quotas et journal d’audit. Voir [`docs/API.md`](docs/API.md). |
 
 L’interface est en français. Les textes, messages d’erreur et états d’authentification sont centralisés dans [`src/App.tsx`](src/App.tsx).
 

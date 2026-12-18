@@ -1,6 +1,6 @@
 // Fonctions pures de l'API Shift180 — testables hors Edge Runtime.
 
-export const API_SCOPES = ['content:read', 'progress:read', 'progress:write'] as const
+export const API_SCOPES = ['content:read', 'progress:read', 'progress:write', 'links:write'] as const
 export type ApiScope = (typeof API_SCOPES)[number]
 
 export type ApiErrorCode =
@@ -70,7 +70,17 @@ export type ProgressSummary = {
 const API_KEY_PATTERN = /^(sh180_live_[a-f0-9]{8})_([a-f0-9]{48})$/
 const EXTERNAL_USER_ID_PATTERN = /^[A-Za-z0-9._:@-]{1,200}$/
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,200}$/
+const LINK_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000
+
+export type LinkPayload = {
+  externalUserId: string
+  code: string
+}
+
+export type BatchPayload = {
+  externalUserIds: string[]
+}
 
 export function parseApiKey(raw: string | null | undefined): { prefix: string; key: string } | null {
   const value = (raw ?? '').trim()
@@ -162,6 +172,51 @@ export function validateProgressPayload(body: unknown): { ok: true; value: Progr
     payload.checklistState = checklist.value
   }
   return { ok: true, value: payload }
+}
+
+export function normalizeLinkCode(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null
+  const normalized = raw.trim().toUpperCase().replace(/[\s-]/g, '')
+  return LINK_CODE_PATTERN.test(normalized) ? normalized : null
+}
+
+export function validateLinkPayload(body: unknown): { ok: true; value: LinkPayload } | { ok: false; error: string } {
+  if (!isPlainObject(body)) return { ok: false, error: 'Le corps de la requête doit être un objet JSON.' }
+  const allowed = new Set(['externalUserId', 'code'])
+  const unknownKeys = Object.keys(body).filter(key => !allowed.has(key))
+  if (unknownKeys.length) return { ok: false, error: `Champ(s) non reconnu(s) : ${unknownKeys.join(', ')}.` }
+  if (typeof body.externalUserId !== 'string' || !isValidExternalUserId(body.externalUserId.trim())) {
+    return { ok: false, error: 'externalUserId invalide (1 à 200 caractères : lettres, chiffres, . _ : @ -).' }
+  }
+  const code = normalizeLinkCode(typeof body.code === 'string' ? body.code : null)
+  if (!code) return { ok: false, error: 'Code de liaison invalide (6 caractères).' }
+  return { ok: true, value: { externalUserId: body.externalUserId.trim(), code } }
+}
+
+export function validateBatchPayload(body: unknown): { ok: true; value: BatchPayload } | { ok: false; error: string } {
+  if (!isPlainObject(body)) return { ok: false, error: 'Le corps de la requête doit être un objet JSON.' }
+  const allowed = new Set(['externalUserIds'])
+  const unknownKeys = Object.keys(body).filter(key => !allowed.has(key))
+  if (unknownKeys.length) return { ok: false, error: `Champ(s) non reconnu(s) : ${unknownKeys.join(', ')}.` }
+  if (!Array.isArray(body.externalUserIds) || body.externalUserIds.length === 0) {
+    return { ok: false, error: 'externalUserIds doit être un tableau non vide (50 identifiants maximum).' }
+  }
+  if (body.externalUserIds.length > 50) {
+    return { ok: false, error: 'externalUserIds est limité à 50 identifiants par requête.' }
+  }
+  const seen = new Set<string>()
+  const externalUserIds: string[] = []
+  for (const raw of body.externalUserIds) {
+    if (typeof raw !== 'string' || !isValidExternalUserId(raw.trim())) {
+      return { ok: false, error: 'Chaque identifiant de externalUserIds doit contenir 1 à 200 caractères valides.' }
+    }
+    const value = raw.trim()
+    if (!seen.has(value)) {
+      seen.add(value)
+      externalUserIds.push(value)
+    }
+  }
+  return { ok: true, value: { externalUserIds } }
 }
 
 export function sanitizeStoredChecklistState(value: unknown): ChecklistState {
