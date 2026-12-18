@@ -28,12 +28,15 @@ Les neutres fonctionnels et les rôles clair/sombre sont définis dans `public/b
 ## Règles d’interface
 
 - Aucun dégradé, aucune ombre, aucune lueur ; le relief vient du contraste, de la taille et de la graisse.
+- Surfaces : canvas de page en `--ef-surface-raised` (clair) ou `--ef-bg` (sombre) ; en-tête, barre latérale, dock et pied en `--ef-bg-secondary` ; cartes et panneaux en `--ef-surface` ; zones en retrait en `--ef-surface-raised`.
+- Boutons : bordure uniforme de 2 px, hauteurs 44/48 px, paddings horizontaux 16/24 px ; boutons principaux en pleine largeur sur mobile.
+- Aucun kicker au-dessus d'un titre `h1` : le contexte se place sous le titre en texte secondaire.
 - Focus visible de 2 px avec décalage de 2 px ; cibles tactiles de 44 px minimum.
 - État désactivé : fond transparent, bordure pointillée, libellé et icône conservés.
 - Code inline, blocs et `textarea` d’éditeur en Lilex 14 px explicite.
 - La coquille `.shell` est l’unique conteneur de défilement (`overscroll-behavior: none`) ; le header reste fixe et chaque changement de page repart en haut.
 - Mouvement : tokens ENFLESH (`public/bibliotheque/07-motion/enflesh-motion-transitions.css`), `prefers-reduced-motion` respecté.
-- Icônes d’interface : les 34 icônes officielles servies par `public/bibliotheque/02-icones/interface/enflesh-icones-sprite.svg` et l’adaptateur `src/lib/icons.ts`. Aucune autre famille d’icônes.
+- Icônes d’interface : les 45 icônes officielles de la bibliothèque ENFLESH servies par `public/bibliotheque/02-icones/interface/enflesh-icones-sprite.svg` et l’adaptateur `src/lib/icons.ts`. Aucune autre famille d’icônes.
 
 ## Icônes de l’application
 
