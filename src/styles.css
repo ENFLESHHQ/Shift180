@@ -5,7 +5,8 @@
 :root { color-scheme: light dark; }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+#root { height: 100%; }
 body {
   background: var(--ef-bg);
   color: var(--ef-text);
@@ -39,7 +40,13 @@ h1, h2, h3, h4, p { margin: 0; }
   --ef-disabled: #B8B8B8;
   --ef-overlay: rgba(17, 17, 17, .6);
   --ef-focus-ring: #222023;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
   padding: 0 24px 96px;
   background: var(--ef-bg);
   color: var(--ef-text);
@@ -434,7 +441,7 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 .console { border-top: 1px solid var(--ef-border); padding: 16px; min-height: 96px; }
 .console small { font-family: var(--ef-font-mono); font-size: var(--ef-fs-label); letter-spacing: .06em; color: var(--ef-text-secondary); }
 .console p { font-family: var(--ef-font-mono); font-size: 14px; margin-top: 8px; color: var(--ef-text-secondary); }
-body:has(.lesson.preview-fullscreen) { overflow: hidden; }
+.shell:has(.lesson.preview-fullscreen) { overflow: hidden; }
 .lesson.preview-fullscreen { animation: none; transform: none; }
 .preview-fullscreen .preview { position: fixed; inset: 0; z-index: 40; width: 100vw; height: 100vh; border: 0; background: var(--ef-bg); min-height: 0; padding: 24px; }
 .preview-fullscreen .preview-body { padding: 24px; }

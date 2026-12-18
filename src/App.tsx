@@ -9,11 +9,26 @@ import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove,
 import { buildProgressGraph, localDateStamp } from './lib/progressGraph'
 import lessonVideoCatalog from './lib/lessonVideos.json'
 
+function getAppScrollTop(): number {
+  const shell = document.querySelector<HTMLElement>('.shell')
+  return shell ? shell.scrollTop : window.scrollY
+}
+
+function scrollAppTo(top: number): void {
+  const shell = document.querySelector<HTMLElement>('.shell')
+  if (shell) shell.scrollTop = top
+  else window.scrollTo(0, top)
+}
+
 type View = 'landing' | 'home' | 'lesson' | 'progress' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
 type AuthMode = 'login' | 'signup'
 type GlossaryTerm = { term: string; definition: string }
 type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items?: string[]; term?: string; definition?: string }
 type LessonVideo = { channel: 'g' | 'v'; title: string; videoId: string }
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
+declare global {
+  interface Window { __shift180InstallPrompt?: InstallPromptEvent | null }
+}
 const monthDescriptions = [
   'Découvrir le web, HTML, CSS, le responsive et les bases de Git.',
   'Approfondir JavaScript : fonctions, données, asynchrone et DOM.',
@@ -183,6 +198,7 @@ function formatBytes(bytes: number): string {
 export default function App() {
   const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','progress','settings','profile','auth','credits','report','downloads'].includes(saved) ? saved as View : 'landing' })
   const popNavigation = useRef(false)
+  const lastNavigation = useRef<string | null>(null)
   const [creditsFrom, setCreditsFrom] = useState<View>(() => {
     const saved = localGet('credits-from', null)
     return saved && ['landing','home','lesson','progress','settings','profile','auth','report','downloads'].includes(saved) ? saved as View : 'landing'
@@ -336,7 +352,7 @@ export default function App() {
   // Preserve the current screen and reading/editor position across automatic PWA updates.
   useEffect(() => {
     const savePosition = () => {
-      sessionSet('scroll-y', String(window.scrollY), user?.id ?? null)
+      sessionSet('scroll-y', String(getAppScrollTop()), user?.id ?? null)
       sessionSet('resume-state', '1', user?.id ?? null)
       const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
       if (editor) {
@@ -387,7 +403,7 @@ export default function App() {
     if (view === 'lesson' && !lessonData) return
     requestAnimationFrame(() => {
       const y = Number(sessionGet('scroll-y', user?.id ?? null))
-      if (Number.isFinite(y)) window.scrollTo(0, y)
+      if (Number.isFinite(y)) scrollAppTo(y)
       const editor = document.querySelector<HTMLTextAreaElement>('.editor textarea')
       if (editor) {
         const start = Number(sessionGet('editor-selection-start', user?.id ?? null))
@@ -397,6 +413,16 @@ export default function App() {
       sessionRemove('resume-state', user?.id ?? null)
     })
   }, [view, lessonData, user?.id])
+  // Chaque changement de page ou de jour repart en haut de l'écran.
+  useEffect(() => {
+    const key = `${view}:${day}`
+    if (lastNavigation.current === null) { lastNavigation.current = key; return }
+    if (lastNavigation.current === key) return
+    lastNavigation.current = key
+    if (sessionGet('resume-state', user?.id ?? null) === '1') return
+    scrollAppTo(0)
+    requestAnimationFrame(() => scrollAppTo(0))
+  }, [view, day, user?.id])
   useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
 
   // Capture des messages console.log/console.error/console.warn envoyés depuis l'iframe IDE
@@ -1056,7 +1082,6 @@ ${code}
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   // --- Installation PWA (bouton dans Paramètres + popup tutoriel iOS) ---
-  type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
   const [deferredPrompt, setDeferredPrompt] = useState<InstallPromptEvent | null>(null)
   const [installState, setInstallState] = useState<'available' | 'installed' | 'unsupported'>('unsupported')
   const [showInstallTuto, setShowInstallTuto] = useState(false)
@@ -1081,29 +1106,52 @@ ${code}
     const standalone = 'standalone' in navigator ? (navigator as any).standalone === true : false
     const mqStandalone = window.matchMedia('(display-mode: standalone)').matches
     if (standalone || mqStandalone) { setInstallState('installed'); return }
+    const adoptPrompt = () => {
+      const promptEvent = window.__shift180InstallPrompt
+      if (promptEvent) { setDeferredPrompt(promptEvent); setInstallState('available') }
+    }
     const onBeforeInstall = (e: Event) => {
       e.preventDefault()
-      setDeferredPrompt(e as InstallPromptEvent)
+      const promptEvent = e as InstallPromptEvent
+      window.__shift180InstallPrompt = promptEvent
+      setDeferredPrompt(promptEvent)
       setInstallState('available')
     }
-    const onInstalled = () => { setInstallState('installed'); setDeferredPrompt(null) }
+    const onInstalled = () => {
+      setInstallState('installed')
+      setDeferredPrompt(null)
+      window.__shift180InstallPrompt = null
+    }
+    adoptPrompt()
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('shift180-installprompt', adoptPrompt)
     window.addEventListener('appinstalled', onInstalled)
+    window.addEventListener('shift180-appinstalled', onInstalled)
     // Sur iOS / iPadOS, beforeinstallprompt n'existe jamais : l'install reste possible via le guide.
     if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) setInstallState('available')
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('shift180-installprompt', adoptPrompt)
       window.removeEventListener('appinstalled', onInstalled)
+      window.removeEventListener('shift180-appinstalled', onInstalled)
     }
   }, [])
   const runInstall = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt()
-      const choice = await deferredPrompt.userChoice
-      if (choice.outcome === 'accepted') { setInstallState('installed'); setDeferredPrompt(null) }
+    const promptEvent = deferredPrompt ?? window.__shift180InstallPrompt ?? null
+    if (promptEvent) {
+      try {
+        await promptEvent.prompt()
+        const choice = await promptEvent.userChoice
+        if (choice.outcome === 'accepted') setInstallState('installed')
+      } catch {
+        // L'invite native a expiré ou n'est plus utilisable : on guide l'utilisateur.
+        setShowInstallTuto(true)
+      }
+      setDeferredPrompt(null)
+      window.__shift180InstallPrompt = null
       return
     }
-    // Android/Chrome sans événement, ou toute autre plateforme : on tente le dialog natif ; sinon on ouvre le tuto.
+    // iOS / iPadOS, Safari, Firefox ou navigateur sans invite native : guide adapté à la plateforme.
     setShowInstallTuto(true)
   }
   const installRowLabel = language === 'fr' ? 'Installer l’application' : 'Install the app'

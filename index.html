@@ -7,15 +7,31 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="description" content="Shift180 par Enflesh — Un jour / Une leçon / Un aimant." />
-  <link rel="manifest" href="/site.webmanifest?v=20261217-1" />
-  <link rel="icon" type="image/svg+xml" href="/bibliotheque/02-icones/favicon/enflesh-favicon-positif.svg" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/bibliotheque/02-icones/favicon/enflesh-favicon-positif-32.png" />
-  <link rel="icon" type="image/png" sizes="16x16" href="/bibliotheque/02-icones/favicon/enflesh-favicon-positif-16.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/bibliotheque/02-icones/application/enflesh-icone-ios-positif-180.png" />
+  <link rel="manifest" href="/site.webmanifest?v=20261218-1" />
+  <link rel="icon" type="image/svg+xml" href="/brand/shift180-app/shift180-favicon-dark.svg" media="(prefers-color-scheme: light)" />
+  <link rel="icon" type="image/svg+xml" href="/brand/shift180-app/shift180-favicon-white.svg" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261218-1" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=20261218-1" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261218-1" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261218-1" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261218-1" />
   <link rel="stylesheet" href="/bibliotheque/06-composants/tokens.css" />
   <link rel="stylesheet" href="/bibliotheque/06-composants/enflesh-components.css" />
   <link rel="stylesheet" href="/bibliotheque/07-motion/enflesh-motion-transitions.css" />
   <title>Shift180 par Enflesh</title>
+  <script>
+  // Capture l'invite d'installation native avant le chargement de l'application.
+  window.__shift180InstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    window.__shift180InstallPrompt = event;
+    window.dispatchEvent(new Event('shift180-installprompt'));
+  });
+  window.addEventListener('appinstalled', function () {
+    window.__shift180InstallPrompt = null;
+    window.dispatchEvent(new Event('shift180-appinstalled'));
+  });
+  </script>
 </head>
 <body>
   <div id="root"></div>
