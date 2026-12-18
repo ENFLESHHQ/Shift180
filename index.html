@@ -19,6 +19,19 @@
   <link rel="stylesheet" href="/bibliotheque/06-composants/enflesh-components.css" />
   <link rel="stylesheet" href="/bibliotheque/07-motion/enflesh-motion-transitions.css" />
   <title>Shift180 par Enflesh</title>
+  <script>
+  // Capture l'invite d'installation native avant le chargement de l'application.
+  window.__shift180InstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    window.__shift180InstallPrompt = event;
+    window.dispatchEvent(new Event('shift180-installprompt'));
+  });
+  window.addEventListener('appinstalled', function () {
+    window.__shift180InstallPrompt = null;
+    window.dispatchEvent(new Event('shift180-appinstalled'));
+  });
+  </script>
 </head>
 <body>
   <div id="root"></div>

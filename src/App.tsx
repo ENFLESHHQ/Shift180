@@ -25,6 +25,10 @@ type AuthMode = 'login' | 'signup'
 type GlossaryTerm = { term: string; definition: string }
 type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items?: string[]; term?: string; definition?: string }
 type LessonVideo = { channel: 'g' | 'v'; title: string; videoId: string }
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
+declare global {
+  interface Window { __shift180InstallPrompt?: InstallPromptEvent | null }
+}
 const monthDescriptions = [
   'Découvrir le web, HTML, CSS, le responsive et les bases de Git.',
   'Approfondir JavaScript : fonctions, données, asynchrone et DOM.',
@@ -1078,7 +1082,6 @@ ${code}
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   // --- Installation PWA (bouton dans Paramètres + popup tutoriel iOS) ---
-  type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
   const [deferredPrompt, setDeferredPrompt] = useState<InstallPromptEvent | null>(null)
   const [installState, setInstallState] = useState<'available' | 'installed' | 'unsupported'>('unsupported')
   const [showInstallTuto, setShowInstallTuto] = useState(false)
@@ -1103,29 +1106,52 @@ ${code}
     const standalone = 'standalone' in navigator ? (navigator as any).standalone === true : false
     const mqStandalone = window.matchMedia('(display-mode: standalone)').matches
     if (standalone || mqStandalone) { setInstallState('installed'); return }
+    const adoptPrompt = () => {
+      const promptEvent = window.__shift180InstallPrompt
+      if (promptEvent) { setDeferredPrompt(promptEvent); setInstallState('available') }
+    }
     const onBeforeInstall = (e: Event) => {
       e.preventDefault()
-      setDeferredPrompt(e as InstallPromptEvent)
+      const promptEvent = e as InstallPromptEvent
+      window.__shift180InstallPrompt = promptEvent
+      setDeferredPrompt(promptEvent)
       setInstallState('available')
     }
-    const onInstalled = () => { setInstallState('installed'); setDeferredPrompt(null) }
+    const onInstalled = () => {
+      setInstallState('installed')
+      setDeferredPrompt(null)
+      window.__shift180InstallPrompt = null
+    }
+    adoptPrompt()
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('shift180-installprompt', adoptPrompt)
     window.addEventListener('appinstalled', onInstalled)
+    window.addEventListener('shift180-appinstalled', onInstalled)
     // Sur iOS / iPadOS, beforeinstallprompt n'existe jamais : l'install reste possible via le guide.
     if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) setInstallState('available')
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('shift180-installprompt', adoptPrompt)
       window.removeEventListener('appinstalled', onInstalled)
+      window.removeEventListener('shift180-appinstalled', onInstalled)
     }
   }, [])
   const runInstall = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt()
-      const choice = await deferredPrompt.userChoice
-      if (choice.outcome === 'accepted') { setInstallState('installed'); setDeferredPrompt(null) }
+    const promptEvent = deferredPrompt ?? window.__shift180InstallPrompt ?? null
+    if (promptEvent) {
+      try {
+        await promptEvent.prompt()
+        const choice = await promptEvent.userChoice
+        if (choice.outcome === 'accepted') setInstallState('installed')
+      } catch {
+        // L'invite native a expiré ou n'est plus utilisable : on guide l'utilisateur.
+        setShowInstallTuto(true)
+      }
+      setDeferredPrompt(null)
+      window.__shift180InstallPrompt = null
       return
     }
-    // Android/Chrome sans événement, ou toute autre plateforme : on tente le dialog natif ; sinon on ouvre le tuto.
+    // iOS / iPadOS, Safari, Firefox ou navigateur sans invite native : guide adapté à la plateforme.
     setShowInstallTuto(true)
   }
   const installRowLabel = language === 'fr' ? 'Installer l’application' : 'Install the app'
