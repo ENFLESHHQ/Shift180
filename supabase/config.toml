@@ -4,3 +4,9 @@
 # for signed-out visitors.
 [functions.send-report]
 verify_jwt = false
+
+# API serveur à serveur : l'authentification est assurée par les clés API
+# applicatives (clients hachés dans api_clients), pas par un JWT Supabase.
+# Ne pas activer verify_jwt : les backends externes n'ont pas de session.
+[functions.api]
+verify_jwt = false
