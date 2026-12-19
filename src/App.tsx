@@ -241,6 +241,7 @@ export default function App() {
   const [downloadingDays, setDownloadingDays] = useState<Set<number>>(new Set())
   const [settingsCategory, setSettingsCategory] = useState<'general' | 'appearance' | 'connections' | 'about'>('general')
   const [apiLinkCode, setApiLinkCode] = useState<{ code: string; expiresAt: number } | null>(null)
+  const [enfleshLinkTicket, setEnfleshLinkTicket] = useState<{ code: string; expiresAt: number } | null>(null)
   const [apiLinks, setApiLinks] = useState<{ client_id: string; label: string; key_prefix: string; external_user_id: string; linked_at: string }[]>([])
   const [connectionsBusy, setConnectionsBusy] = useState(false)
   const [connectionsMessage, setConnectionsMessage] = useState('')
@@ -909,6 +910,27 @@ ${code}
     if (!error && data) setApiLinks(data)
   }
 
+  async function createEnfleshLinkTicket() {
+    if (!supabase || !user) { setConnectionsMessage('Connecte-toi à un compte Shift180 pour générer un code.'); return }
+    setConnectionsBusy(true)
+    setConnectionsMessage('')
+    try {
+      const { data, error } = await supabase.functions.invoke('enflesh-summary', { body: { action: 'create_link_ticket' } })
+      const payload = data as { ok?: boolean; data?: { ticket?: string; expiresAt?: string }; error?: { message?: string } } | null
+      if (error || !payload?.ok || !payload.data?.ticket) {
+        setConnectionsMessage(payload?.error?.message || 'Impossible de générer un code Enflesh pour le moment. Réessaie.')
+      } else {
+        const expiresAt = payload.data.expiresAt ? Date.parse(payload.data.expiresAt) : Date.now() + 15 * 60 * 1000
+        setEnfleshLinkTicket({ code: payload.data.ticket, expiresAt })
+        setApiLinkCode(null)
+      }
+    } catch {
+      setConnectionsMessage('Impossible de générer un code Enflesh pour le moment. Réessaie.')
+    } finally {
+      setConnectionsBusy(false)
+    }
+  }
+
   async function createApiLinkCode() {
     if (!supabase || !user) { setConnectionsMessage('Connecte-toi à un compte Shift180 pour générer un code.'); return }
     setConnectionsBusy(true)
@@ -918,6 +940,7 @@ ${code}
       setConnectionsMessage('Impossible de générer un code pour le moment. Réessaie.')
     } else {
       setApiLinkCode({ code: data, expiresAt: Date.now() + 10 * 60 * 1000 })
+      setEnfleshLinkTicket(null)
     }
     setConnectionsBusy(false)
   }
@@ -1345,12 +1368,6 @@ ${code}
   const SettingsConnections = () => (
     <div className="settings-section">
       <h2>Connexions</h2>
-      <div className="setting-row">
-        <div>
-          <strong>Applications tierces</strong>
-          <p>Connecte ton compte Shift180 à une application partenaire avec un code temporaire à usage unique.</p>
-        </div>
-      </div>
       {!user ? (
         <div className="setting-row">
           <div><strong>Connexion requise</strong><p>Connecte-toi à un compte Shift180 pour générer un code de liaison.</p></div>
@@ -1359,16 +1376,37 @@ ${code}
       ) : (
         <>
           <div className="setting-row">
-            <div><strong>Code de liaison</strong><p>Génère un code valable 10 minutes, puis saisis-le dans l’application à connecter.</p></div>
+            <div>
+              <strong>Enflesh Account</strong>
+              <p>Relie ton compte Shift180 à ton compte Enflesh central pour retrouver ta progression dans les applications Enflesh. Génère un code à usage unique valable 15 minutes, puis saisis-le dans Enflesh Account, rubrique « Lier mon compte Shift180 ».</p>
+            </div>
             <div className="switch">
-              <button className="primary" onClick={() => void createApiLinkCode()} disabled={connectionsBusy}>
+              <button className="primary" onClick={() => void createEnfleshLinkTicket()} disabled={connectionsBusy}>
+                {connectionsBusy ? 'GÉNÉRATION…' : enfleshLinkTicket ? 'NOUVEAU CODE' : 'GÉNÉRER UN CODE'}
+              </button>
+            </div>
+          </div>
+          {enfleshLinkTicket && (
+            <div className="link-code-panel">
+              <small>Code Enflesh Account · valable 15 minutes</small>
+              <strong className="link-code-value link-code-value--ticket">{enfleshLinkTicket.code}</strong>
+              <p>Copie ce code et saisis-le dans Enflesh Account, rubrique « Lier mon compte Shift180 ». Il ne peut être utilisé qu’une seule fois.</p>
+            </div>
+          )}
+          <div className="setting-row">
+            <div>
+              <strong>Applications tierces (API Shift180)</strong>
+              <p>Pour une application qui utilise encore une clé API Shift180 : génère un code à 6 caractères valable 10 minutes.</p>
+            </div>
+            <div className="switch">
+              <button onClick={() => void createApiLinkCode()} disabled={connectionsBusy}>
                 {connectionsBusy ? 'GÉNÉRATION…' : apiLinkCode ? 'NOUVEAU CODE' : 'GÉNÉRER UN CODE'}
               </button>
             </div>
           </div>
           {apiLinkCode && (
             <div className="link-code-panel">
-              <small>Code de liaison · valable 10 minutes</small>
+              <small>Code API Shift180 · valable 10 minutes</small>
               <strong className="link-code-value">{apiLinkCode.code}</strong>
               <p>Saisis ce code dans l’application tierce. Il ne peut être utilisé qu’une seule fois.</p>
             </div>

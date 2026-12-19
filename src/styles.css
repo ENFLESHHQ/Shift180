@@ -511,6 +511,7 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 .link-code-panel { display: grid; gap: 8px; justify-items: start; margin: 8px 0 16px; padding: 24px; border: 1px solid var(--ef-border-strong); background: var(--ef-surface-raised); }
 .link-code-panel small { font-family: var(--ef-font-mono); font-size: var(--ef-fs-label); letter-spacing: .06em; text-transform: uppercase; color: var(--ef-text-secondary); }
 .link-code-value { font-family: var(--ef-font-mono); font-size: 40px; line-height: 1.1; letter-spacing: .18em; }
+.link-code-value--ticket { font-size: 20px; line-height: 1.4; letter-spacing: .04em; word-break: break-all; max-width: 100%; }
 .link-code-panel p { max-width: 480px; font-size: 14px; color: var(--ef-text-secondary); }
 
 /* ── Progrès ─────────────────────────────────────────────────────── */
