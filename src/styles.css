@@ -76,7 +76,7 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 @media (min-width: 600px) { .shell { padding-left: 48px; padding-right: 48px; } }
 @media (min-width: 1024px) { .shell { padding-left: 64px; padding-right: 64px; } }
-@media (min-width: 1440px) { .shell { max-width: 1600px; margin: 0 auto; padding-left: 96px; padding-right: 96px; } }
+@media (min-width: 1440px) { .shell { max-width: calc(var(--ef-container) + 192px); margin: 0 auto; padding-left: 96px; padding-right: 96px; } }
 
 /* ── Actions et éléments partagés ───────────────────────────────── */
 .primary {
@@ -526,6 +526,18 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 .progress-stat-card strong { font-size: 32px; letter-spacing: -.03em; }
 .progress-stat-card span { font-size: 14px; color: var(--ef-text-secondary); }
 .progress-home-btn { margin-top: 8px; }
+
+/* ── Chargement ──────────────────────────────────────────────────── */
+.lesson-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 32px 0;
+  color: var(--ef-text-secondary);
+}
+.lesson-loading .ef-loader { animation: ef-loader-reveal 0s linear 400ms both; }
+@keyframes ef-loader-reveal { from { opacity: 0; } to { opacity: 1; } }
 
 /* ── Téléchargements ─────────────────────────────────────────────── */
 .downloads-content { max-width: none; }

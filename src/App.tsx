@@ -1671,7 +1671,12 @@ ${code}
             {!dayAccessible ? <div className="lesson-locked"><LockKeyhole size={22}/><h2>Leçon verrouillée</h2><p>Valide le jour précédent pour ouvrir immédiatement la leçon suivante.</p></div> : courseMode === 'reading' ? (
               <article>
                 <small>LECTURE / 01</small>
-                {lessonLoading && <p>Chargement de la leçon…</p>}
+                {lessonLoading && (
+                  <div className="lesson-loading" role="status" aria-live="polite">
+                    <span className="ef-loader" aria-hidden="true"><span /><span /></span>
+                    <p>Chargement de la leçon…</p>
+                  </div>
+                )}
                 {!lessonLoading && lessonData && (
                   <>
                     <h2>{lessonData.title}</h2>
@@ -1772,7 +1777,12 @@ ${code}
       {!dayAccessible ? <div className="lesson-locked"><LockKeyhole size={22}/><h2>Leçon verrouillée</h2><p>Valide le jour précédent. Le jour suivant se débloque le lendemain.</p></div> : courseMode === 'reading' ? (
         <article>
           <small>LECTURE / 01</small>
-          {lessonLoading && <p>Chargement de la leçon…</p>}
+          {lessonLoading && (
+            <div className="lesson-loading" role="status" aria-live="polite">
+              <span className="ef-loader" aria-hidden="true"><span /><span /></span>
+              <p>Chargement de la leçon…</p>
+            </div>
+          )}
           {!lessonLoading && lessonData && (
             <>
               <h2>{lessonData.title}</h2>
@@ -2019,7 +2029,7 @@ ${code}
                 <div key={day.day_number} className="download-item">
                   <span className="download-day">{String(day.day_number).padStart(3, '0')}</span>
                   <span className="download-title">{day.title}</span>
-                  <span className="download-status">{isCached ? '✓ Hors-ligne' : isDownloading ? '⟳ Téléchargement…' : 'Non téléchargé'}</span>
+                  <span className="download-status">{isCached ? '✓ Hors-ligne' : isDownloading ? 'Téléchargement…' : 'Non téléchargé'}</span>
                   <button
                     className={`download-btn ${isCached ? 'remove' : 'add'} ${isDownloading ? 'busy' : ''}`}
                     onClick={isCached ? () => void removeLesson(day.day_number) : () => void downloadLesson(day.day_number)}
