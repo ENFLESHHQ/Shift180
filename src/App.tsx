@@ -1377,8 +1377,8 @@ ${code}
         <>
           <div className="setting-row">
             <div>
-              <strong>Enflesh Account</strong>
-              <p>Relie ton compte Shift180 à ton compte Enflesh central pour retrouver ta progression dans les applications Enflesh. Génère un code à usage unique valable 15 minutes, puis saisis-le dans Enflesh Account, rubrique « Lier mon compte Shift180 ».</p>
+              <strong>Lier mon compte à Enflesh Account (facultatif)</strong>
+              <p>Ton compte Shift180 est un compte local : tu n’as pas besoin d’un compte Enflesh pour utiliser Shift180. La liaison rapproche simplement ta progression de ton compte Enflesh pour les applications utilisant l’API Enflesh. Génère un code valable 15 minutes, puis saisis-le dans Enflesh Account, rubrique « Lier mon compte Shift180 ».</p>
             </div>
             <div className="switch">
               <button className="primary" onClick={() => void createEnfleshLinkTicket()} disabled={connectionsBusy}>
@@ -1395,8 +1395,8 @@ ${code}
           )}
           <div className="setting-row">
             <div>
-              <strong>Applications tierces (API Shift180)</strong>
-              <p>Pour une application qui utilise encore une clé API Shift180 : génère un code à 6 caractères valable 10 minutes.</p>
+              <strong>Applications tierces avec clé API Shift180 (ancien code)</strong>
+              <p>Pour une application qui utilise encore l’ancienne clé API Shift180 : génère un code à 6 caractères valable 10 minutes. Ce code n’est pas utilisé par Enflesh Account.</p>
             </div>
             <div className="switch">
               <button onClick={() => void createApiLinkCode()} disabled={connectionsBusy}>
