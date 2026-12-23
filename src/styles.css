@@ -26,6 +26,9 @@ h1, h2, h3, h4, p { margin: 0; }
 
 /* Thèmes de l'application : rôles vérifiés, jamais d'inversion automatique. */
 .shell {
+  --app-pad-left: 24px;
+  --app-pad-right: 24px;
+  --app-shell-max: 100vw;
   --ef-bg: #FFFFFF;
   --ef-bg-secondary: #F7F7F7;
   --ef-surface: #FFFFFF;
@@ -50,7 +53,7 @@ h1, h2, h3, h4, p { margin: 0; }
   overflow-x: hidden;
   overscroll-behavior-y: none;
   -webkit-overflow-scrolling: touch;
-  padding: 0 24px 96px;
+  padding: 0 var(--app-pad-right) 96px var(--app-pad-left);
   background: var(--app-canvas);
   color: var(--ef-text);
   position: relative;
@@ -74,9 +77,9 @@ h1, h2, h3, h4, p { margin: 0; }
   --app-canvas: var(--ef-bg);
   --app-chrome: var(--ef-bg-secondary);
 }
-@media (min-width: 600px) { .shell { padding-left: 48px; padding-right: 48px; } }
-@media (min-width: 1024px) { .shell { padding-left: 64px; padding-right: 64px; } }
-@media (min-width: 1440px) { .shell { max-width: calc(var(--ef-container) + 192px); margin: 0 auto; padding-left: 96px; padding-right: 96px; } }
+@media (min-width: 600px) { .shell { --app-pad-left: 48px; --app-pad-right: 48px; } }
+@media (min-width: 1024px) { .shell { --app-pad-left: 64px; --app-pad-right: 64px; } }
+@media (min-width: 1440px) { .shell { --app-shell-max: calc(var(--ef-container) + 192px); max-width: var(--app-shell-max); margin: 0 auto; --app-pad-left: 96px; --app-pad-right: 96px; } }
 
 /* ── Actions et éléments partagés ───────────────────────────────── */
 .primary {
@@ -134,8 +137,8 @@ article > small, .credits-chip, .graph-mini-meta, .graph-mini small,
 .app-sidebar.collapsed .sidebar-nav { width: 48px; }
 .app-sidebar.collapsed .sidebar-nav button,
 .app-sidebar.collapsed .sidebar-toggle { justify-content: center; width: 48px; padding: 0; }
-.shell.has-sidebar { padding-left: calc(240px + 64px); }
-.shell.sidebar-collapsed { padding-left: calc(72px + 64px); }
+.shell.has-sidebar { --app-pad-left: calc(240px + 64px); }
+.shell.sidebar-collapsed { --app-pad-left: calc(72px + 64px); }
 .sidebar-nav { display: flex; flex-direction: column; gap: 8px; }
 .sidebar-nav button {
   display: flex; align-items: center; gap: 16px; min-height: 48px;
@@ -175,13 +178,15 @@ article > small, .credits-chip, .graph-mini-meta, .graph-mini small,
 
 /* ── En-tête ─────────────────────────────────────────────────────── */
 .app-header {
-  position: sticky; top: 0; z-index: 4;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px;
-  height: 64px; min-height: 64px; margin-bottom: 48px;
+  height: 64px; min-height: 64px;
   background: var(--app-chrome); border-bottom: 1px solid var(--ef-border);
 }
-.app-header.with-sidebar { grid-template-columns: 240px auto minmax(0, 1fr) auto; gap: 0; margin-left: calc(-1 * (240px + 64px)); }
-.app-header.with-sidebar.sidebar-collapsed { grid-template-columns: 72px auto minmax(0, 1fr) auto; margin-left: calc(-1 * (72px + 64px)); }
+.shell:has(> .app-header) { padding-top: 112px; }
+.shell:has(> .app-header) .home-today { margin-top: 16px; }
+.app-header.with-sidebar { grid-template-columns: 240px auto minmax(0, 1fr) auto; gap: 0; }
+.app-header.with-sidebar.sidebar-collapsed { grid-template-columns: 72px auto minmax(0, 1fr) auto; }
 .app-header-brand { grid-column: 1; align-self: stretch; display: flex; align-items: center; min-width: 0; padding: 0 24px; border-right: 1px solid var(--ef-border); }
 .app-header.with-sidebar .app-header-left { grid-column: 2; padding-left: 24px; }
 .app-header.with-sidebar .app-header-title { grid-column: 3; text-align: center; }
@@ -639,7 +644,9 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 }
 @media (max-width: 759px) {
   .shell { padding-bottom: 80px; }
-  .app-header { grid-template-columns: 1fr auto; gap: 16px; margin-bottom: 32px; }
+  .shell:has(> .app-header) { padding-top: 96px; }
+  .shell:has(> .app-header) .home-today { margin-top: 0; }
+  .app-header { grid-template-columns: 1fr auto; gap: 16px; }
   .app-header-title { display: none; }
   .product-name { display: none; }
   .brand-lockup { height: 48px; }
