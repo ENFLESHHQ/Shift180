@@ -40,3 +40,22 @@ L’interface applique la progression séquentielle en mode hors ligne, sans com
 ## Publication
 
 Les contenus importés sont marqués publiés pour être visibles dans l’application. La migration reproductible est `supabase/migrations/20261128104500_shift180_original_course_content.sql`. Elle conserve les contenus sources dans `content/shift180-source/` et ne modifie pas les lignes de progression des utilisateurs.
+
+## Cours facultatifs
+
+Les cours facultatifs sont stockés séparément du parcours de 180 jours, dans `public.optional_courses` et `public.optional_chapters`. Ils ne consomment aucune ligne de `learning_days` et ne touchent pas à `user_day_progress` : ils restent accessibles dans n’importe quel ordre et possèdent leur propre progression (`user_optional_chapter_progress`).
+
+Chaque chapitre possède :
+
+- `lesson_content` au même format que les leçons principales (`html`, `glossary`, `checklist`). La checklist sert de liste « À retenir », sans validation obligatoire.
+- `video_resources` avec une vidéo principale :
+
+```json
+[
+  { "channel": "yt", "channelLabel": "codeur-pro", "title": "Titre vidéo", "videoId": "youtubeId" }
+]
+```
+
+- `chapter_number`, `slug`, `title`, `summary`, `estimated_minutes` et `published`.
+
+Le cours « Architecture des ordinateurs » est ajouté par les migrations `20261223100000_optional_courses.sql` (schéma, RLS, index) et `20261223101000_optional_architecture_course_content.sql` (cours et 12 chapitres publiés). Les chapitres sont mis en cache dans IndexedDB sous le store `optional_chapters` après la première ouverture du cours. La progression locale est fusionnée avec `user_optional_chapter_progress` à la connexion et synchronisée par upsert.

@@ -10,7 +10,7 @@
  */
 
 export type CachedChecklistItem = { position: number; label: string; required: boolean }
-export type CachedVideoResource = { channel: 'g' | 'v'; title: string; videoId: string }
+export type CachedVideoResource = { channel: 'g' | 'v' | 'yt' | string; channelLabel?: string; title: string; videoId: string }
 export type CachedLesson = {
   id: string
   day_number: number
@@ -25,10 +25,37 @@ export type CachedLesson = {
   checklist: CachedChecklistItem[]
   accessed_at: number // timestamp de dernier accès (pour LRU)
 }
+export type CachedOptionalCourse = {
+  id: string
+  slug: string
+  title: string
+  subtitle: string | null
+  description: string
+  level: string
+  estimated_minutes: number
+  position: number
+  published: boolean
+  accessed_at: number
+}
+export type CachedOptionalChapter = {
+  id: string
+  course_id: string
+  chapter_number: number
+  slug: string
+  title: string
+  summary: string
+  lesson_content: unknown
+  video_resources: CachedVideoResource[]
+  estimated_minutes: number
+  published: boolean
+  accessed_at: number
+}
 
 const databaseName = 'shift180-offline'
 const lessonStoreName = 'lessons'
 const syncQueueStoreName = 'sync_queue'
+const optionalCourseStoreName = 'optional_courses'
+const optionalChapterStoreName = 'optional_chapters'
 
 // ── Seuils de quota ──
 const QUOTA_WARNING_PCT = 80  // alerte à 80 %
@@ -49,7 +76,7 @@ export type SyncQueueItem = {
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(databaseName, 2) // version 2 pour ajouter sync_queue
+    const request = indexedDB.open(databaseName, 3) // version 3 pour ajouter les cours facultatifs
     request.onupgradeneeded = () => {
       const db = request.result
       if (!db.objectStoreNames.contains(lessonStoreName)) {
@@ -60,6 +87,13 @@ function openDatabase(): Promise<IDBDatabase> {
         store.createIndex('status', 'status', { unique: false })
         store.createIndex('type', 'type', { unique: false })
         store.createIndex('created_at', 'created_at', { unique: false })
+      }
+      if (!db.objectStoreNames.contains(optionalCourseStoreName)) {
+        db.createObjectStore(optionalCourseStoreName, { keyPath: 'id' })
+      }
+      if (!db.objectStoreNames.contains(optionalChapterStoreName)) {
+        const store = db.createObjectStore(optionalChapterStoreName, { keyPath: 'id' })
+        store.createIndex('course_id', 'course_id', { unique: false })
       }
     }
     request.onsuccess = () => resolve(request.result)
@@ -219,6 +253,89 @@ async function evictLRULessons(ratio: number): Promise<void> {
     }
   } catch {
     // Ignorer les erreurs d'éviction
+  }
+}
+
+// ── Cours facultatifs ──
+export async function getCachedOptionalCourse(courseId: string): Promise<CachedOptionalCourse | null> {
+  try {
+    const db = await openDatabase()
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(optionalCourseStoreName, 'readonly').objectStore(optionalCourseStoreName).get(courseId)
+      request.onsuccess = () => resolve((request.result as CachedOptionalCourse | undefined) ?? null)
+      request.onerror = () => reject(request.error)
+    })
+  } catch {
+    return null
+  }
+}
+
+export async function cacheOptionalCourse(course: Omit<CachedOptionalCourse, 'accessed_at'>): Promise<void> {
+  try {
+    const db = await openDatabase()
+    await new Promise<void>((resolve, reject) => {
+      const request = db.transaction(optionalCourseStoreName, 'readwrite').objectStore(optionalCourseStoreName).put({
+        ...course,
+        accessed_at: Date.now(),
+      })
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
+  } catch {
+    // IndexedDB indisponible : l'application continue en ligne.
+  }
+}
+
+export async function getCachedOptionalChapter(chapterId: string): Promise<CachedOptionalChapter | null> {
+  try {
+    const db = await openDatabase()
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(optionalChapterStoreName, 'readonly').objectStore(optionalChapterStoreName).get(chapterId)
+      request.onsuccess = () => {
+        const result = request.result as CachedOptionalChapter | undefined
+        if (result) {
+          result.accessed_at = Date.now()
+          const tx = db.transaction(optionalChapterStoreName, 'readwrite')
+          tx.objectStore(optionalChapterStoreName).put(result)
+          tx.oncomplete = () => resolve(result)
+          tx.onerror = () => resolve(result)
+        } else {
+          resolve(null)
+        }
+      }
+      request.onerror = () => reject(request.error)
+    })
+  } catch {
+    return null
+  }
+}
+
+export async function listCachedOptionalChapters(courseId: string): Promise<CachedOptionalChapter[]> {
+  try {
+    const db = await openDatabase()
+    return await new Promise<CachedOptionalChapter[]>((resolve, reject) => {
+      const request = db.transaction(optionalChapterStoreName, 'readonly').objectStore(optionalChapterStoreName).index('course_id').getAll(courseId)
+      request.onsuccess = () => resolve(request.result as CachedOptionalChapter[])
+      request.onerror = () => reject(request.error)
+    })
+  } catch {
+    return []
+  }
+}
+
+export async function cacheOptionalChapter(chapter: Omit<CachedOptionalChapter, 'accessed_at'>): Promise<void> {
+  try {
+    const db = await openDatabase()
+    await new Promise<void>((resolve, reject) => {
+      const request = db.transaction(optionalChapterStoreName, 'readwrite').objectStore(optionalChapterStoreName).put({
+        ...chapter,
+        accessed_at: Date.now(),
+      })
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
+  } catch {
+    // IndexedDB indisponible : l'application continue en ligne.
   }
 }
 

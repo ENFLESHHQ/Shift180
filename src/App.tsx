@@ -8,6 +8,10 @@ import type { CachedLesson } from './lib/lessonCache'
 import { localGet, localSet, localRemove, sessionGet, sessionSet, sessionRemove, getUserScope } from './lib/storage'
 import { buildProgressGraph, localDateStamp } from './lib/progressGraph'
 import lessonVideoCatalog from './lib/lessonVideos.json'
+import LessonVideoPlayer from './components/LessonVideoPlayer'
+import { OptionalCourseModule, OptionalCourseTeaser } from './components/OptionalCourse'
+import { normalizeLessonVideos } from './lib/lessonVideos'
+import { ARCHITECTURE_COURSE_ID } from './lib/optionalCourses'
 
 function getAppScrollTop(): number {
   const shell = document.querySelector<HTMLElement>('.shell')
@@ -20,11 +24,10 @@ function scrollAppTo(top: number): void {
   else window.scrollTo(0, top)
 }
 
-type View = 'landing' | 'home' | 'lesson' | 'progress' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
+type View = 'landing' | 'home' | 'lesson' | 'optional-course' | 'optional-chapter' | 'progress' | 'settings' | 'profile' | 'auth' | 'credits' | 'report' | 'downloads'
 type AuthMode = 'login' | 'signup'
 type GlossaryTerm = { term: string; definition: string }
 type LessonBlock = { type?: string; text?: string; terms?: GlossaryTerm[]; items?: string[]; term?: string; definition?: string }
-type LessonVideo = { channel: 'g' | 'v'; title: string; videoId: string }
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 declare global {
   interface Window { __shift180InstallPrompt?: InstallPromptEvent | null }
@@ -196,7 +199,8 @@ function formatBytes(bytes: number): string {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','progress','settings','profile','auth','credits','report','downloads'].includes(saved) ? saved as View : 'landing' })
+  const [view, setView] = useState<View>(() => { const saved = localGet('last-view', null) || sessionGet('view', null); return saved && ['landing','home','lesson','optional-course','optional-chapter','progress','settings','profile','auth','credits','report','downloads'].includes(saved) ? saved as View : 'landing' })
+  const [optionalChapterId, setOptionalChapterId] = useState<string | null>(null)
   const popNavigation = useRef(false)
   const lastNavigation = useRef<string | null>(null)
   const [creditsFrom, setCreditsFrom] = useState<View>(() => {
@@ -275,7 +279,6 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [code, setCode] = useState(() => sessionGet('editor-code:' + 1, null) || '// Ton espace de pratique\n')
   const [lessonData, setLessonData] = useState<CachedLesson | null>(null)
-  const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null)
   const [lessonLoading, setLessonLoading] = useState(false)
   const [lessonNavOpen, setLessonNavOpen] = useState(false)
   const [checkedChecklist, setCheckedChecklist] = useState<Record<number, boolean>>({})
@@ -318,7 +321,7 @@ export default function App() {
     }
   }
 
-  useEffect(() => { setSelectedVideoId(null); setConsoleLogs([]); setConsoleMessage('En attente d’une action.') }, [day])
+  useEffect(() => { setConsoleLogs([]); setConsoleMessage('En attente d’une action.') }, [day])
 
   useEffect(() => {
     const timer = window.setInterval(() => setCourseDate(localDateStamp(new Date())), 60_000)
@@ -344,7 +347,7 @@ export default function App() {
     const handleBack = (event: PopStateEvent) => {
       const previous = event.state?.shift180View as View | undefined
       popNavigation.current = true
-      setView(previous && ['landing','home','lesson','settings','profile','auth','credits','report','downloads'].includes(previous) ? previous : 'home')
+      setView(previous && ['landing','home','lesson','optional-course','optional-chapter','settings','profile','auth','credits','report','downloads'].includes(previous) ? previous : 'home')
     }
     window.addEventListener('popstate', handleBack)
     return () => window.removeEventListener('popstate', handleBack)
@@ -369,7 +372,7 @@ export default function App() {
     const onPageShow = () => {
       sessionSet('resume-state', '1', user?.id ?? null)
       const saved = sessionGet('view', user?.id ?? null)
-      if (saved && ['home','lesson','settings','profile','auth','credits','report','downloads'].includes(saved)) setView(saved as View)
+      if (saved && ['home','lesson','optional-course','optional-chapter','settings','profile','auth','credits','report','downloads'].includes(saved)) setView(saved as View)
     }
     window.addEventListener('pagehide', savePosition)
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -418,16 +421,16 @@ export default function App() {
       sessionRemove('resume-state', user?.id ?? null)
     })
   }, [view, lessonData, user?.id])
-  // Chaque changement de page ou de jour repart en haut de l'écran.
+  // Chaque changement de page, de jour ou de chapitre repart en haut de l'écran.
   useEffect(() => {
-    const key = `${view}:${day}`
+    const key = `${view}:${day}:${optionalChapterId ?? ''}`
     if (lastNavigation.current === null) { lastNavigation.current = key; return }
     if (lastNavigation.current === key) return
     lastNavigation.current = key
     if (sessionGet('resume-state', user?.id ?? null) === '1') return
     scrollAppTo(0)
     requestAnimationFrame(() => scrollAppTo(0))
-  }, [view, day, user?.id])
+  }, [view, day, optionalChapterId, user?.id])
   useEffect(() => { return () => { if (cropPreview) URL.revokeObjectURL(cropPreview) } }, [cropPreview])
 
   // Capture des messages console.log/console.error/console.warn envoyés depuis l'iframe IDE
@@ -472,7 +475,7 @@ export default function App() {
         } else {
           const restored = localGet('last-view', sessionUser.id) || sessionGet('view', sessionUser.id)
           if (!restored || restored === 'landing') setView('home')
-          else if (['home','lesson','settings','profile','auth','credits','report','downloads'].includes(restored)) setView(restored as View)
+          else if (['home','lesson','optional-course','optional-chapter','settings','profile','auth','credits','report','downloads'].includes(restored)) setView(restored as View)
         }
         void syncProgress(sessionUser.id)
       }
@@ -508,7 +511,7 @@ export default function App() {
         } else {
           const saved = localGet('last-view', uid) || sessionGet('view', uid)
           if (saved === 'auth' || saved === 'landing' || !saved) setView('home')
-          else if (['home','lesson','settings','profile','credits','report','downloads'].includes(saved)) setView(saved as View)
+          else if (['home','lesson','optional-course','optional-chapter','settings','profile','credits','report','downloads'].includes(saved)) setView(saved as View)
         }
       }
       if (session?.user) setTimeout(() => void syncProgress(session.user.id, readProgress(session.user.id)), 0)
@@ -1096,38 +1099,11 @@ ${code}
     }
     return acc
   }, [] as GlossaryTerm[])
-  const localVideos = (lessonVideoCatalog as Record<string, LessonVideo[]>)[String(day)] ?? []
-  const remoteVideos = Array.isArray(lessonData?.video_resources) ? lessonData.video_resources as LessonVideo[] : []
-  const lessonVideos = [...localVideos, ...remoteVideos]
-    .filter(video => video && typeof video.videoId === 'string' && /^[A-Za-z0-9_-]{6,}$/.test(video.videoId))
-    .filter((video, index, list) => list.findIndex(item => item.videoId === video.videoId) === index)
-  const activeVideo = lessonVideos.find(video => video.videoId === selectedVideoId) ?? lessonVideos[0]
-  const videoChannelLabel = (video: LessonVideo) => video.channel === 'g' ? 'GRAFIKART.FR' : 'GRAVEN — DÉVELOPPEMENT'
-  const lessonVideoSection = lessonVideos.length > 0 ? (
-    <section className="lesson-videos" aria-labelledby="lesson-videos-title">
-      <div className="lesson-videos-head">
-        <div>
-          <small>Vidéos complémentaires</small>
-          <h3 id="lesson-videos-title">Aller plus loin en vidéo</h3>
-        </div>
-        <span className="lesson-videos-count">{String(lessonVideos.length).padStart(2, '0')} vidéo{lessonVideos.length > 1 ? 's' : ''}</span>
-      </div>
-      {activeVideo && <div className="lesson-video-selected">
-        <div className="lesson-video-frame"><iframe key={activeVideo.videoId} src={'https://www.youtube-nocookie.com/embed/' + activeVideo.videoId} title={activeVideo.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div>
-        <div className="lesson-video-meta">
-          <div><small>{videoChannelLabel(activeVideo)}</small><p><strong>{activeVideo.title}</strong></p></div>
-          <a className="youtube-button" href={'https://www.youtube.com/watch?v=' + activeVideo.videoId} target="_blank" rel="noreferrer"><ExternalLink size={16}/><span>Ouvrir sur YouTube</span></a>
-        </div>
-      </div>}
-      {lessonVideos.length > 1 && <div className="lesson-video-chips">
-        {lessonVideos.map((video, index) => <button type="button" key={video.videoId} className={'lesson-video-chip ' + (activeVideo?.videoId === video.videoId ? 'selected' : '')} aria-pressed={activeVideo?.videoId === video.videoId} onClick={() => setSelectedVideoId(video.videoId)}>
-          <span className="lesson-video-index">{String(index + 1).padStart(2, '0')}</span>
-          <span className="lesson-video-copy"><small>{videoChannelLabel(video)}</small><strong>{video.title}</strong></span>
-          <ArrowRight size={16}/>
-        </button>)}
-      </div>}
-    </section>
-  ) : null
+  const lessonVideos = normalizeLessonVideos(
+    (lessonVideoCatalog as Record<string, unknown>)[String(day)],
+    lessonData?.video_resources
+  )
+  const lessonVideoSection = lessonVideos.length > 0 ? <LessonVideoPlayer videos={lessonVideos} /> : null
   const dayAccessible = canAccessCourseDay(day, done, completionDates, courseDate)
   const requiredChecklist = lessonData?.checklist.filter(item => item.required) ?? []
   const checklistComplete = requiredChecklist.every(item => !!checkedChecklist[item.position])
@@ -1539,6 +1515,8 @@ ${code}
           ) : !hasDesktopSidebar && headerShowsBack ? (
             <button className="app-back" onClick={() => {
               if (view === 'lesson') setView('home')
+              else if (view === 'optional-course') setView('home')
+              else if (view === 'optional-chapter') setView('optional-course')
               else if (view === 'progress') setView('home')
               else if (view === 'profile') returnFromProfile()
               else if (view === 'auth') setView(authFrom)
@@ -1551,7 +1529,9 @@ ${code}
         </div>
         <div className={`app-header-title${view === 'home' ? ' title-home' : ''}`}>
           {view === 'lesson' ? <>JOUR {String(day).padStart(3, '0')}<span> / 180</span></>
-            : view === 'progress' ? 'PROGRÈS'
+            : view === 'optional-course' ? 'COURS FACULTATIF'
+              : view === 'optional-chapter' ? 'ARCHITECTURE DES ORDINATEURS'
+                : view === 'progress' ? 'PROGRÈS'
             : view === 'settings' ? 'PARAMÈTRES'
               : view === 'downloads' ? 'HORS-LIGNE'
                 : view === 'profile' ? 'PROFIL'
@@ -1618,7 +1598,21 @@ ${code}
       </section>
       <div className="section"><h2>Parcours</h2><small>06 MOIS / 180 JOURS</small></div><div className="months">{Array.from({ length: 6 }, (_, i) => { const m = i + 1, count = done.filter(n => Math.ceil(n / 30) === m).length; return <button className={month === m ? 'month active' : 'month'} key={m} onClick={() => { setMonth(m); setMonthView(true) }}><span className="number">0{m}</span><span>Mois {m}</span><small className="month-description">{monthDescriptions[m - 1]}</small><small className="month-count">{String(count).padStart(2, '0')} / 30</small><div className="bar"><i style={{ width: count / 30 * 100 + '%' }}/></div></button> })}</div>
       <div className="section days"><h2>{monthView ? 'Mois ' + month : 'Semaine en cours'}</h2><div className="view-switch"><button className={!monthView ? 'selected' : ''} onClick={() => setMonthView(false)}>SEMAINE</button><button className={monthView ? 'selected' : ''} onClick={() => setMonthView(true)}>TOUT LE MOIS</button></div></div><div className="days">{visibleDays.map(n => <button key={n} className={'day ' + (done.includes(n) ? 'done ' : '') + (canAccessCourseDay(n, done, completionDates) ? 'unlocked ' : '') + (n === currentDay ? 'current' : '')} aria-disabled={!canAccessCourseDay(n, done, completionDates, courseDate)} onClick={() => { if (canAccessCourseDay(n, done, completionDates, courseDate)) { setDay(n); setView('lesson') } else { setLockedDayNotice(n) } }}><span>{String(n).padStart(3, '0')}</span><small>{done.includes(n) ? 'VALIDÉ' : canAccessCourseDay(n, done, completionDates) ? 'JOUR' : 'VERROUILLÉ'}</small>{done.includes(n) ? <Check size={14}/> : !canAccessCourseDay(n, done, completionDates) ? <LockKeyhole size={14}/> : null}</button>)}</div>
+      <div className="section optional-section"><h2>Cours facultatifs</h2><small>HORS PARCOURS</small></div>
+      <OptionalCourseTeaser userId={user?.id ?? null} onOpen={() => setView('optional-course')} />
     </>}
+    {(view === 'optional-course' || view === 'optional-chapter') && (
+      <OptionalCourseModule
+        mode={view === 'optional-chapter' ? 'chapter' : 'course'}
+        courseId={ARCHITECTURE_COURSE_ID}
+        activeChapterId={optionalChapterId}
+        userId={user?.id ?? null}
+        renderLessonHtml={(html, terms) => renderSafeLessonHtml(html, terms, setGlossaryTerm)}
+        onOpenCourse={() => setView('optional-course')}
+        onOpenChapter={(chapterId) => { setOptionalChapterId(chapterId); setView('optional-chapter') }}
+        onBackToCatalogue={() => setView('home')}
+      />
+    )}
     {view === 'progress' && (
       <section className="lesson progress-page">
         <h1>Progrès<em>.</em></h1>
@@ -2060,7 +2054,7 @@ ${code}
     {offlineInfo && <div className="modal-backdrop" onClick={() => setOfflineInfo(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>MODE OFFLINE</small><h2>Ta progression, sur cet appareil.</h2><p>Quand tu es connecté, Shift180 télécharge progressivement les leçons et les garde sur cet appareil. Les leçons téléchargées restent consultables hors connexion. Tes validations sont conservées localement et se synchronisent au retour du réseau.</p><button className="primary" onClick={chooseOffline}>ENTRER EN MODE OFFLINE <Check size={16}/></button></section></div>}
     
     {validatedNotice !== null && <div className="modal-backdrop" onClick={() => setValidatedNotice(null)}><section className="modal day-validated-modal" role="dialog" aria-modal="true" aria-labelledby="day-validated-title" onClick={e => e.stopPropagation()}><small>PROGRESSION / JOUR {String(validatedNotice).padStart(3, '0')}</small><h2 id="day-validated-title">Jour {validatedNotice} validé.</h2><p>Ta validation est enregistrée. Tes progrès sont à jour.</p><button className="primary" onClick={() => { setValidatedNotice(null); setView('progress') }}>VOIR MES PROGRÈS</button><button className="text-button" onClick={() => setValidatedNotice(null)}>FERMER</button></section></div>}
-    {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>GLOSSAIRE / LEÇON {String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{renderInlineMarkup(glossaryTerm.definition, 'glossary')}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
+    {glossaryTerm && <div className="modal-backdrop" onClick={() => setGlossaryTerm(null)}><section className="modal glossary-modal" onClick={e => e.stopPropagation()}><small>{view === 'optional-chapter' ? 'GLOSSAIRE / COURS FACULTATIF' : 'GLOSSAIRE / LEÇON ' + String(day).padStart(3, '0')}</small><h2>{glossaryTerm.term}</h2><p>{renderInlineMarkup(glossaryTerm.definition, 'glossary')}</p><button className="primary" onClick={() => setGlossaryTerm(null)}>FERMER</button></section></div>}
     {githubChoice && <div className="modal-backdrop" onClick={() => setGithubChoice(false)}><section className="modal" onClick={e => e.stopPropagation()}><small>GITHUB</small><h2>Choisir une destination</h2><a className="entry" href="https://github.com/ENFLESHHQ" target="_blank" rel="noreferrer"><span>01</span><strong>Organisation Enflesh</strong><ExternalLink size={16}/></a><a className="entry" href="https://github.com/ENFLESHHQ/Shift180" target="_blank" rel="noreferrer"><span>02</span><strong>Dépôt Shift180</strong><ExternalLink size={16}/></a><button className="primary" onClick={() => setGithubChoice(false)}>FERMER</button></section></div>}
     {cropPreview && <div className="modal-backdrop" onClick={() => { setCropPreview(null); setCropFile(null) }}><section className="modal crop-modal" onClick={e => e.stopPropagation()}><small>{language === 'fr' ? 'PHOTO DE PROFIL / RECADRAGE' : 'PROFILE PHOTO / CROP'}</small><h2>{language === 'fr' ? 'Recadre au format carré.' : 'Crop to a square.'}</h2><div className="crop-square"><img src={cropPreview} alt="" style={{ objectPosition: cropX + '% ' + cropY + '%' }}/></div><label className="crop-range">{language === 'fr' ? 'Position horizontale' : 'Horizontal position'}<input type="range" min="0" max="100" value={cropX} onChange={e => setCropX(Number(e.target.value))}/></label><label className="crop-range">{language === 'fr' ? 'Position verticale' : 'Vertical position'}<input type="range" min="0" max="100" value={cropY} onChange={e => setCropY(Number(e.target.value))}/></label><div className="crop-actions"><button className="text-button" onClick={() => { setCropPreview(null); setCropFile(null) }}>{language === 'fr' ? 'ANNULER' : 'CANCEL'}</button><button className="primary" disabled={busy} onClick={() => void saveCroppedAvatar()}>{busy ? (language === 'fr' ? 'EN COURS…' : 'PROCESSING…') : (language === 'fr' ? 'UTILISER LA PHOTO' : 'USE PHOTO')}</button></div></section></div>}
 

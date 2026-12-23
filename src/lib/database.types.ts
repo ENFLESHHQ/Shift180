@@ -123,6 +123,101 @@ export type Database = {
         }
         Relationships: []
       }
+      optional_chapters: {
+        Row: {
+          chapter_number: number
+          course_id: string
+          created_at: string
+          estimated_minutes: number
+          id: string
+          lesson_content: Json
+          published: boolean
+          slug: string
+          summary: string
+          title: string
+          updated_at: string
+          video_resources: Json
+        }
+        Insert: {
+          chapter_number: number
+          course_id: string
+          created_at?: string
+          estimated_minutes?: number
+          id?: string
+          lesson_content?: Json
+          published?: boolean
+          slug: string
+          summary?: string
+          title: string
+          updated_at?: string
+          video_resources?: Json
+        }
+        Update: {
+          chapter_number?: number
+          course_id?: string
+          created_at?: string
+          estimated_minutes?: number
+          id?: string
+          lesson_content?: Json
+          published?: boolean
+          slug?: string
+          summary?: string
+          title?: string
+          updated_at?: string
+          video_resources?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "optional_chapters_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "optional_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      optional_courses: {
+        Row: {
+          created_at: string
+          description: string
+          estimated_minutes: number
+          id: string
+          level: string
+          position: number
+          published: boolean
+          slug: string
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          estimated_minutes?: number
+          id: string
+          level?: string
+          position?: number
+          published?: boolean
+          slug: string
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          estimated_minutes?: number
+          id?: string
+          level?: string
+          position?: number
+          published?: boolean
+          slug?: string
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -146,6 +241,42 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      user_optional_chapter_progress: {
+        Row: {
+          chapter_id: string
+          completed_at: string
+          course_id: string
+          user_id: string
+        }
+        Insert: {
+          chapter_id: string
+          completed_at?: string
+          course_id: string
+          user_id: string
+        }
+        Update: {
+          chapter_id?: string
+          completed_at?: string
+          course_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_optional_chapter_progress_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "optional_chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_optional_chapter_progress_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "optional_courses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_day_progress: {
         Row: {
